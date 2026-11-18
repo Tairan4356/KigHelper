@@ -8,21 +8,17 @@ import android.util.Patterns
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.ziegler.kighelper.data.scan.ScannedContent
-import com.ziegler.kighelper.ui.components.SocialCard
 import com.ziegler.kighelper.utils.SocialPlatformLauncher
 
 /**
@@ -41,26 +37,6 @@ internal fun ScanResultContent(
         )
 
         is ScannedContent.Text -> PlainTextScanContent(content)
-    }
-}
-
-@Composable
-private fun SocialCardScanContent(content: ScannedContent.SocialCard) {
-    val context = LocalContext.current
-    Text(
-        text = "来源：「娃语」集合码",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-    SocialCard(
-        profile = content.profile, modifier = Modifier.fillMaxWidth()
-    )
-    TextButton(
-        onClick = {
-            copyText(context, content.rawUrl)
-            Toast.makeText(context, "已复制集合码链接", Toast.LENGTH_SHORT).show()
-        }) {
-        Text("复制集合码链接")
     }
 }
 
@@ -148,8 +124,8 @@ private fun findWebUrl(text: String): String? {
     }
 }
 
-/** 复制原文到剪贴板，供无法直接打开平台的二维码使用。 */
-private fun copyText(context: Context, text: String) {
+/** 复制原文到剪贴板，供无法直接打开链接或平台时使用。 */
+internal fun copyText(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     clipboard.setPrimaryClip(ClipData.newPlainText("扫码内容", text))
 }

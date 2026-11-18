@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.core.net.toUri
 import com.ziegler.kighelper.data.SocialContact
 import com.ziegler.kighelper.data.SocialPlatformIcons
@@ -98,50 +99,117 @@ object SocialPlatformLauncher {
     }
 
     /**
-     * 打开扫描到的平台内容。优先使用对应 App 处理 URL，其次回退浏览器，
-     * 最后回退到平台主界面。
+     * 打开扫描到的平台内容。
+     *
+     * 优先走平台专属 Scheme 和 App 处理链接；链接无法直接打开时尽量停在平台主界面，
+     * 最后才回退浏览器。QQ 的 qm.qq.com 群链接和抖音网页链接会直接交给 App。
      */
     fun openScannedContent(
-        context: Context,
-        rawContent: String,
-        iconKey: String
+        context: Context, rawContent: String, iconKey: String
     ): Boolean {
         val target = rawContent.trim()
         if (target.isEmpty()) return false
-        val resolved = if (target.startsWith("http://", ignoreCase = true) ||
-            target.startsWith("https://", ignoreCase = true) ||
-            target.contains("://")
-        ) {
-            target
-        } else {
-            SocialPlatformUrlResolver.resolve(iconKey, target) ?: return false
-        }
-        val uri = resolved.toUri()
+        val resolved = resolveScannedTarget(target, iconKey)
         val platform = platforms[iconKey]
-        val appIntent = Intent(Intent.ACTION_VIEW, uri).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            platform?.let { setPackage(it.packageName) }
-        }
-        if (platform != null && tryStart(context, appIntent)) return true
+        val contact = SocialContact(displayName = "", iconKey = iconKey)
 
-        if (iconKey == SocialPlatformIcons.KEY_WECHAT && platform != null) {
-            if (launchMain(context, SocialContact(displayName = "微信", iconKey = iconKey))) {
-                return true
-            }
-        }
-
-        if (tryStart(context, Intent(Intent.ACTION_VIEW, uri).apply {
+        val directUri = buildDirectAppUri(iconKey, resolved ?: target)
+        if (directUri != null) {
+            val directIntent = Intent(Intent.ACTION_VIEW, directUri).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            })
+                platform?.let { setPackage(it.packageName) }
+            }
+            if (tryStart(context, directIntent)) return true
+        }
+
+        if (resolved != null) {
+            val appIntent = Intent(Intent.ACTION_VIEW, resolved.toUri()).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                platform?.let { setPackage(it.packageName) }
+            }
+            if (platform != null && tryStart(context, appIntent)) return true
+        }
+
+        val preferAppMain =
+            directUri != null || iconKey == SocialPlatformIcons.KEY_WECHAT || resolved == null
+        if (preferAppMain && platform != null && launchMain(context, contact)) return true
+
+        if (resolved != null && tryStart(
+                context, Intent(Intent.ACTION_VIEW, resolved.toUri()).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                })
         ) {
             return true
         }
 
-        return platform != null && launchMain(
-            context,
-            SocialContact(displayName = "", iconKey = iconKey)
-        )
+        return platform != null && launchMain(context, contact)
     }
+
+    private fun resolveScannedTarget(target: String, iconKey: String): String? {
+        return if (target.startsWith("http://", ignoreCase = true) || target.startsWith(
+                "https://",
+                ignoreCase = true
+            ) || target.contains("://")
+        ) {
+            target
+        } else {
+            SocialPlatformUrlResolver.resolve(iconKey, target)
+        }
+    }
+
+    /** 将部分平台的网页链接转换成 App 可直接打开的 Scheme。 */
+    private fun buildDirectAppUri(iconKey: String, value: String): Uri? {
+        return when (iconKey) {
+            SocialPlatformIcons.KEY_QQ -> buildQqUri(value)
+            SocialPlatformIcons.KEY_DOUYIN -> buildDouyinUri(value)
+            else -> null
+        }
+    }
+
+    private fun buildQqUri(value: String): Uri? {
+        val uri = runCatching { value.toUri() }.getOrNull()
+        val host = uri?.host?.lowercase()
+        return when {
+            host != null && (host == "qm.qq.com" || host.endsWith(".qm.qq.com")) -> {
+                "mqqopensdkapi://bizAgent/qm/qr?url=${Uri.encode(value)}".toUri()
+            }
+
+            host != null && (host == "wpa.qq.com" || host.endsWith(".wpa.qq.com")) -> {
+                uri.getQueryParameter("uin")?.trim()?.takeIf { it.isNotEmpty() }?.let(::qqChatUri)
+            }
+
+            QQ_UIN_REGEX.matches(value) -> qqChatUri(value)
+            else -> null
+        }
+    }
+
+    private fun qqChatUri(uin: String): Uri {
+        val encodedUin = Uri.encode(uin)
+        return "mqqapi://im/chat?chat_type=wpa&uin=$encodedUin&version=1&src_type=web&web_src=qq.com".toUri()
+    }
+
+    private fun buildDouyinUri(value: String): Uri? {
+        val uri = runCatching { value.toUri() }.getOrNull() ?: return null
+        val host = uri.host?.lowercase() ?: return null
+        if (!(host == "douyin.com" || host.endsWith(".douyin.com") || host == "iesdouyin.com" || host.endsWith(
+                ".iesdouyin.com"
+            ))
+        ) {
+            return null
+        }
+        val segments = uri.pathSegments
+        if (segments.size >= 2 && segments[0].equals(
+                "user",
+                ignoreCase = true
+            ) && segments[1].isNotBlank()
+        ) {
+            val userId = Uri.encode(segments[1])
+            return "snssdk1128://user/profile/$userId?refer=web".toUri()
+        }
+        return "snssdk1128://webview?url=${Uri.encode(value)}&from=webview&refer=web".toUri()
+    }
+
+    private val QQ_UIN_REGEX = Regex("^\\d{5,}$")
 
     private fun tryStart(context: Context, intent: Intent): Boolean {
         return try {
