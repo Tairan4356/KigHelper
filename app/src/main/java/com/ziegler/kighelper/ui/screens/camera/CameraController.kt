@@ -38,10 +38,14 @@ internal class CameraController {
         analyzer: QrImageAnalyzer?,
         videoCapture: VideoCapture<Recorder>?
     ) {
+        val previousAnalyzer = this.analyzer
         this.camera = camera
         this.imageCapture = imageCapture
         this.analyzer = analyzer
         this.videoCapture = videoCapture
+        if (previousAnalyzer !== analyzer) {
+            previousAnalyzer?.close()
+        }
         applyFlash()
     }
 
@@ -112,7 +116,7 @@ internal class CameraController {
 
     /** 解绑当前用例；由 Compose 的 DisposableEffect 在离开页面时调用。 */
     fun detach() {
-        analyzer?.enabled = false
+        analyzer?.close()
         analyzer = null
         captureCoordinator.cancel()
         // 会话即将解绑时取消未完成的手动对焦。

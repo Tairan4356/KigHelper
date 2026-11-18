@@ -8,16 +8,11 @@ import android.net.Uri
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 import com.google.zxing.BarcodeFormat
-import com.google.zxing.BinaryBitmap
-import com.google.zxing.DecodeHintType
 import com.google.zxing.EncodeHintType
-import com.google.zxing.MultiFormatReader
-import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.BitMatrix
-import com.google.zxing.common.GlobalHistogramBinarizer
-import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.ziegler.kighelper.data.scan.MlKitQrDecoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -26,7 +21,8 @@ import java.io.InputStream
 /**
  * 二维码图片识别与生成。
  *
- * 识别只用于从用户上传的二维码图片中提取文本；生成的二维码用于集合码展示。
+ * 识别由 ML Kit 完成，用于从用户上传的二维码图片中提取文本；
+ * 生成仍由 ZXing 完成，用于集合码展示。
  */
 object SocialCardQrCodec {
 
@@ -41,7 +37,7 @@ object SocialCardQrCodec {
         val bitmap = runCatching { loadSampledBitmap(context, pathOrUri) }.getOrNull()
             ?: return@withContext null
         try {
-            decodeBitmap(bitmap)
+            MlKitQrDecoder.decodeBitmap(bitmap)
         } finally {
             bitmap.recycle()
         }
@@ -60,63 +56,6 @@ object SocialCardQrCodec {
             )
             matrixToBitmap(matrix)
         }.getOrNull()
-    }
-
-    private fun decodeBitmap(source: Bitmap): String? {
-        val width = source.width
-        val height = source.height
-        if (width <= 0 || height <= 0) return null
-
-        val pixels = IntArray(width * height)
-        source.getPixels(pixels, 0, width, 0, 0, width, height)
-
-        val original = RGBLuminanceSource(width, height, pixels)
-        decodeWithSource(original)?.let { return it }
-
-        val invertedPixels = IntArray(pixels.size) { index ->
-            val pixel = pixels[index]
-            val r = 0xFF - Color.red(pixel)
-            val g = 0xFF - Color.green(pixel)
-            val b = 0xFF - Color.blue(pixel)
-            Color.rgb(r, g, b)
-        }
-        val inverted = RGBLuminanceSource(width, height, invertedPixels)
-        decodeWithSource(inverted)?.let { return it }
-
-        val rotated = rotate90(pixels, width, height)
-        decodeWithSource(RGBLuminanceSource(height, width, rotated))?.let { return it }
-
-        val rotated180 = rotate90(rotated, height, width)
-        decodeWithSource(RGBLuminanceSource(width, height, rotated180))?.let { return it }
-
-        val rotated270 = rotate90(rotated180, width, height)
-        return decodeWithSource(RGBLuminanceSource(height, width, rotated270))
-    }
-
-    private fun decodeWithSource(source: RGBLuminanceSource): String? {
-        val hints = mapOf(
-            DecodeHintType.TRY_HARDER to true,
-            DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE)
-        )
-        val binarizers = listOf({ HybridBinarizer(source) }, { GlobalHistogramBinarizer(source) })
-        for (binarizerFactory in binarizers) {
-            val result = runCatching {
-                MultiFormatReader().decode(BinaryBitmap(binarizerFactory()), hints)
-            }.getOrNull()
-            if (!result?.text.isNullOrBlank()) return result.text
-        }
-        return null
-    }
-
-    private fun rotate90(pixels: IntArray, width: Int, height: Int): IntArray {
-        val rotated = IntArray(pixels.size)
-        for (y in 0 until height) {
-            for (x in 0 until width) {
-                val newX = height - 1 - y
-                rotated[x * height + newX] = pixels[y * width + x]
-            }
-        }
-        return rotated
     }
 
     private fun matrixToBitmap(matrix: BitMatrix): Bitmap {

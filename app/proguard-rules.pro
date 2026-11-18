@@ -42,6 +42,13 @@
     native <methods>;
 }
 
+# ML Kit / Firebase Components 通过反射实例化 ComponentRegistrar，必须保留无参构造。
+# 缺少该规则时，release 包会在 ComponentDiscovery 中抛 NoSuchMethodException，
+# 导致 BarcodeScanner 组件未注册，首次扫码时报 null object reference。
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    public <init>();
+}
+
 # Keep Glance AppWidget ActionCallback implementations to avoid issues with reflection.
 -keep class * implements androidx.glance.appwidget.action.ActionCallback {
     public <init>();

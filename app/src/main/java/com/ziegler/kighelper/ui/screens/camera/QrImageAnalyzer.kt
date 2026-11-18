@@ -1,72 +1,80 @@
 package com.ziegler.kighelper.ui.screens.camera
 
+import android.util.Log
+import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.BinaryBitmap
-import com.google.zxing.DecodeHintType
-import com.google.zxing.MultiFormatReader
-import com.google.zxing.PlanarYUVLuminanceSource
-import com.google.zxing.common.HybridBinarizer
+import com.google.mlkit.vision.barcode.BarcodeScanner
+import com.google.mlkit.vision.common.InputImage
+import com.ziegler.kighelper.data.scan.MlKitQrDecoder
+import java.io.Closeable
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * 从 CameraX 的 YUV 帧中只提取 Y 平面做二维码识别。
+ * 用 ML Kit 分析 CameraX 预览帧。
  *
- * 限制识别频率可以降低 ZXing 对预览帧的占用；[enabled] 由页面在弹窗显示或
- * 外部应用返回后关闭，避免同一码连续触发。
+ * ImageProxy 必须等 ML Kit 任务完成后再关闭；关闭分析器时同时释放识别器资源。
  */
 class QrImageAnalyzer(
     private val onQrDetected: (String) -> Unit
-) : ImageAnalysis.Analyzer {
+) : ImageAnalysis.Analyzer, Closeable {
 
     @Volatile
     var enabled: Boolean = true
 
+    private val scanner: BarcodeScanner = MlKitQrDecoder.createScanner()
+    private val processing = AtomicBoolean(false)
+    private val closed = AtomicBoolean(false)
     private var lastScanAt = 0L
 
+    @ExperimentalGetImage
     override fun analyze(image: ImageProxy) {
-        image.use { image ->
-            if (!enabled) return
-            val now = System.currentTimeMillis()
-            if (now - lastScanAt < SCAN_INTERVAL_MS) return
-            lastScanAt = now
-            val text = decodeYPlane(image) ?: return
-            onQrDetected(text)
+        val now = System.currentTimeMillis()
+        if (!enabled || now - lastScanAt < SCAN_INTERVAL_MS) {
+            image.close()
+            return
+        }
+        val mediaImage = image.image
+        if (mediaImage == null) {
+            image.close()
+            return
+        }
+        if (!processing.compareAndSet(false, true)) {
+            image.close()
+            return
+        }
+        lastScanAt = now
+
+        val input = InputImage.fromMediaImage(mediaImage, image.imageInfo.rotationDegrees)
+        val task = runCatching {
+            scanner.process(input)
+        }.getOrElse { error ->
+            processing.set(false)
+            image.close()
+            Log.w(LOG_TAG, "ML Kit QR decode failed to start", error)
+            return
+        }
+        task.addOnSuccessListener { barcodes ->
+            if (enabled) {
+                MlKitQrDecoder.extractRawValue(barcodes)?.let(onQrDetected)
+            }
+        }.addOnFailureListener { error ->
+            Log.w(LOG_TAG, "ML Kit QR decode failed", error)
+        }.addOnCompleteListener {
+            processing.set(false)
+            image.close()
         }
     }
 
-    /** 按 rowStride/pixelStride 紧凑拷贝 Y 平面，兼容不同厂商的 YUV 布局。 */
-    private fun decodeYPlane(image: ImageProxy): String? {
-        val plane = image.planes.firstOrNull() ?: return null
-        val width = image.width
-        val height = image.height
-        if (width <= 0 || height <= 0) return null
-        val buffer = plane.buffer
-        val base = buffer.position()
-        val rowStride = plane.rowStride
-        val pixelStride = plane.pixelStride
-        val data = ByteArray(width * height)
-        for (row in 0 until height) {
-            val rowStart = base + row * rowStride
-            for (column in 0 until width) {
-                val index = rowStart + column * pixelStride
-                data[row * width + column] = if (index < buffer.limit()) buffer.get(index) else 0
-            }
+    override fun close() {
+        enabled = false
+        if (closed.compareAndSet(false, true)) {
+            scanner.close()
         }
-        val source = PlanarYUVLuminanceSource(
-            data, width, height, 0, 0, width, height, false
-        )
-        val hints = mapOf(
-            DecodeHintType.TRY_HARDER to true,
-            DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE)
-        )
-        return runCatching {
-            val result = MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(source)), hints)
-            result.text?.takeIf { it.isNotBlank() }
-        }.getOrNull()
     }
 
     private companion object {
+        const val LOG_TAG = "QrImageAnalyzer"
         const val SCAN_INTERVAL_MS = 300L
     }
 }
