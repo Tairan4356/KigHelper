@@ -47,6 +47,7 @@ import com.ziegler.kighelper.ui.screens.settings.FontManagementDialog
 import com.ziegler.kighelper.ui.screens.settings.SettingsAppearanceSection
 import com.ziegler.kighelper.ui.screens.settings.SettingsCameraSection
 import com.ziegler.kighelper.ui.screens.settings.SettingsFontSection
+import com.ziegler.kighelper.ui.screens.settings.SettingsNavigationSection
 import com.ziegler.kighelper.ui.screens.settings.SettingsPermissionSection
 import com.ziegler.kighelper.ui.screens.settings.SettingsSystemSection
 import com.ziegler.kighelper.ui.utils.findActivity
@@ -58,7 +59,9 @@ import kotlinx.coroutines.launch
  * routeValue 同时作为导航参数值，避免路由层依赖页面内部的枚举顺序。
  */
 enum class SettingsSection(val routeValue: String) {
-    FONT("font"), APPEARANCE("appearance"), SYSTEM("system"), CAMERA("camera"), PERMISSION("permission");
+    FONT("font"), APPEARANCE("appearance"), NAVIGATION("navigation"), SYSTEM("system"), CAMERA("camera"), PERMISSION(
+        "permission"
+    );
 
     companion object {
         fun fromRoute(value: String?): SettingsSection? {
@@ -70,9 +73,10 @@ enum class SettingsSection(val routeValue: String) {
 /** 各卡片在 LazyColumn 中的位置；新增或调整分区顺序时需要同步更新。 */
 private const val FONT_SECTION_INDEX = 0
 private const val APPEARANCE_SECTION_INDEX = 1
-private const val SYSTEM_SECTION_INDEX = 2
-private const val CAMERA_SECTION_INDEX = 3
-private const val PERMISSION_SECTION_INDEX = 4
+private const val NAVIGATION_SECTION_INDEX = 2
+private const val SYSTEM_SECTION_INDEX = 3
+private const val CAMERA_SECTION_INDEX = 4
+private const val PERMISSION_SECTION_INDEX = 5
 
 /**
  * 设置页编排层。
@@ -107,6 +111,7 @@ fun SettingsScreen(
         when (initialSection) {
             SettingsSection.FONT -> listState.scrollToItem(FONT_SECTION_INDEX)
             SettingsSection.APPEARANCE -> listState.scrollToItem(APPEARANCE_SECTION_INDEX)
+            SettingsSection.NAVIGATION -> listState.scrollToItem(NAVIGATION_SECTION_INDEX)
             SettingsSection.SYSTEM -> listState.scrollToItem(SYSTEM_SECTION_INDEX)
             SettingsSection.CAMERA -> listState.scrollToItem(CAMERA_SECTION_INDEX)
             SettingsSection.PERMISSION -> listState.scrollToItem(PERMISSION_SECTION_INDEX)
@@ -243,6 +248,9 @@ fun SettingsScreen(
             }
             item(key = "appearance") {
                 SettingsAppearanceSection(settings = settings, viewModel = viewModel)
+            }
+            item(key = "navigation") {
+                SettingsNavigationSection(settings = settings, viewModel = viewModel)
             }
             item(key = "system") {
                 SettingsSystemSection(

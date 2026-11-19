@@ -37,16 +37,12 @@ import com.ziegler.kighelper.R
 
 internal const val NavTransitionDurationMillis = 300
 
-private val topLevelRouteOrder = listOf(
-    AppRoutes.MAIN, AppRoutes.INPUT, AppRoutes.CAMERA, AppRoutes.EDIT
-)
-
 internal fun AnimatedContentTransitionScope<NavBackStackEntry>.navSlideDirection(
-    isPop: Boolean
+    routeOrder: List<String>, isPop: Boolean
 ): AnimatedContentTransitionScope.SlideDirection {
-    // 顶层页面之间按声明顺序决定左右切换方向，保持底部导航切换的空间感。
-    val initialIndex = topLevelRouteOrder.indexOf(initialState.destination.route)
-    val targetIndex = topLevelRouteOrder.indexOf(targetState.destination.route)
+    // 顶层页面之间按用户自定义顺序决定左右切换方向，保持底部导航切换的空间感。
+    val initialIndex = routeOrder.indexOf(initialState.destination.route)
+    val targetIndex = routeOrder.indexOf(targetState.destination.route)
 
     // 只有两个目标都是顶层页面时才使用相对顺序；其它返回栈场景使用默认左右方向。
     return if (initialIndex != -1 && targetIndex != -1 && initialIndex != targetIndex) {
@@ -64,6 +60,7 @@ internal fun AnimatedContentTransitionScope<NavBackStackEntry>.navSlideDirection
 
 @Composable
 internal fun AppNavigationRail(
+    destinations: List<TopLevelDestination>,
     currentRoute: String,
     onDestinationClick: (String) -> Unit,
     showCameraActions: Boolean = false,
@@ -96,7 +93,7 @@ internal fun AppNavigationRail(
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    topLevelDestinations.forEach { item ->
+                    destinations.forEach { item ->
                         AppNavigationRailItem(
                             item = item,
                             selected = currentRoute == item.route,
@@ -155,6 +152,7 @@ private fun AppNavigationRailItem(
 
 @Composable
 internal fun AppBottomBar(
+    destinations: List<TopLevelDestination>,
     visible: Boolean,
     currentRoute: String,
     onDestinationClick: (String) -> Unit,
@@ -171,7 +169,7 @@ internal fun AppBottomBar(
         )
     ) {
         NavigationBar {
-            topLevelDestinations.forEach { item ->
+            destinations.forEach { item ->
                 NavigationBarItem(
                     icon = { Icon(item.icon, contentDescription = item.label) },
                     label = { Text(item.label) },
@@ -181,25 +179,17 @@ internal fun AppBottomBar(
             if (showCameraActions) {
                 NavigationBarItem(
                     icon = {
-                        Icon(
-                            Icons.Filled.PhotoLibrary,
-                            contentDescription = "时光轴"
-                        )
-                    },
-                    label = { Text("时光轴") },
-                    selected = false,
-                    onClick = onOpenTimeline
+                    Icon(
+                        Icons.Filled.PhotoLibrary, contentDescription = "时光轴"
+                    )
+                }, label = { Text("时光轴") }, selected = false, onClick = onOpenTimeline
                 )
                 NavigationBarItem(
                     icon = {
-                        Icon(
-                            Icons.Filled.Settings,
-                            contentDescription = "设置"
-                        )
-                    },
-                    label = { Text("设置") },
-                    selected = false,
-                    onClick = onOpenSettings
+                    Icon(
+                        Icons.Filled.Settings, contentDescription = "设置"
+                    )
+                }, label = { Text("设置") }, selected = false, onClick = onOpenSettings
                 )
             }
         }

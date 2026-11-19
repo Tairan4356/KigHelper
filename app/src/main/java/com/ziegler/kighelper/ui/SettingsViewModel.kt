@@ -265,6 +265,18 @@ class SettingsViewModel @Inject constructor(
         settingsRepository.updatePredictiveBackEnabled(enabled)
     }
 
+    fun updateNavigationOrder(order: List<String>) {
+        settingsRepository.updateNavigationOrder(order)
+    }
+
+    fun updateNavigationPageEnabled(route: String, enabled: Boolean) {
+        settingsRepository.updateNavigationPageEnabled(route, enabled)
+    }
+
+    fun updateSocialCardVisible(visible: Boolean) {
+        settingsRepository.updateSocialCardVisible(visible)
+    }
+
     fun updateCameraProvider(provider: CameraProvider) {
         settingsRepository.updateCameraProvider(provider)
     }

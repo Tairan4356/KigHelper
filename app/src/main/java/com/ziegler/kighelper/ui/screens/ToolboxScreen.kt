@@ -64,6 +64,7 @@ import com.ziegler.kighelper.utils.SocialPlatformLauncher
 @Composable
 fun ToolboxScreen(
     contentPadding: PaddingValues,
+    showSocialCard: Boolean,
     socialCardProfile: SocialCardProfile,
     onNavigateToSocialCardEdit: () -> Unit,
     onNavigateToPhraseManager: () -> Unit,
@@ -99,20 +100,22 @@ fun ToolboxScreen(
             bottom = outerBottomPadding + pagePadding
         ), verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            SocialCard(
-                profile = socialCardProfile,
-                showEditHint = true,
-                selectedIndex = selectedIndex,
-                onSelectedIndexChange = { selectedIndex = it })
-        }
+        if (showSocialCard) {
+            item {
+                SocialCard(
+                    profile = socialCardProfile,
+                    showEditHint = true,
+                    selectedIndex = selectedIndex,
+                    onSelectedIndexChange = { selectedIndex = it })
+            }
 
-        item {
-            SocialCardActions(
-                selectedEntry = selectedEntry,
-                onEdit = onNavigateToSocialCardEdit,
-                onShareAggregate = onShareAggregate
-            )
+            item {
+                SocialCardActions(
+                    selectedEntry = selectedEntry,
+                    onEdit = onNavigateToSocialCardEdit,
+                    onShareAggregate = onShareAggregate
+                )
+            }
         }
 
         item {
@@ -231,19 +234,22 @@ private fun SocialCardActions(
                 ) {
                     // 左侧：扫码区域
                     if (canScan) {
-                        Row(modifier = Modifier
-                            .fillMaxHeight()
-                            .clickable(enabled = canLaunchMain) {
-                                if (!SocialPlatformLauncher.launchScan(
-                                        context, selectedContact
-                                    )
-                                ) {
-                                    Toast.makeText(
-                                        context, "无法打开扫码，可能未安装该应用", Toast.LENGTH_SHORT
-                                    ).show()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .clickable(enabled = canLaunchMain) {
+                                    if (!SocialPlatformLauncher.launchScan(
+                                            context, selectedContact
+                                        )
+                                    ) {
+                                        Toast.makeText(
+                                            context,
+                                            "无法打开扫码，可能未安装该应用",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
                                 }
-                            }
-                            .padding(horizontal = 16.dp),
+                                .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center) {
                             Icon(

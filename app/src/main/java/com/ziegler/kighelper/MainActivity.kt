@@ -29,6 +29,7 @@ import com.ziegler.kighelper.ui.components.PermissionHandler
 import com.ziegler.kighelper.ui.components.PreviewDialog
 import com.ziegler.kighelper.ui.components.UpdateHandler
 import com.ziegler.kighelper.ui.navigation.AppRoutes
+import com.ziegler.kighelper.ui.navigation.homeRoute
 import com.ziegler.kighelper.ui.theme.KigHelperTheme
 import com.ziegler.kighelper.utils.AudioPlayerManager
 import com.ziegler.kighelper.utils.NotificationHelper
@@ -89,7 +90,11 @@ class MainActivity : ComponentActivity() {
             val settings = settingsState.value
 
             val initialRoute = remember {
-                if (OnboardingState.isCompleted(this)) AppRoutes.MAIN else AppRoutes.ONBOARDING
+                if (OnboardingState.isCompleted(this)) {
+                    settingsViewModel.settings.value.homeRoute()
+                } else {
+                    AppRoutes.ONBOARDING
+                }
             }
 
             // 根据锁屏显示设置控制窗口标志

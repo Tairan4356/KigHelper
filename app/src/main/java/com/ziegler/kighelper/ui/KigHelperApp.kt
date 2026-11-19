@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +56,8 @@ import com.ziegler.kighelper.ui.navigation.AppNavigationRail
 import com.ziegler.kighelper.ui.navigation.AppRoutes
 import com.ziegler.kighelper.ui.navigation.NavTransitionDurationMillis
 import com.ziegler.kighelper.ui.navigation.PredictiveBackGate
+import com.ziegler.kighelper.ui.navigation.enabledTopLevelDestinations
+import com.ziegler.kighelper.ui.navigation.homeRoute
 import com.ziegler.kighelper.ui.navigation.navSlideDirection
 import com.ziegler.kighelper.ui.navigation.navigateToTopLevelDestination
 import com.ziegler.kighelper.ui.navigation.topLevelRoutes
@@ -113,9 +116,27 @@ fun KigHelperApp(
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route ?: AppRoutes.MAIN
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val socialCardProfile by socialCardViewModel.profile.collectAsStateWithLifecycle()
+
+    val navigationDestinations = remember(
+        settings.navigationOrder, settings.disabledNavigationRoutes
+    ) {
+        settings.enabledTopLevelDestinations()
+    }
+    val enabledNavigationRoutes = remember(navigationDestinations) {
+        navigationDestinations.mapTo(mutableSetOf()) { it.route }
+    }
+    val navigationRouteOrder = settings.navigationOrder
+    val homeRoute = remember(settings.navigationOrder, settings.disabledNavigationRoutes) {
+        settings.homeRoute()
+    }
+    val startDestination = remember(initialRoute) {
+        initialRoute?.takeUnless { route ->
+            route in topLevelRoutes && route !in enabledNavigationRoutes
+        } ?: homeRoute
+    }
+    val currentRoute = navBackStackEntry?.destination?.route ?: startDestination
 
     // 关闭预见式返回动画时，对所有页面注册平台返回回调，阻断系统预测返回动画与手势预览。
     // 拦截后路由到 AndroidX OnBackPressedDispatcher，保证自定义 BackHandler（未保存确认、
@@ -128,10 +149,20 @@ fun KigHelperApp(
         componentActivity?.onBackPressedDispatcher?.onBackPressed()
     }
 
+    // 用户关闭当前页面后立即离开，避免停留在导航栏上已不存在的页面。
+    LaunchedEffect(currentRoute, enabledNavigationRoutes, homeRoute) {
+        if (currentRoute in topLevelRoutes && currentRoute !in enabledNavigationRoutes) {
+            navController.navigate(homeRoute) {
+                popUpTo(currentRoute) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+
     var isFullScreen by rememberSaveable { mutableStateOf(false) }
     var showSocialCardShare by rememberSaveable { mutableStateOf(false) }
     var cameraLaunchRequested by rememberSaveable { mutableStateOf(false) }
-    val showNavigation = currentRoute in topLevelRoutes && !isFullScreen
+    val showNavigation = currentRoute in enabledNavigationRoutes && !isFullScreen
     val isExpanded = windowSize.widthSizeClass != WindowWidthSizeClass.Compact
     val isImeVisible = WindowInsets.isImeVisible
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -155,6 +186,7 @@ fun KigHelperApp(
     Row(modifier = Modifier.fillMaxSize()) {
         if (showNavigation && isExpanded) {
             AppNavigationRail(
+                destinations = navigationDestinations,
                 currentRoute = currentRoute,
                 onDestinationClick = onDestinationClick,
                 showCameraActions = showCameraChromeActions,
@@ -171,6 +203,7 @@ fun KigHelperApp(
                 .weight(1f)
                 .fillMaxSize(), bottomBar = {
                 AppBottomBar(
+                    destinations = navigationDestinations,
                     visible = showBottomBar,
                     currentRoute = currentRoute,
                     onDestinationClick = onDestinationClick,
@@ -185,19 +218,19 @@ fun KigHelperApp(
             SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
                 NavHost(
                     navController = navController,
-                    startDestination = initialRoute ?: AppRoutes.MAIN,
+                    startDestination = startDestination,
                     modifier = Modifier.fillMaxSize(),
                     enterTransition = {
                         if (!settings.predictiveBackEnabled) {
                             EnterTransition.None
-                        } else if (isTopLevelSwitch()) {
+                        } else if (isTopLevelSwitch(enabledNavigationRoutes)) {
                             slideIntoContainer(
-                                towards = navSlideDirection(isPop = false),
+                                towards = navSlideDirection(navigationRouteOrder, isPop = false),
                                 animationSpec = tween(NavTransitionDurationMillis)
                             )
                         } else {
                             slideIntoContainer(
-                                towards = navSlideDirection(isPop = false),
+                                towards = navSlideDirection(navigationRouteOrder, isPop = false),
                                 animationSpec = tween(NavTransitionDurationMillis)
                             ) + fadeIn(tween(NavTransitionDurationMillis))
                         }
@@ -205,14 +238,14 @@ fun KigHelperApp(
                     exitTransition = {
                         if (!settings.predictiveBackEnabled) {
                             ExitTransition.None
-                        } else if (isTopLevelSwitch()) {
+                        } else if (isTopLevelSwitch(enabledNavigationRoutes)) {
                             slideOutOfContainer(
-                                towards = navSlideDirection(isPop = false),
+                                towards = navSlideDirection(navigationRouteOrder, isPop = false),
                                 animationSpec = tween(NavTransitionDurationMillis)
                             )
                         } else {
                             slideOutOfContainer(
-                                towards = navSlideDirection(isPop = false),
+                                towards = navSlideDirection(navigationRouteOrder, isPop = false),
                                 animationSpec = tween(NavTransitionDurationMillis),
                                 targetOffset = { fullSlide -> fullSlide / 4 }) + fadeOut(
                                 tween(
@@ -224,14 +257,14 @@ fun KigHelperApp(
                     popEnterTransition = {
                         if (!settings.predictiveBackEnabled) {
                             EnterTransition.None
-                        } else if (isTopLevelSwitch()) {
+                        } else if (isTopLevelSwitch(enabledNavigationRoutes)) {
                             slideIntoContainer(
-                                towards = navSlideDirection(isPop = true),
+                                towards = navSlideDirection(navigationRouteOrder, isPop = true),
                                 animationSpec = tween(NavTransitionDurationMillis)
                             )
                         } else {
                             slideIntoContainer(
-                                towards = navSlideDirection(isPop = true),
+                                towards = navSlideDirection(navigationRouteOrder, isPop = true),
                                 animationSpec = tween(NavTransitionDurationMillis),
                                 initialOffset = { fullSlide -> fullSlide / 4 }) + fadeIn(
                                 tween(
@@ -243,14 +276,14 @@ fun KigHelperApp(
                     popExitTransition = {
                         if (!settings.predictiveBackEnabled) {
                             ExitTransition.None
-                        } else if (isTopLevelSwitch()) {
+                        } else if (isTopLevelSwitch(enabledNavigationRoutes)) {
                             slideOutOfContainer(
-                                towards = navSlideDirection(isPop = true),
+                                towards = navSlideDirection(navigationRouteOrder, isPop = true),
                                 animationSpec = tween(NavTransitionDurationMillis)
                             )
                         } else {
                             slideOutOfContainer(
-                                towards = navSlideDirection(isPop = true),
+                                towards = navSlideDirection(navigationRouteOrder, isPop = true),
                                 animationSpec = tween(NavTransitionDurationMillis)
                             ) + fadeOut(tween(NavTransitionDurationMillis))
                         }
@@ -263,14 +296,8 @@ fun KigHelperApp(
                             socialCardViewModel = socialCardViewModel,
                             onComplete = { route ->
                                 onboardingViewModel.completeOnboarding()
-                                if (route != null) {
-                                    navController.navigate(route) {
-                                        popUpTo(AppRoutes.ONBOARDING) { inclusive = true }
-                                    }
-                                } else {
-                                    navController.navigate(AppRoutes.MAIN) {
-                                        popUpTo(AppRoutes.ONBOARDING) { inclusive = true }
-                                    }
+                                navController.navigate(route ?: homeRoute) {
+                                    popUpTo(AppRoutes.ONBOARDING) { inclusive = true }
                                 }
                             },
                             onNavigateToRoute = { route ->
@@ -369,6 +396,7 @@ fun KigHelperApp(
                     composable(AppRoutes.EDIT) {
                         ToolboxScreen(
                             contentPadding = innerPadding,
+                            showSocialCard = settings.socialCardVisible,
                             socialCardProfile = socialCardProfile,
                             onNavigateToSocialCardEdit = {
                                 navController.navigate(AppRoutes.SOCIAL_CARD_EDIT)
@@ -565,8 +593,7 @@ fun KigHelperApp(
 
                     // 设置页支持可选的 section 参数，用于从相机页进入时直接定位相机分区。
                     composable(
-                        route = AppRoutes.SETTINGS_PATTERN,
-                        arguments = listOf(
+                        route = AppRoutes.SETTINGS_PATTERN, arguments = listOf(
                             navArgument(AppRoutes.SETTINGS_SECTION_ARG) {
                                 type = NavType.StringType
                                 nullable = true
@@ -607,8 +634,10 @@ fun KigHelperApp(
 }
 
 // 一级页面相互切换使用普通横滑，进出二级页面时启用视差 + 淡入淡出。
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTopLevelSwitch(): Boolean {
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTopLevelSwitch(
+    routes: Set<String>
+): Boolean {
     val initialRoute = initialState.destination.route
     val targetRoute = targetState.destination.route
-    return initialRoute != null && targetRoute != null && initialRoute in topLevelRoutes && targetRoute in topLevelRoutes
+    return initialRoute != null && targetRoute != null && initialRoute in routes && targetRoute in routes
 }

@@ -9,15 +9,22 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import com.ziegler.kighelper.data.AppSettings
+import com.ziegler.kighelper.data.NAVIGATION_ROUTE_CAMERA
+import com.ziegler.kighelper.data.NAVIGATION_ROUTE_EDIT
+import com.ziegler.kighelper.data.NAVIGATION_ROUTE_INPUT
+import com.ziegler.kighelper.data.NAVIGATION_ROUTE_MAIN
+import com.ziegler.kighelper.data.navigationHomeRoute
+import com.ziegler.kighelper.data.resolvedNavigationRoutes
 
 /**
  * 集中管理路由，避免页面中散落硬编码字符串。
  */
 object AppRoutes {
-    const val MAIN = "main"
-    const val INPUT = "input"
-    const val CAMERA = "camera"
-    const val EDIT = "edit"
+    const val MAIN = NAVIGATION_ROUTE_MAIN
+    const val INPUT = NAVIGATION_ROUTE_INPUT
+    const val CAMERA = NAVIGATION_ROUTE_CAMERA
+    const val EDIT = NAVIGATION_ROUTE_EDIT
     const val TIMELINE = "timeline"
     const val PHRASE_MANAGEMENT = "phrase_management"
     const val VOICE_SETTINGS = "voice_settings"
@@ -71,6 +78,19 @@ val topLevelDestinations = listOf(
 )
 
 val topLevelRoutes = topLevelDestinations.map { it.route }.toSet()
+
+/** 按用户配置的顺序返回实际启用的导航页面。 */
+fun AppSettings.enabledTopLevelDestinations(): List<TopLevelDestination> {
+    val destinationsByRoute = topLevelDestinations.associateBy { it.route }
+    return resolvedNavigationRoutes(
+        navigationOrder, disabledNavigationRoutes
+    ).mapNotNull { destinationsByRoute[it] }
+}
+
+/** 第一个启用的导航页面作为应用首页。 */
+fun AppSettings.homeRoute(): String {
+    return navigationHomeRoute(navigationOrder, disabledNavigationRoutes)
+}
 
 /**
  * 顶层页面导航统一保留状态，避免重复创建页面实例。

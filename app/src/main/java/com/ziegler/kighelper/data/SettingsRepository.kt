@@ -33,6 +33,11 @@ data class AppSettings(
     val displayHintText: String = "点击下面按钮文字在此显示",
     val predictiveBackEnabled: Boolean = true,
 
+    /** 导航页顺序、被关闭的页面以及工具页扩列卡片显示状态。 */
+    val navigationOrder: List<String> = DEFAULT_NAVIGATION_ORDER,
+    val disabledNavigationRoutes: Set<String> = emptySet(),
+    val socialCardVisible: Boolean = true,
+
     /** 拍照来源；扫码模式不受该字段影响，始终使用内置 CameraX。 */
     val cameraProvider: CameraProvider = CameraProvider.BUILT_IN,
     val thirdPartyCameraPackage: String? = null,
@@ -81,6 +86,9 @@ class SettingsRepository @Inject constructor(
         const val SELECTED_CUSTOM_FONT = "selected_custom_font"
         const val DISPLAY_HINT_TEXT = "display_hint_text"
         const val PREDICTIVE_BACK_ENABLED = "predictive_back_enabled"
+        const val NAVIGATION_ORDER = "navigation_order"
+        const val NAVIGATION_DISABLED_ROUTES = "navigation_disabled_routes"
+        const val SOCIAL_CARD_VISIBLE = "social_card_visible"
         const val CAMERA_PROVIDER = "camera_provider"
         const val THIRD_PARTY_CAMERA_PACKAGE = "third_party_camera_package"
         const val THIRD_PARTY_CAMERA_ACTIVITY = "third_party_camera_activity"
@@ -124,6 +132,15 @@ class SettingsRepository @Inject constructor(
             ) ?: "",
             predictiveBackEnabled = prefs.getBoolean(
                 Keys.PREDICTIVE_BACK_ENABLED, true
+            ),
+            navigationOrder = parseNavigationOrder(
+                prefs.getString(Keys.NAVIGATION_ORDER, null)
+            ),
+            disabledNavigationRoutes = normalizeDisabledNavigationRoutes(
+                prefs.getStringSet(Keys.NAVIGATION_DISABLED_ROUTES, null)
+            ),
+            socialCardVisible = prefs.getBoolean(
+                Keys.SOCIAL_CARD_VISIBLE, true
             ),
             cameraProvider = CameraProvider.fromStored(
                 prefs.getInt(Keys.CAMERA_PROVIDER, CameraProvider.BUILT_IN.ordinal)
@@ -230,6 +247,40 @@ class SettingsRepository @Inject constructor(
 
     fun updatePredictiveBackEnabled(enabled: Boolean) {
         prefs.edit { putBoolean(Keys.PREDICTIVE_BACK_ENABLED, enabled) }
+        saveAndEmit()
+    }
+
+    // 导航栏设置
+    fun updateNavigationOrder(order: List<String>) {
+        prefs.edit {
+            putString(
+                Keys.NAVIGATION_ORDER, normalizeNavigationOrder(order).joinToString(",")
+            )
+        }
+        saveAndEmit()
+    }
+
+    fun updateNavigationPageEnabled(route: String, enabled: Boolean) {
+        if (route !in NAVIGATION_ROUTES) return
+        if (!enabled && route in LOCKED_NAVIGATION_ROUTES) return
+
+        val disabledRoutes =
+            prefs.getStringSet(Keys.NAVIGATION_DISABLED_ROUTES, null).orEmpty().toMutableSet()
+        if (enabled) {
+            disabledRoutes.remove(route)
+        } else {
+            disabledRoutes.add(route)
+        }
+        prefs.edit {
+            putStringSet(
+                Keys.NAVIGATION_DISABLED_ROUTES, normalizeDisabledNavigationRoutes(disabledRoutes)
+            )
+        }
+        saveAndEmit()
+    }
+
+    fun updateSocialCardVisible(visible: Boolean) {
+        prefs.edit { putBoolean(Keys.SOCIAL_CARD_VISIBLE, visible) }
         saveAndEmit()
     }
 
