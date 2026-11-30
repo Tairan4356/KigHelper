@@ -106,6 +106,7 @@ fun VoiceSettingsScreen(
     val phrases by viewModel.phrases.collectAsStateWithLifecycle()
     val autoPregenEnabled by viewModel.autoPregenEnabled.collectAsStateWithLifecycle()
     val networkConfig by viewModel.networkConfig.collectAsStateWithLifecycle()
+    val onnxEngineState by viewModel.onnxEngineState.collectAsStateWithLifecycle()
     val modelManager = remember(context) { OfflineVoiceModelManager(context) }
     val modelInstaller = remember(context) { OfflineVoiceModelInstaller(context) }
     val audioCache = remember(context) { SpeechAudioCache(context) }
@@ -132,8 +133,7 @@ fun VoiceSettingsScreen(
             ?: modelStatuses.firstOrNull()
     val isKigvpk = activeModelStatus?.pack?.format == OfflineVoiceModelFormat.KIGVPK
     val supportsPregen =
-        profile.engineOrDefault == VoiceEngineType.OFFLINE_NEURAL ||
-            profile.engineOrDefault == VoiceEngineType.CLOUD_API
+        profile.engineOrDefault == VoiceEngineType.OFFLINE_NEURAL || profile.engineOrDefault == VoiceEngineType.CLOUD_API
     val kigvpkParamsManager = remember(context) { KigvpkParamsManager(context) }
     val kigvpkParams = remember(modelRefreshKey, activeModelStatus?.pack?.id) {
         activeModelStatus?.let {
@@ -198,8 +198,8 @@ fun VoiceSettingsScreen(
                 append(profile.synthFingerprint(networkConfig))
             }
         }.distinctUntilChanged().debounce(600.milliseconds).collect {
-            val supports = profile.engineOrDefault == VoiceEngineType.OFFLINE_NEURAL ||
-                profile.engineOrDefault == VoiceEngineType.CLOUD_API
+            val supports =
+                profile.engineOrDefault == VoiceEngineType.OFFLINE_NEURAL || profile.engineOrDefault == VoiceEngineType.CLOUD_API
             if (autoPregenEnabled && supports && !isPreGenerating) {
                 val eligible =
                     phrases.filter { it.speech.isNotBlank() && !it.hasAudio && !it.hasVideo }
@@ -244,51 +244,50 @@ fun VoiceSettingsScreen(
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
-        TopAppBar(
-            title = { Text("全局音色设置") }, navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
-            }
-        }, actions = {
-            IconButton(onClick = { showMoreMenu = true }) {
-                Icon(Icons.Filled.MoreVert, "更多操作")
-            }
-            DropdownMenu(
-                expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
-                if (profile.engineOrDefault != VoiceEngineType.DISABLED) {
-                    DropdownMenuItem(
-                        text = { Text("导入配置") },
-                        onClick = {
+            TopAppBar(
+                title = { Text("全局音色设置") }, navigationIcon = {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
+                }
+            }, actions = {
+                IconButton(onClick = { showMoreMenu = true }) {
+                    Icon(Icons.Filled.MoreVert, "更多操作")
+                }
+                DropdownMenu(
+                    expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
+                    if (profile.engineOrDefault != VoiceEngineType.DISABLED) {
+                        DropdownMenuItem(text = { Text("导入配置") }, onClick = {
                             showMoreMenu = false
                             configImportLauncher.launch(
                                 arrayOf("application/json", "text/*", "*/*")
                             )
-                        },
-                        leadingIcon = { Icon(Icons.Filled.FileOpen, contentDescription = null) })
-                    DropdownMenuItem(
-                        text = { Text("分享预设") },
-                        onClick = {
+                        }, leadingIcon = {
+                            Icon(
+                                Icons.Filled.FileOpen, contentDescription = null
+                            )
+                        })
+                        DropdownMenuItem(text = { Text("分享预设") }, onClick = {
                             showMoreMenu = false
                             context.shareVoicePresetFile(
                                 title = profile.name,
                                 content = viewModel.exportActiveProfile(modelManager)
                             )
-                        },
-                        leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null) })
-                }
-                DropdownMenuItem(
-                    text = { Text("清空语音缓存") },
-                    onClick = {
+                        }, leadingIcon = {
+                            Icon(
+                                Icons.Filled.Share, contentDescription = null
+                            )
+                        })
+                    }
+                    DropdownMenuItem(text = { Text("清空语音缓存") }, onClick = {
                         showMoreMenu = false
                         showClearCacheDialog = true
-                    },
-                    leadingIcon = {
+                    }, leadingIcon = {
                         Icon(Icons.Filled.DeleteSweep, contentDescription = null)
                     })
-            }
-        }, scrollBehavior = scrollBehavior
-        )
-    }) { padding ->
+                }
+            }, scrollBehavior = scrollBehavior
+            )
+        }) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -489,8 +488,7 @@ fun VoiceSettingsScreen(
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Text(
-                                        "为已设置的预设短语批量合成语音并缓存，点击短语时直接播放。" +
-                                            "系统 TTS 引擎不支持预生成。",
+                                        "为已设置的预设短语批量合成语音并缓存，点击短语时直接播放。" + "系统 TTS 引擎不支持预生成。",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -501,8 +499,7 @@ fun VoiceSettingsScreen(
                                     ) {
                                         if (isPreGenerating) {
                                             CircularProgressIndicator(
-                                                modifier = Modifier.width(20.dp),
-                                                strokeWidth = 2.dp
+                                                modifier = Modifier.width(20.dp), strokeWidth = 2.dp
                                             )
                                             Spacer(modifier = Modifier.width(8.dp))
                                         }
@@ -567,8 +564,7 @@ fun VoiceSettingsScreen(
             title = { Text("清空语音缓存") },
             text = {
                 Text(
-                    "将删除已生成的语音缓存（约占用 ${cacheSize.formatBytes()}）。" +
-                        "删除后再次播放或一键生成会重新合成。"
+                    "将删除已生成的语音缓存（约占用 ${cacheSize.formatBytes()}）。" + "删除后再次播放或一键生成会重新合成。"
                 )
             },
             confirmButton = {
@@ -581,8 +577,7 @@ fun VoiceSettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showClearCacheDialog = false }) { Text("取消") }
-            }
-        )
+            })
     }
 
     pendingInstallAction?.let { installAction ->
@@ -640,6 +635,8 @@ fun VoiceSettingsScreen(
             installMessage = installMessage,
             selectedImportFormat = selectedImportFormat,
             downloadUrl = downloadUrl,
+            onnxEngineState = onnxEngineState,
+            onInstallEngine = viewModel::installOnnxEngine,
             onImportFormatSelect = { selectedImportFormat = it },
             onDownloadUrlChange = { downloadUrl = it },
             onImportClick = { pendingInstallAction = ModelInstallAction.ImportArchive },

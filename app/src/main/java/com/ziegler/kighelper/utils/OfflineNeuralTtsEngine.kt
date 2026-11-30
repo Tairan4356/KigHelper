@@ -1,17 +1,17 @@
 package com.ziegler.kighelper.utils
 
 import android.content.Context
-import android.os.Build
 import android.util.Log
-import androidx.annotation.RequiresApi
-import com.ziegler.kighelper.data.PlaybackDeviceProvider
-import com.ziegler.kighelper.data.SettingsRepository
-import com.ziegler.kighelper.data.VoiceProfile
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
+import com.lhtstudio.kigtts.app.data.EspeakData
+import com.lhtstudio.kigtts.app.data.EspeakDataUnavailableException
+import com.ziegler.kighelper.data.PlaybackDeviceProvider
+import com.ziegler.kighelper.data.SettingsRepository
+import com.ziegler.kighelper.data.VoiceProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -30,8 +30,9 @@ import java.util.concurrent.atomic.AtomicInteger
 class OfflineNeuralTtsEngine(
     context: Context,
     private val playbackDeviceProvider: PlaybackDeviceProvider,
-    private val settingsRepository: SettingsRepository
-) {
+    private val settingsRepository: SettingsRepository,
+    private val onFallback: (String) -> Unit = {}
+) : OfflineTtsEngine {
     private val appContext = context.applicationContext
     private val modelManager = OfflineVoiceModelManager(context)
     private val kigvpkParamsManager = KigvpkParamsManager(context)
@@ -48,40 +49,50 @@ class OfflineNeuralTtsEngine(
     private var kigvpkEngine: KigvpkTtsEngine? = null
     private val failedModelIds = Collections.synchronizedSet(mutableSetOf<String>())
 
-    fun speak(text: String, profile: VoiceProfile): Boolean {
+    override fun speak(text: String, profile: VoiceProfile): OfflineTtsResult {
         val readyModel = modelManager.findReadyModel(profile.modelId)
         val isKigvpk = readyModel?.pack?.format == OfflineVoiceModelFormat.KIGVPK
         if (!isKigvpk) {
             val cachedAudio = audioCache.getIfExists(text, profile)
             if (cachedAudio != null) {
-                return audioPlayer.play(cachedAudio, resolvePreferredDevice())
+                return if (audioPlayer.play(cachedAudio, resolvePreferredDevice())) {
+                    OfflineTtsResult.Handled
+                } else {
+                    fallback("端侧语音播放失败，已回退系统 TTS")
+                }
             }
         }
 
         if (readyModel == null) {
-            Log.i(TAG, "端侧 TTS 模型未就绪，回退到系统 TTS。模型目录: ${modelManager.modelRootPath}")
-            return false
+            return fallback(
+                "端侧 TTS 模型未安装，已回退系统 TTS",
+                "端侧 TTS 模型未就绪，回退到系统 TTS"
+            )
         }
         if (!readyModel.pack.format.isRuntimeSupported) {
-            Log.i(TAG, "端侧 TTS 模型格式暂不支持：${readyModel.pack.format}，回退到系统 TTS")
-            return false
+            return fallback("当前模型格式不支持，已回退系统 TTS")
         }
         if (failedModelIds.contains(readyModel.pack.id)) {
-            Log.w(TAG, "端侧 TTS 模型本次运行已失败，已熔断并回退系统 TTS：${readyModel.pack.id}")
-            return false
+            return fallback("端侧 TTS 模型本次运行失败，已回退系统 TTS")
         }
         val compatibilityIssue = readyModel.runtimeCompatibilityIssue
         if (compatibilityIssue != null) {
-            Log.w(TAG, "端侧 TTS 模型不兼容：$compatibilityIssue，回退到系统 TTS")
-            return false
+            return fallback("$compatibilityIssue，已回退系统 TTS")
+        }
+        if (readyModel.pack.format == OfflineVoiceModelFormat.KIGVPK && !EspeakData.isReady(
+                appContext
+            )
+        ) {
+            return fallback("KIGVPK 引擎未安装，请先在模型页下载引擎，已回退系统 TTS")
         }
 
-        runCatching {
+        val preflightError = runCatching {
             validateRuntimePreflight(readyModel)
-        }.onFailure { error ->
+        }.exceptionOrNull()
+        if (preflightError != null) {
             failedModelIds += readyModel.pack.id
-            Log.w(TAG, "端侧 TTS 模型运行前校验失败，已回退系统 TTS", error)
-            return false
+            Log.w(TAG, "端侧 TTS 模型运行前校验失败，已回退系统 TTS", preflightError)
+            return fallback("端侧 TTS 模型校验失败，已回退系统 TTS")
         }
 
         val requestToken = generationToken.incrementAndGet()
@@ -95,15 +106,22 @@ class OfflineNeuralTtsEngine(
                     }
                 }
             }.onFailure { error ->
-                failedModelIds += readyModel.pack.id
-                releaseLoadedTts()
-                Log.w(TAG, "端侧 TTS 推理失败，已跳过播放", error)
+                if (error is EspeakDataUnavailableException) {
+                    releaseKigvpkEngine()
+                    Log.w(TAG, "espeak-ng-data 未就绪，稍后可重试", error)
+                    onFallback("引擎未就绪")
+                } else {
+                    failedModelIds += readyModel.pack.id
+                    releaseLoadedTts()
+                    Log.w(TAG, "端侧 TTS 推理失败，已跳过播放", error)
+                    onFallback("端侧 TTS 合成失败")
+                }
             }
         }
-        return true
+        return OfflineTtsResult.Handled
     }
 
-    fun stop() {
+    override fun stop() {
         generationToken.incrementAndGet()
         audioPlayer.stop()
     }
@@ -112,7 +130,7 @@ class OfflineNeuralTtsEngine(
      * 只合成到缓存、不播放，供一键生成/自动生成使用；失败返回 null。
      * 串行执行在引擎单线程调度器上，命中缓存的文本会直接返回已有文件。
      */
-    suspend fun generateToCache(text: String, profile: VoiceProfile): File? =
+    override suspend fun generateToCache(text: String, profile: VoiceProfile): File? =
         withContext(engineDispatcher) {
             val readyModel = modelManager.findReadyModel(profile.modelId) ?: return@withContext null
             val isKigvpk = readyModel.pack.format == OfflineVoiceModelFormat.KIGVPK
@@ -134,17 +152,21 @@ class OfflineNeuralTtsEngine(
                 synthesizeToFile(text, profile, readyModel, targetFile)
                 targetFile.takeIf { it.exists() && it.length() > 0L }
             }.onFailure { error ->
-                failedModelIds += readyModel.pack.id
-                releaseLoadedTts()
-                Log.w(TAG, "端侧 TTS 预生成失败", error)
+                if (error is EspeakDataUnavailableException) {
+                    releaseKigvpkEngine()
+                    Log.w(TAG, "espeak-ng-data 未就绪，跳过预生成", error)
+                } else {
+                    failedModelIds += readyModel.pack.id
+                    releaseLoadedTts()
+                    Log.w(TAG, "端侧 TTS 预生成失败", error)
+                }
             }.getOrNull()
         }
 
-    fun shutdown() {
+    override fun shutdown() {
         stop()
         releaseLoadedTts()
-        kigvpkEngine?.close()
-        kigvpkEngine = null
+        releaseKigvpkEngine()
         engineScope.cancel()
         engineDispatcher.close()
     }
@@ -154,7 +176,7 @@ class OfflineNeuralTtsEngine(
     ) {
         if (modelStatus.pack.format == OfflineVoiceModelFormat.KIGVPK) {
             if (kigvpkEngine == null || kigvpkEngine?.packDir != modelStatus.directory) {
-                kigvpkEngine?.close()
+                releaseKigvpkEngine()
                 kigvpkEngine = KigvpkTtsEngine(appContext, modelStatus.directory)
             }
             val engine = kigvpkEngine!!
@@ -310,6 +332,21 @@ class OfflineNeuralTtsEngine(
         }
         loadedTts = null
         loadedModelId = null
+    }
+
+    private fun releaseKigvpkEngine() {
+        kigvpkEngine?.let { engine ->
+            runCatching { engine.close() }.onFailure { Log.w(TAG, "释放 KIGVPK 引擎失败", it) }
+        }
+        kigvpkEngine = null
+    }
+
+    private fun fallback(
+        message: String, logMessage: String = message
+    ): OfflineTtsResult.Fallback {
+        Log.i(TAG, logMessage)
+        onFallback(message)
+        return OfflineTtsResult.Fallback(message)
     }
 
     @Suppress("UNCHECKED_CAST")

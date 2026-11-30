@@ -21,6 +21,12 @@ object RemoteAssets {
     val checksumsUrl: String?
         get() = baseUrl()?.let { "$it/checksums.json" }
 
+    val onnxEngineManifestUrl: String?
+        get() = baseUrl()?.let { "$it/onnx_engine.json" }
+
+    val espeakDataUrl: String?
+        get() = baseUrl()?.let { "$it/tts/espeak-ng-data.zip" }
+
     private fun baseUrl(): String? {
         return BASE_URL.trim().takeIf { it.isNotBlank() }?.trimEnd('/')
     }

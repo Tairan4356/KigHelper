@@ -16,6 +16,8 @@ import com.ziegler.kighelper.data.VoicePresetShare
 import com.ziegler.kighelper.data.VoiceProfile
 import com.ziegler.kighelper.data.VoiceProfileRepository
 import com.ziegler.kighelper.utils.OfflineVoiceModelManager
+import com.ziegler.kighelper.utils.OnnxEngineInstaller
+import com.ziegler.kighelper.utils.OnnxEngineState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +33,8 @@ import javax.inject.Inject
 class VoiceViewModel @Inject constructor(
     private val repository: VoiceProfileRepository,
     private val phraseRepository: PhraseRepository,
-    private val networkTtsRepository: NetworkTtsRepository
+    private val networkTtsRepository: NetworkTtsRepository,
+    private val onnxEngineInstaller: OnnxEngineInstaller
 ) : ViewModel() {
     private val _profiles = mutableStateListOf<VoiceProfile>()
 
@@ -46,6 +49,17 @@ class VoiceViewModel @Inject constructor(
 
     private val _networkConfig = MutableStateFlow(networkTtsRepository.getConfig())
     val networkConfig: StateFlow<NetworkTtsConfig> = _networkConfig.asStateFlow()
+
+    val onnxEngineState: StateFlow<OnnxEngineState> = onnxEngineInstaller.state
+
+    fun isOnnxEngineInstalled(): Boolean = onnxEngineInstaller.isInstalled()
+
+    fun installOnnxEngine() {
+        if (onnxEngineState.value is OnnxEngineState.Installing) return
+        viewModelScope.launch {
+            onnxEngineInstaller.install()
+        }
+    }
 
     var activeProfileId by mutableStateOf(DEFAULT_PROFILE_ID)
         private set

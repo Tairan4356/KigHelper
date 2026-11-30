@@ -1,12 +1,13 @@
 package com.ziegler.kighelper.utils
 
-import org.json.JSONObject
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
+import android.content.Context
 import com.lhtstudio.kigtts.app.audio.EspeakNative
 import com.lhtstudio.kigtts.app.data.EspeakData
-import android.content.Context
+import com.lhtstudio.kigtts.app.data.EspeakDataUnavailableException
+import org.json.JSONObject
 import java.io.File
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
@@ -157,7 +158,7 @@ class KigvpkTtsEngine(context: Context, val packDir: File) {
     private val toIds: (String) -> IntArray = run {
         if (voicePack.phonemeType.contains("espeak")) {
             val dataDir = EspeakData.ensure(context)
-                ?: throw IllegalStateException("espeak-ng-data not found")
+                ?: throw EspeakDataUnavailableException("espeak-ng-data 不可用")
             val voiceName =
                 voicePack.espeakVoice.ifBlank { voicePack.languageCode }.ifBlank { "en-us" }
             EspeakPhonemizer(

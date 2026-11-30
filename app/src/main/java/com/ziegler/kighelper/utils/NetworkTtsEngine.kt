@@ -28,15 +28,15 @@ class NetworkTtsEngine(
     context: Context,
     private val networkTtsRepository: NetworkTtsRepository,
     private val playbackDeviceProvider: PlaybackDeviceProvider,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val onError: (String) -> Unit = {}
 ) {
     private val appContext = context.applicationContext
     private val audioCache = SpeechAudioCache(context)
     private val audioPlayer = SpeechAudioPlayer()
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        .build()
+    private val client =
+        OkHttpClient.Builder().connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS).build()
     private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var requestToken: Long = 0L
 
@@ -57,7 +57,8 @@ class NetworkTtsEngine(
                     audioPlayer.play(targetFile, resolvePreferredDevice())
                 }
             }.onFailure { error ->
-                Log.w(TAG, "网络 TTS 合成失败，跳过朗读", error)
+                Log.w(TAG, "网络 TTS 合成失败", error)
+                onError("网络 TTS 合成失败")
             }
         }
         return true
@@ -105,11 +106,9 @@ class NetworkTtsEngine(
                 "response_format" to RESPONSE_FORMAT
             )
         )
-        val request = Request.Builder()
-            .url("${config.baseUrl.trimEnd('/')}/audio/speech")
+        val request = Request.Builder().url("${config.baseUrl.trimEnd('/')}/audio/speech")
             .addHeader("Authorization", "Bearer ${config.apiKey}")
-            .post(payload.toRequestBody(JSON_MEDIA_TYPE))
-            .build()
+            .post(payload.toRequestBody(JSON_MEDIA_TYPE)).build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 error("网络 TTS 请求失败：HTTP ${response.code}")

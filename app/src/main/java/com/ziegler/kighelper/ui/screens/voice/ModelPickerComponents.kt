@@ -27,10 +27,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.lhtstudio.kigtts.app.data.EspeakData
+import com.ziegler.kighelper.data.RemoteAssets
 import com.ziegler.kighelper.utils.OfflineVoiceModelFormat
 import com.ziegler.kighelper.utils.OfflineVoiceModelStatus
+import com.ziegler.kighelper.utils.OnnxEngineInstallPhase
+import com.ziegler.kighelper.utils.OnnxEngineState
 import com.ziegler.kighelper.utils.RemoteVoiceModelCatalogEntry
 
 /**
@@ -40,9 +45,14 @@ import com.ziegler.kighelper.utils.RemoteVoiceModelCatalogEntry
 fun OfflineModelStatusCard(
     activeModelStatus: OfflineVoiceModelStatus?, installMessage: String?, onClick: () -> Unit
 ) {
+    val context = LocalContext.current
     val isReady = activeModelStatus?.isReady == true
     val isPartial = activeModelStatus?.isPartiallyInstalled == true
     val compatibilityIssue = activeModelStatus?.runtimeCompatibilityIssue
+    val needsEspeakData =
+        activeModelStatus?.pack?.format == OfflineVoiceModelFormat.KIGVPK && !EspeakData.isReady(
+            context
+        )
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -90,6 +100,21 @@ fun OfflineModelStatusCard(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+            if (needsEspeakData) {
+                Text(
+                    text = if (RemoteAssets.isConfigured) {
+                        "KIGVPK 需要引擎数据，请先在模型选择窗口下载引擎。"
+                    } else {
+                        "KIGVPK 需要引擎数据，但当前版本尚未配置下载地址。"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (RemoteAssets.isConfigured) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    }
+                )
+            }
             if (installMessage != null) {
                 Text(
                     text = installMessage, style = MaterialTheme.typography.bodySmall
@@ -112,6 +137,8 @@ fun ModelPickerDialog(
     installMessage: String?,
     selectedImportFormat: OfflineVoiceModelFormat,
     downloadUrl: String,
+    onnxEngineState: OnnxEngineState,
+    onInstallEngine: () -> Unit,
     onImportFormatSelect: (OfflineVoiceModelFormat) -> Unit,
     onDownloadUrlChange: (String) -> Unit,
     onImportClick: () -> Unit,
@@ -122,6 +149,7 @@ fun ModelPickerDialog(
     onDeleteModel: (OfflineVoiceModelStatus) -> Unit,
     onInstall: (RemoteVoiceModelCatalogEntry) -> Unit
 ) {
+    val engineReady = onnxEngineState is OnnxEngineState.Installed
     AlertDialog(onDismissRequest = onDismiss, title = { Text("选择端侧模型") }, text = {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
@@ -138,6 +166,7 @@ fun ModelPickerDialog(
                     installed = status?.isReady == true,
                     partiallyInstalled = status?.isPartiallyInstalled == true,
                     isInstalling = isInstalling,
+                    engineReady = engineReady,
                     onSelect = { onSelect(entry) },
                     onInstall = { onInstall(entry) })
             }
@@ -156,6 +185,7 @@ fun ModelPickerDialog(
                         status = status,
                         selected = status.pack.id == activeModelId,
                         isInstalling = isInstalling,
+                        engineReady = engineReady,
                         onSelect = { onSelectStatus(status) },
                         onDelete = { onDeleteModel(status) })
                 }
@@ -178,31 +208,41 @@ fun ModelPickerDialog(
                     selected = selectedImportFormat, onSelect = onImportFormatSelect
                 )
             }
-            item {
-                OutlinedTextField(
-                    value = downloadUrl,
-                    onValueChange = onDownloadUrlChange,
-                    label = { Text("模型压缩包下载地址") },
-                    enabled = !isInstalling,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = onImportClick,
+            val needsOnnxEngine =
+                selectedImportFormat == OfflineVoiceModelFormat.KIGVPK && !engineReady
+            if (needsOnnxEngine) {
+                item {
+                    OnnxEngineInstallCard(
+                        state = onnxEngineState, onInstall = onInstallEngine
+                    )
+                }
+            } else {
+                item {
+                    OutlinedTextField(
+                        value = downloadUrl,
+                        onValueChange = onDownloadUrlChange,
+                        label = { Text("模型压缩包下载地址") },
                         enabled = !isInstalling,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("导入压缩包")
-                    }
-                    OutlinedButton(
-                        onClick = onDownloadClick,
-                        enabled = !isInstalling,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("下载压缩包")
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = onImportClick,
+                            enabled = !isInstalling,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("导入压缩包")
+                        }
+                        OutlinedButton(
+                            onClick = onDownloadClick,
+                            enabled = !isInstalling,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("下载压缩包")
+                        }
                     }
                 }
             }
@@ -247,6 +287,80 @@ fun ModelPickerDialog(
     })
 }
 
+@Composable
+private fun OnnxEngineInstallCard(
+    state: OnnxEngineState, onInstall: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                "KIGVPK 需要 ONNX 推理引擎", style = MaterialTheme.typography.titleSmall
+            )
+            when (state) {
+                is OnnxEngineState.Installed -> {
+                    Text(
+                        "引擎已安装，可以继续导入或下载模型。",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+
+                is OnnxEngineState.NotInstalled -> {
+                    Text(
+                        "当前引擎未安装，请先下载并安装引擎。",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedButton(
+                        onClick = onInstall, modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("下载引擎")
+                    }
+                }
+
+                is OnnxEngineState.Installing -> {
+                    val progress = state.progress.coerceIn(0f, 1f)
+                    Text(
+                        state.message ?: state.phase.label(),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    LinearProgressIndicator(
+                        progress = { progress }, modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        "${(progress * 100).toInt()}%", style = MaterialTheme.typography.bodySmall
+                    )
+                }
+
+                is OnnxEngineState.Failed -> {
+                    Text(
+                        "引擎安装失败：${state.message}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    OutlinedButton(
+                        onClick = onInstall, modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("重试")
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun OnnxEngineInstallPhase.label(): String {
+    return when (this) {
+        OnnxEngineInstallPhase.DOWNLOADING -> "正在下载引擎..."
+        OnnxEngineInstallPhase.VERIFYING -> "正在校验引擎..."
+        OnnxEngineInstallPhase.INSTALLING -> "正在安装引擎..."
+    }
+}
+
 /**
  * 导入模型单项
  */
@@ -255,9 +369,11 @@ fun ImportedModelItem(
     status: OfflineVoiceModelStatus,
     selected: Boolean,
     isInstalling: Boolean,
+    engineReady: Boolean,
     onSelect: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val needsEngine = status.pack.format == OfflineVoiceModelFormat.KIGVPK && !engineReady
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -272,6 +388,7 @@ fun ImportedModelItem(
                 Text(status.pack.name, style = MaterialTheme.typography.titleSmall)
                 Text(
                     text = when {
+                        needsEngine -> "需要先下载 ONNX 引擎"
                         compatibilityIssue != null -> compatibilityIssue
                         status.isReady -> "已安装 · ${status.pack.format.label}"
                         status.isPartiallyInstalled -> "缺少：${status.missingFiles.joinToString()}"
@@ -283,9 +400,15 @@ fun ImportedModelItem(
             }
             OutlinedButton(
                 onClick = onSelect,
-                enabled = !isInstalling && status.isReady && status.runtimeCompatibilityIssue == null
+                enabled = !isInstalling && !needsEngine && status.isReady && status.runtimeCompatibilityIssue == null
             ) {
-                Text(if (selected) "已选择" else "选择")
+                Text(
+                    when {
+                        needsEngine -> "需先下载引擎"
+                        selected -> "已选择"
+                        else -> "选择"
+                    }
+                )
             }
             IconButton(
                 onClick = onDelete, enabled = !isInstalling
@@ -310,9 +433,11 @@ fun RemoteModelItem(
     installed: Boolean,
     partiallyInstalled: Boolean,
     isInstalling: Boolean,
+    engineReady: Boolean,
     onSelect: () -> Unit,
     onInstall: () -> Unit
 ) {
+    val needsEngine = entry.pack.format == OfflineVoiceModelFormat.KIGVPK && !engineReady
     Card(
         modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
@@ -336,10 +461,11 @@ fun RemoteModelItem(
                 }
                 OutlinedButton(
                     onClick = if (installed) onSelect else onInstall,
-                    enabled = !isInstalling,
+                    enabled = !isInstalling && !needsEngine,
                 ) {
                     Text(
                         when {
+                            needsEngine -> "需先下载引擎"
                             installed && selected -> "已选择"
                             installed -> "选择"
                             partiallyInstalled -> "补齐文件"
@@ -349,12 +475,13 @@ fun RemoteModelItem(
                 }
             }
             Text(
-                if (partiallyInstalled) {
-                    "已导入 ONNX，但仍缺少：${
+                when {
+                    needsEngine -> "需要先下载 ONNX 引擎"
+                    partiallyInstalled -> "已导入 ONNX，但仍缺少：${
                         entry.pack.requiredFiles.filterNot { it == "config.json" }.joinToString()
                     }"
-                } else {
-                    "${entry.pack.format.label} · 说话人：${entry.pack.speakerCount}"
+
+                    else -> "${entry.pack.format.label} · 说话人：${entry.pack.speakerCount}"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

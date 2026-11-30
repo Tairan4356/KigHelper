@@ -9,7 +9,9 @@ import com.ziegler.kighelper.data.SharedPreferencesNetworkTtsRepository
 import com.ziegler.kighelper.data.SharedPreferencesPhraseRepository
 import com.ziegler.kighelper.data.SharedPreferencesVoiceProfileRepository
 import com.ziegler.kighelper.data.VoiceProfileRepository
+import com.ziegler.kighelper.utils.BundledOnnxEngineInstaller
 import com.ziegler.kighelper.utils.NotificationHelper
+import com.ziegler.kighelper.utils.OnnxEngineInstaller
 import com.ziegler.kighelper.utils.TTSManager
 import dagger.Module
 import dagger.Provides
@@ -60,6 +62,14 @@ object AppModule {
         return TTSManager(
             context, playbackDeviceProvider, settingsRepository, networkTtsRepository
         )
+    }
+
+    @Provides
+    @Singleton
+    fun provideOnnxEngineInstaller(
+        @ApplicationContext context: Context
+    ): OnnxEngineInstaller {
+        return BundledOnnxEngineInstaller(context)
     }
 
     @Provides

@@ -1,10 +1,12 @@
 package com.ziegler.kighelper.utils
 
 import android.content.Context
-import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import androidx.annotation.RequiresApi
+import android.widget.Toast
 import com.ziegler.kighelper.data.AppSettings
 import com.ziegler.kighelper.data.NetworkTtsRepository
 import com.ziegler.kighelper.data.PlaybackDeviceProvider
@@ -24,17 +26,29 @@ class TTSManager(
     context: Context,
     private val playbackDeviceProvider: PlaybackDeviceProvider,
     private val settingsRepository: SettingsRepository,
-    networkTtsRepository: NetworkTtsRepository = SharedPreferencesNetworkTtsRepository(context)
+    networkTtsRepository: NetworkTtsRepository = SharedPreferencesNetworkTtsRepository(context),
+    offlineTtsEngineFactory: OfflineTtsEngineFactory = BundledOfflineTtsEngineFactory
 ) : TextToSpeech.OnInitListener {
     private val appContext = context.applicationContext
     private var tts: TextToSpeech = TextToSpeech(appContext, this)
-    private val offlineNeuralTtsEngine =
-        OfflineNeuralTtsEngine(appContext, playbackDeviceProvider, settingsRepository)
-    private val networkTtsEngine =
-        NetworkTtsEngine(appContext, networkTtsRepository, playbackDeviceProvider, settingsRepository)
+    private val offlineNeuralTtsEngine: OfflineTtsEngine = offlineTtsEngineFactory.create(
+        context = appContext,
+        playbackDeviceProvider = playbackDeviceProvider,
+        settingsRepository = settingsRepository,
+        onFallback = ::showFallbackToast
+    )
+    private val networkTtsEngine = NetworkTtsEngine(
+        context = appContext,
+        networkTtsRepository = networkTtsRepository,
+        playbackDeviceProvider = playbackDeviceProvider,
+        settingsRepository = settingsRepository,
+        onError = ::showFallbackToast
+    )
     private val systemAudioPlayer = SpeechAudioPlayer()
     private var isReady = false
     private var pendingSystemSpeech: Pair<String, VoiceProfile>? = null
+    private var lastFallbackMessage: String? = null
+    private var lastFallbackAt = 0L
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
@@ -62,12 +76,16 @@ class TTSManager(
         when (profile.engineOrDefault) {
             VoiceEngineType.OFFLINE_NEURAL -> {
                 stopSystemTts()
-                if (offlineNeuralTtsEngine.speak(content, profile)) return
+                when (val result = offlineNeuralTtsEngine.speak(content, profile)) {
+                    is OfflineTtsResult.Handled -> return
+                    is OfflineTtsResult.Fallback -> showFallbackToast(result.message)
+                }
             }
 
             VoiceEngineType.CLOUD_API -> {
                 stopSystemTts()
                 if (networkTtsEngine.speak(content, profile)) return
+                showFallbackToast("网络 TTS 配置不完整，已回退系统 TTS")
             }
 
             VoiceEngineType.SYSTEM_TTS, VoiceEngineType.DISABLED -> Unit
@@ -89,12 +107,15 @@ class TTSManager(
 
         if (profile.engineOrDefault == VoiceEngineType.OFFLINE_NEURAL) {
             stopSystemTts()
-            val handledByOfflineEngine = offlineNeuralTtsEngine.speak(content, profile)
-            if (handledByOfflineEngine) return
+            when (val result = offlineNeuralTtsEngine.speak(content, profile)) {
+                is OfflineTtsResult.Handled -> return
+                is OfflineTtsResult.Fallback -> showFallbackToast(result.message)
+            }
         }
         if (profile.engineOrDefault == VoiceEngineType.CLOUD_API) {
             stopSystemTts()
             if (networkTtsEngine.speak(content, profile)) return
+            showFallbackToast("网络 TTS 配置不完整，已回退系统 TTS")
         }
 
         speakWithSystemTts(content, profile, targetDevice)
@@ -110,7 +131,10 @@ class TTSManager(
         if (content.isEmpty()) return null
 
         return when (profile.engineOrDefault) {
-            VoiceEngineType.OFFLINE_NEURAL -> offlineNeuralTtsEngine.generateToCache(content, profile)
+            VoiceEngineType.OFFLINE_NEURAL -> offlineNeuralTtsEngine.generateToCache(
+                content, profile
+            )
+
             VoiceEngineType.CLOUD_API -> networkTtsEngine.generateToCache(content, profile)
             VoiceEngineType.SYSTEM_TTS, VoiceEngineType.DISABLED -> null
         }
@@ -168,6 +192,18 @@ class TTSManager(
         }
     }
 
+    private fun showFallbackToast(message: String) {
+        val now = SystemClock.elapsedRealtime()
+        if (message == lastFallbackMessage && now - lastFallbackAt < FALLBACK_TOAST_INTERVAL_MS) {
+            return
+        }
+        lastFallbackMessage = message
+        lastFallbackAt = now
+        Handler(Looper.getMainLooper()).post {
+            Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun stopSystemTts() {
         if (isReady) {
             tts.stop()
@@ -202,5 +238,6 @@ class TTSManager(
 
     private companion object {
         private const val UTTERANCE_ID = "KIG_HELPER_TTS"
+        private const val FALLBACK_TOAST_INTERVAL_MS = 3_000L
     }
 }
