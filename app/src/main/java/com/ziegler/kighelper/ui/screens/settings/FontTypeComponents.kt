@@ -2,6 +2,7 @@ package com.ziegler.kighelper.ui.screens.settings
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -19,6 +20,7 @@ import com.ziegler.kighelper.utils.InstalledFont
 @Composable
 fun FontTypeSelector(
     selectedType: Int,
+    selectedCustomFont: String?,
     onTypeSelected: (Int, String?) -> Unit,
     installedFonts: List<InstalledFont>,
     modifier: Modifier = Modifier
@@ -27,14 +29,11 @@ fun FontTypeSelector(
 
     val builtinCount = FontType.entries.size
     val displayText = if (selectedType < builtinCount) {
-        FontType.entries[selectedType].displayName
+        FontType.entries.getOrNull(selectedType)?.displayName ?: FontType.SYSTEM.displayName
     } else {
-        val customIndex = selectedType - builtinCount
-        if (customIndex < installedFonts.size) {
-            installedFonts[customIndex].displayName
-        } else {
-            FontType.entries[0].displayName
-        }
+        selectedCustomFont?.let { fontName ->
+            installedFonts.firstOrNull { it.baseName == fontName }?.displayName ?: fontName
+        } ?: FontType.SYSTEM.displayName
     }
 
     ExposedDropdownMenuBox(

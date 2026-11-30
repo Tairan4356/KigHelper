@@ -29,7 +29,9 @@ internal fun SettingsFontSection(
 ) {
     SettingSection(title = "字体", icon = Icons.Filled.TextFormat) {
         FontTypeSelector(
-            selectedType = settings.fontType, onTypeSelected = { type, baseName ->
+            selectedType = settings.fontType,
+            selectedCustomFont = settings.selectedCustomFont,
+            onTypeSelected = { type, baseName ->
                 viewModel.updateFontType(type)
                 viewModel.selectCustomFont(baseName)
                 val builtinCount = FontType.entries.size
@@ -39,7 +41,8 @@ internal fun SettingsFontSection(
                         snapToNearestWeight(settings.fontWeight, weights)
                     )
                 }
-            }, installedFonts = installedFonts
+            },
+            installedFonts = installedFonts
         )
         Spacer(modifier = Modifier.height(12.dp))
         FilledTonalButton(
@@ -53,9 +56,9 @@ internal fun SettingsFontSection(
         }
         Spacer(modifier = Modifier.height(16.dp))
 
-        val builtinCount = FontType.entries.size
-        if (settings.fontType < builtinCount) {
-            val weights = FontType.entries[settings.fontType].availableWeights
+        val builtinFont = FontType.entries.getOrNull(settings.fontType)
+        if (builtinFont != null) {
+            val weights = builtinFont.availableWeights
             if (weights.size > 1) {
                 SettingSlider(
                     title = "字重", value = weights.indexOf(

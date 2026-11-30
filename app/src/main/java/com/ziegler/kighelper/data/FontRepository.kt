@@ -42,11 +42,7 @@ class FontRepository @Inject constructor(
 ) {
     companion object {
         private const val TAG = "FontRepository"
-        private const val CATALOG_URL =
-            "https://gitee.com/tairan_4356/kig-helper-repository/raw/master/font_catalog.json"
-        private val CATALOG_URLS = listOf(
-            CATALOG_URL
-        )
+        private val CATALOG_URLS = listOfNotNull(RemoteAssets.fontCatalogUrl)
     }
 
     private val client = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
@@ -57,13 +53,12 @@ class FontRepository @Inject constructor(
     suspend fun fetchFontCatalog(): Result<FontCatalog> {
         return withContext(Dispatchers.IO) {
             try {
-                for (url in CATALOG_URLS) {
-                    val catalog = fetchCatalogFromUrl(url)
-                    if (catalog != null) {
-                        return@withContext Result.success(catalog)
-                    }
+                val catalog = CATALOG_URLS.firstNotNullOfOrNull { fetchCatalogFromUrl(it) }
+                if (catalog == null) {
+                    Result.failure(IOException("Failed to fetch font catalog from all URLs"))
+                } else {
+                    Result.success(catalog)
                 }
-                Result.failure(IOException("Failed to fetch font catalog from all URLs"))
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to fetch font catalog", e)
                 Result.failure(e)
@@ -96,7 +91,10 @@ class FontRepository @Inject constructor(
     ): Result<String> {
         return withContext(Dispatchers.IO) {
             try {
-                val url = "${font.downloadUrl}${weight.fileName}"
+                if (font.downloadUrl.isBlank()) {
+                    return@withContext Result.failure(IOException("字体下载地址未配置"))
+                }
+                val url = "${font.downloadUrl.trimEnd('/')}/${weight.fileName}"
                 Log.d(TAG, "Downloading font: $url")
 
                 val request = Request.Builder().url(url).build()
@@ -115,6 +113,18 @@ class FontRepository @Inject constructor(
                     inputStream.close()
 
                     if (result.isSuccess) {
+                        val savedFile = result.getOrNull()
+                        val checksumKey = RemoteChecksums.fontKey(font.id, weight.fileName)
+                        if (savedFile != null && RemoteChecksums.verify(
+                                savedFile,
+                                checksumKey
+                            ) == false
+                        ) {
+                            savedFile.delete()
+                            return@withContext Result.failure(
+                                IOException("字体校验失败：${weight.fileName}")
+                            )
+                        }
                         onProgress(1f)
                         Result.success(weight.fileName)
                     } else {
@@ -163,6 +173,10 @@ class FontRepository @Inject constructor(
     }
 
     fun deleteFont(font: FontCatalogItem): Result<Unit> {
-        return FontManager.deleteAllFontFiles(context, font.id)
+        font.weights.forEach { weight ->
+            val result = FontManager.deleteFontFile(context, weight.fileName)
+            if (result.isFailure) return result
+        }
+        return Result.success(Unit)
     }
 }

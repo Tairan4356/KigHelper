@@ -108,7 +108,9 @@ object FontManager {
 
             val weights = files.map { file ->
                 val baseName = file.nameWithoutExtension
-                val weight = extractWeightFromFileName(baseName)
+                val catalogWeight =
+                    matchedCatalog?.weights?.firstOrNull { it.fileName == file.name }?.weight
+                val weight = catalogWeight ?: extractWeightFromFileName(baseName)
                 WeightInfo(weight, file.name)
             }.sortedBy { it.weight }
 
@@ -132,6 +134,7 @@ object FontManager {
             "normal",
             "medium",
             "semibold",
+            "demibold",
             "bold",
             "extrabold",
             "heavy",
@@ -141,6 +144,10 @@ object FontManager {
             if (lower.endsWith("-$pattern") || lower.endsWith("_$pattern")) {
                 return baseName.substring(0, baseName.length - pattern.length - 1)
             }
+        }
+        val numericSuffix = Regex("[-_]\\d+(?:px|w)$", RegexOption.IGNORE_CASE).find(baseName)
+        if (numericSuffix != null) {
+            return baseName.substring(0, numericSuffix.range.first)
         }
         return baseName
     }
@@ -175,8 +182,8 @@ object FontManager {
 
     private fun formatDisplayName(baseName: String): String {
         return baseName.replace("_", " ").replace("-", " ").split(" ").joinToString(" ") { word ->
-                word.replaceFirstChar { it.uppercase() }
-            }
+            word.replaceFirstChar { it.uppercase() }
+        }
     }
 }
 

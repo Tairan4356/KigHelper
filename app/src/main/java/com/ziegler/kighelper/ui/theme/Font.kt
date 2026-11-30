@@ -4,28 +4,22 @@ import android.content.Context
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import com.ziegler.kighelper.R
 import com.ziegler.kighelper.utils.FontManager
 import java.io.File
 
-object CustomFonts {
-    val MiSans = FontFamily(
-        Font(R.font.misans_extralight, FontWeight.ExtraLight),
-        Font(R.font.misans_light, FontWeight.Light),
-        Font(R.font.misans_regular, FontWeight.Normal),
-        Font(R.font.misans_medium, FontWeight.Medium),
-        Font(R.font.misans_bold, FontWeight.Bold),
-        Font(R.font.misans_heavy, FontWeight.ExtraBold)
-    )
+enum class FontType(
+    val displayName: String, val availableWeights: List<Int>
+) {
+    SYSTEM("系统默认", listOf(400))
 }
 
-enum class FontType(
-    val displayName: String,
-    val fontFamily: FontFamily,
-    val availableWeights: List<Int>
-) {
-    SYSTEM("系统默认", FontFamily.Default, listOf(400)),
-    MI_SANS("Mi Sans", CustomFonts.MiSans, listOf(200, 300, 400, 500, 700, 900))
+fun resolveFontFamily(
+    context: Context, fontType: Int, selectedCustomFont: String?
+): FontFamily {
+    if (FontType.entries.getOrNull(fontType) != null) {
+        return FontFamily.Default
+    }
+    return selectedCustomFont?.let { loadCustomFontFamily(context, it) } ?: FontFamily.Default
 }
 
 private fun extractWeightFromFile(fileName: String): FontWeight {
@@ -57,9 +51,9 @@ fun loadCustomFontFamily(context: Context, fontName: String): FontFamily? {
     }
 
     if (familyFiles.isEmpty()) {
-        val singleFile = File(fontDir, "$fontName.ttf").takeIf { it.exists() }
-            ?: File(fontDir, "$fontName.otf").takeIf { it.exists() }
-            ?: return null
+        val singleFile = File(fontDir, "$fontName.ttf").takeIf { it.exists() } ?: File(
+            fontDir, "$fontName.otf"
+        ).takeIf { it.exists() } ?: return null
         return FontFamily(Font(singleFile))
     }
 

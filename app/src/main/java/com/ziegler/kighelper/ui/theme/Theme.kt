@@ -106,19 +106,13 @@ fun KigHelperTheme(
     }
 
     val context = LocalContext.current
-    val builtinCount = FontType.entries.size
     val fontFamily = remember(fontType, selectedCustomFont) {
-        if (fontType < builtinCount) {
-            FontType.entries[fontType].fontFamily
-        } else {
-            selectedCustomFont?.let { loadCustomFontFamily(context, it) }
-                ?: FontType.entries[0].fontFamily
-        }
+        resolveFontFamily(context, fontType, selectedCustomFont)
     }
 
     MaterialTheme(
-        colorScheme = colorScheme,
-        typography = createTypography(fontFamily, if (fontType == 0) FontWeight.Bold else FontWeight(fontWeight)),
-        content = content
+        colorScheme = colorScheme, typography = createTypography(
+            fontFamily, if (fontType == 0) FontWeight.Bold else FontWeight(fontWeight)
+        ), content = content
     )
 }
