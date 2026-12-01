@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "1.4.0",
-  "updateContent": "1. 新增相机页面\n2. 新增时光轴页面\n3. 扩列卡片新增集合码\n4. 扩列卡片支持分享\n5. 设置页面新增相机设置",
+  "versionCode": 12,
+  "versionName": "1.4.1",
+  "updateContent": "1. 新增变焦控制\n2. 新增自定义导航栏设置项\n3. 重构扩列卡片扫描页\n4. 修复无法识别部分二维码的问题\n5. 优化包体大小",
   "downloadUrl": "https://kighelper.pages.dev/"
 }
