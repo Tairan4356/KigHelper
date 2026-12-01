@@ -7,6 +7,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -31,8 +32,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 /**
  * 内置相机的 Compose 入口。
  *
- * 这里负责 PreviewView、生命周期、模式切换和点击对焦；CameraX 用例创建、HDR 回退
- * 和拍照分别由 [CameraSessionBinder] 与 [CameraController] 完成。
+ * 这里负责 PreviewView、生命周期、模式切换、点击对焦和双指变焦；CameraX 用例创建、
+ * HDR 回退和拍照分别由 [CameraSessionBinder] 与 [CameraController] 完成。
  */
 @Composable
 internal fun BuiltInCameraPreview(
@@ -44,6 +45,7 @@ internal fun BuiltInCameraPreview(
     scanningPaused: Boolean,
     flashOn: Boolean,
     targetRotation: Int,
+    zoomEnabled: Boolean,
     controller: CameraController,
     onQrDetected: (String) -> Unit,
     onCameraError: (String) -> Unit
@@ -70,30 +72,35 @@ internal fun BuiltInCameraPreview(
         )
 
         // 取景区域上的点击层：拍照模式按点击位置对焦，扫码模式固定中心对焦。
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(scanMode, previewView) {
-                    detectTapGestures { offset ->
-                        val viewWidth = previewView.width
-                        val viewHeight = previewView.height
-                        if (viewWidth <= 0 || viewHeight <= 0) return@detectTapGestures
-                        // MeteringPointFactory 会处理 FILL_CENTER 裁剪后的坐标换算。
-                        val factory = previewView.meteringPointFactory
-                        if (scanMode) {
-                            controller.focus(
-                                factory.createPoint(viewWidth / 2f, viewHeight / 2f)
-                            )
-                        } else {
-                            val x = offset.x.coerceIn(0f, viewWidth - 1f)
-                            val y = offset.y.coerceIn(0f, viewHeight - 1f)
-                            focusPoint = Offset(x, y)
-                            focusTapId += 1
-                            controller.focus(factory.createPoint(x, y))
-                        }
+        Box(modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(scanMode, previewView) {
+                detectTapGestures { offset ->
+                    val viewWidth = previewView.width
+                    val viewHeight = previewView.height
+                    if (viewWidth <= 0 || viewHeight <= 0) return@detectTapGestures
+                    // MeteringPointFactory 会处理 FILL_CENTER 裁剪后的坐标换算。
+                    val factory = previewView.meteringPointFactory
+                    if (scanMode) {
+                        controller.focus(
+                            factory.createPoint(viewWidth / 2f, viewHeight / 2f)
+                        )
+                    } else {
+                        val x = offset.x.coerceIn(0f, viewWidth - 1f)
+                        val y = offset.y.coerceIn(0f, viewHeight - 1f)
+                        focusPoint = Offset(x, y)
+                        focusTapId += 1
+                        controller.focus(factory.createPoint(x, y))
                     }
                 }
-        )
+            }
+            // 双指缩放：拍照和扫码共用；点击 detector 不消费移动事件，两者可以共存。
+            .pointerInput(zoomEnabled) {
+                if (!zoomEnabled) return@pointerInput
+                detectTransformGestures(panZoomLock = true) { _, _, zoom, _ ->
+                    if (zoom != 1f) controller.zoomBy(zoom)
+                }
+            })
 
         // 对焦圆点只跟随拍照模式的点击位置，扫码模式不会进入这个分支。
         focusPoint?.let { point ->

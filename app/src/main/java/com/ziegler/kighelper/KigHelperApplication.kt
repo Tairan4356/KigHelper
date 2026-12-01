@@ -1,19 +1,24 @@
 package com.ziegler.kighelper
 
 import android.app.Application
+import androidx.camera.core.CameraXConfig
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.decode.ImageDecoderDecoder
+import com.ziegler.kighelper.data.camera.HiddenCameraConfig
 import dagger.hilt.android.HiltAndroidApp
 
 /**
  * 应用入口类，使用 @HiltAndroidApp 启用 Hilt 依赖注入。
  * 实现 [ImageLoaderFactory] 以注册 GIF/Animated WebP 解码器，使图片内容可播放动画（API 28+）。
+ * 实现 [CameraXConfig.Provider] 以便在部分隐藏多摄的 ROM 上追加逻辑相机。
  */
 @HiltAndroidApp
-class KigHelperApplication : Application(), ImageLoaderFactory {
+class KigHelperApplication : Application(), ImageLoaderFactory, CameraXConfig.Provider {
 
     override fun newImageLoader(): ImageLoader {
         return ImageLoader.Builder(this).components { add(ImageDecoderDecoder.Factory()) }.build()
     }
+
+    override fun getCameraXConfig(): CameraXConfig = HiddenCameraConfig.create(this)
 }

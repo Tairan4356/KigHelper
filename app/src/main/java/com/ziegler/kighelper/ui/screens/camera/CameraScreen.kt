@@ -191,7 +191,7 @@ fun CameraScreen(
         // 外部相机负责保存照片，返回应用时无需额外处理。
     }
 
-    /** 直接调用 CameraX 拍照；调用前已由 [viewModel.onCaptureStarted] 占用拍摄状态。 */
+    /** 直接调用 CameraX 拍照；调用前已由 viewModel.onCaptureStarted 占用拍摄状态。 */
     fun captureBuiltInPhoto() {
         if (state.isCapturing || state.isProcessing) return
         if (!viewModel.onCaptureStarted()) return
@@ -425,6 +425,7 @@ fun CameraScreen(
                             scanningPaused = scanningPaused,
                             flashOn = flashOn,
                             targetRotation = deviceRotation,
+                            zoomEnabled = controlsEnabled,
                             controller = controller,
                             onQrDetected = viewModel::onQrDetected,
                             onCameraError = viewModel::reportCameraError
@@ -440,6 +441,24 @@ fun CameraScreen(
                                     .fillMaxWidth(0.6f)
                             )
                         }
+                        CameraZoomControls(
+                            modifier = Modifier
+                                .align(
+                                    if (isLandscape) Alignment.CenterEnd
+                                    else Alignment.BottomCenter
+                                )
+                                .padding(
+                                    start = if (isLandscape) 0.dp else 16.dp,
+                                    end = if (isLandscape) 12.dp else 16.dp,
+                                    top = if (isLandscape) 0.dp else 14.dp,
+                                    bottom = if (isLandscape) 0.dp else 14.dp
+                                ),
+                            controller = controller,
+                            mode = state.mode,
+                            enabled = controlsEnabled,
+                            landscape = isLandscape,
+
+                            )
                     }
                 }
             }

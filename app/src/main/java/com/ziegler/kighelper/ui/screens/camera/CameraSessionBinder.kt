@@ -2,6 +2,7 @@ package com.ziegler.kighelper.ui.screens.camera
 
 import android.content.Context
 import android.util.Log
+import androidx.camera.camera2.interop.cameraId
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
@@ -71,8 +72,8 @@ internal object CameraSessionBinder {
         val resolutionSelector = ResolutionSelector.Builder()
             .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY).build()
         val preview = Preview.Builder().setResolutionSelector(resolutionSelector).build().apply {
-                surfaceProvider = previewView.surfaceProvider
-            }
+            surfaceProvider = previewView.surfaceProvider
+        }
         val imageCapture = ImageCapture.Builder().setResolutionSelector(resolutionSelector)
             .setTargetRotation(targetRotation).build()
         val useCases = mutableListOf(preview, imageCapture)
@@ -104,21 +105,66 @@ internal object CameraSessionBinder {
         val selector = if (lensFacing == CameraSelector.LENS_FACING_FRONT) {
             CameraSelector.DEFAULT_FRONT_CAMERA
         } else {
-            CameraSelector.DEFAULT_BACK_CAMERA
+            selectBackCameraSelector(provider)
         }
-        val camera = bindCamera(
-            provider = provider,
-            lifecycleOwner = lifecycleOwner,
-            selector = selector,
-            useCases = useCases,
-            preferHdr = preferHdr
-        )
+        val usingLogicalBackCamera =
+            lensFacing != CameraSelector.LENS_FACING_FRONT && selector !== CameraSelector.DEFAULT_BACK_CAMERA
+        val camera = runCatching {
+            bindCamera(
+                provider = provider,
+                lifecycleOwner = lifecycleOwner,
+                selector = selector,
+                useCases = useCases,
+                preferHdr = preferHdr
+            )
+        }.getOrElse { error ->
+            if (!usingLogicalBackCamera) throw error
+            // 个别 ROM 不允许第三方绑定逻辑多摄，回退到系统默认后置相机保证可拍照。
+            Log.w(CAMERA_LOG_TAG, "logical back camera bind failed, fallback to default", error)
+            provider.unbindAll()
+            bindCamera(
+                provider = provider,
+                lifecycleOwner = lifecycleOwner,
+                selector = CameraSelector.DEFAULT_BACK_CAMERA,
+                useCases = useCases,
+                preferHdr = preferHdr
+            )
+        }
         return CameraSession(
             camera = camera,
             imageCapture = imageCapture,
             analyzer = analyzer,
             videoCapture = videoCapture
         )
+    }
+
+    /**
+     * 优先选择“逻辑多摄 + 支持 1× 以下变焦”的后置相机。
+     *
+     * Android 设备上 DEFAULT_BACK_CAMERA 往往指向独立主摄，它的 zoomRange 可能只有 1×..10×，
+     * 无法使用超广角。真正的多摄逻辑相机通常有 0.5× 起始变焦和 physicalCameraInfos；
+     * 选中它后 CameraX 的 zoomRatio 才能覆盖超广角/长焦。
+     */
+    private fun selectBackCameraSelector(provider: ProcessCameraProvider): CameraSelector {
+        val backCameras = provider.availableCameraInfos.filter {
+            it.lensFacing == CameraSelector.LENS_FACING_BACK
+        }
+        val preferred = backCameras.filter { info ->
+                val zoom = info.zoomState.value
+                zoom != null && zoom.minZoomRatio < 0.99f && info.physicalCameraInfos.isNotEmpty()
+            }.maxByOrNull { it.physicalCameraInfos.size } ?: backCameras.firstOrNull { info ->
+            val zoom = info.zoomState.value
+            zoom != null && zoom.minZoomRatio < 0.99f
+        }
+        if (preferred != null) {
+            val id = runCatching { preferred.cameraId }.getOrNull()
+            Log.i(
+                CAMERA_LOG_TAG,
+                "selected back camera id=$id, " + "zoom=${preferred.zoomState.value?.minZoomRatio}..${preferred.zoomState.value?.maxZoomRatio}, " + "physical=${preferred.physicalCameraInfos.size}"
+            )
+            return preferred.cameraSelector
+        }
+        return CameraSelector.DEFAULT_BACK_CAMERA
     }
 
     /**
