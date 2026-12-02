@@ -34,11 +34,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.camera.CameraProvider
 import com.ziegler.kighelper.ui.SettingsViewModel
 import com.ziegler.kighelper.ui.screens.camera.CameraPermissions
@@ -47,6 +49,7 @@ import com.ziegler.kighelper.ui.screens.settings.FontManagementDialog
 import com.ziegler.kighelper.ui.screens.settings.SettingsAppearanceSection
 import com.ziegler.kighelper.ui.screens.settings.SettingsCameraSection
 import com.ziegler.kighelper.ui.screens.settings.SettingsFontSection
+import com.ziegler.kighelper.ui.screens.settings.SettingsLanguageSection
 import com.ziegler.kighelper.ui.screens.settings.SettingsNavigationSection
 import com.ziegler.kighelper.ui.screens.settings.SettingsPermissionSection
 import com.ziegler.kighelper.ui.screens.settings.SettingsSystemSection
@@ -61,7 +64,8 @@ import kotlinx.coroutines.launch
 enum class SettingsSection(val routeValue: String) {
     FONT("font"), APPEARANCE("appearance"), NAVIGATION("navigation"), SYSTEM("system"), CAMERA("camera"), PERMISSION(
         "permission"
-    );
+    ),
+    LANGUAGE("language");
 
     companion object {
         fun fromRoute(value: String?): SettingsSection? {
@@ -77,6 +81,7 @@ private const val NAVIGATION_SECTION_INDEX = 2
 private const val SYSTEM_SECTION_INDEX = 3
 private const val CAMERA_SECTION_INDEX = 4
 private const val PERMISSION_SECTION_INDEX = 5
+private const val LANGUAGE_SECTION_INDEX = 6
 
 /**
  * 设置页编排层。
@@ -115,6 +120,7 @@ fun SettingsScreen(
             SettingsSection.SYSTEM -> listState.scrollToItem(SYSTEM_SECTION_INDEX)
             SettingsSection.CAMERA -> listState.scrollToItem(CAMERA_SECTION_INDEX)
             SettingsSection.PERMISSION -> listState.scrollToItem(PERMISSION_SECTION_INDEX)
+            SettingsSection.LANGUAGE -> listState.scrollToItem(LANGUAGE_SECTION_INDEX)
             null -> Unit
         }
     }
@@ -224,9 +230,12 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("偏好设置") }, navigationIcon = {
+                title = { Text(stringResource(R.string.settings_title)) }, navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        stringResource(R.string.common_back)
+                    )
                 }
             }, scrollBehavior = scrollBehavior
             )
@@ -271,6 +280,9 @@ fun SettingsScreen(
             }
             item(key = "permission") {
                 SettingsPermissionSection(settings = settings, viewModel = viewModel)
+            }
+            item(key = "language") {
+                SettingsLanguageSection(settings = settings, viewModel = viewModel)
             }
         }
     }

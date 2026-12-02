@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">娃语</string>
+    <string name="widget_social_card_description">在桌面上展示你的社交卡片（4x2）</string>
+    <string name="widget_social_card_description_large">在桌面上展示你的社交卡片（4x4）</string>
+
+    <!-- 通用操作 -->
+    <string name="common_back">返回</string>
+    <string name="common_done">完成</string>
+    <string name="common_skip">跳过</string>
+    <string name="common_next">下一步</string>
+    <string name="common_start">开始使用</string>
+    <string name="common_previous">上一步</string>
+
+    <!-- 设置 -->
+    <string name="settings_title">偏好设置</string>
+    <string name="settings_language_section">语言</string>
+
+    <!-- 语言选择 -->
+    <string name="language_follow_system">跟随系统</string>
+    <string name="language_follow_system_current">%1$s</string>
+    <string name="language_select_title">选择语言</string>
+    <string name="language_quality_human">人工翻译</string>
+    <string name="language_quality_machine">机器翻译</string>
+    <string name="language_machine_warning">机器翻译可能存在错误，欢迎在 GitHub 帮助我们改进。</string>
+    <string name="language_help_translate">帮助翻译</string>
+    <string name="language_system_icon_description">跟随系统语言</string>
+
+    <!-- 引导页 -->
+    <string name="onboarding_welcome_icon_description">应用图标</string>
+    <string name="onboarding_welcome_tagline">娃娃的神之嘴</string>
+    <string name="onboarding_welcome_intro">在开始之前，让我们先进行一些必要的设置</string>
+    <string name="onboarding_language_title">语言</string>
+</resources>

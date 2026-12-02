@@ -19,6 +19,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ziegler.kighelper.data.OnboardingState
 import com.ziegler.kighelper.data.PlaybackDeviceProvider
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.ui.KigHelperApp
 import com.ziegler.kighelper.ui.MainViewModel
 import com.ziegler.kighelper.ui.OnboardingViewModel
@@ -73,6 +74,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleStore.wrapContext(newBase))
+    }
+
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,6 +91,9 @@ class MainActivity : ComponentActivity() {
             PreviewDialog() // 开发版本提示
 
             val windowSizeClass = calculateWindowSizeClass(this)
+            LaunchedEffect(Unit) {
+                settingsViewModel.refreshAppLanguage()
+            }
             val settingsState = settingsViewModel.settings.collectAsStateWithLifecycle()
             val settings = settingsState.value
 

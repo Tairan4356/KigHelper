@@ -61,8 +61,11 @@ android {
         compose = true
         buildConfig = true
     }
-    androidResources {
-        localeFilters += listOf("zh", "ja", "en")
+    bundle {
+        language {
+            // 应用内语言切换需要设备上始终包含全部语言资源，不能依赖 AAB 语言拆分。
+            enableSplit = false
+        }
     }
     packaging {
         jniLibs {

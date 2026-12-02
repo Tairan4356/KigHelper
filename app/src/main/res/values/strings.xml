@@ -2,4 +2,32 @@
     <string name="app_name">KiguSay</string>
     <string name="widget_social_card_description">Display your social card on the home screen (4x2)</string>
     <string name="widget_social_card_description_large">Display your social card on the home screen (4x4)</string>
+
+    <!-- Common actions -->
+    <string name="common_back">Back</string>
+    <string name="common_done">Done</string>
+    <string name="common_skip">Skip</string>
+    <string name="common_next">Next</string>
+    <string name="common_start">Get started</string>
+    <string name="common_previous">Previous</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Preferences</string>
+    <string name="settings_language_section">Language</string>
+
+    <!-- Language selection -->
+    <string name="language_follow_system">Follow system</string>
+    <string name="language_follow_system_current">%1$s</string>
+    <string name="language_select_title">Choose language</string>
+    <string name="language_quality_human">Human translation</string>
+    <string name="language_quality_machine">Machine translation</string>
+    <string name="language_machine_warning">Machine translations may contain errors. Help us improve them on GitHub.</string>
+    <string name="language_help_translate">Help translate</string>
+    <string name="language_system_icon_description">Follow system language</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_icon_description">App icon</string>
+    <string name="onboarding_welcome_tagline">Voice of the Doll Divine</string>
+    <string name="onboarding_welcome_intro">Before we begin, let us take care of a few settings.</string>
+    <string name="onboarding_language_title">Language</string>
 </resources>

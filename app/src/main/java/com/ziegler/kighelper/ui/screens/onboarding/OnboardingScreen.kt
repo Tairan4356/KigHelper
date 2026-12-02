@@ -32,14 +32,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ziegler.kighelper.R
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.ui.MainViewModel
 import com.ziegler.kighelper.ui.OnboardingStep
 import com.ziegler.kighelper.ui.OnboardingViewModel
@@ -61,9 +73,23 @@ fun OnboardingScreen(
 ) {
     val configuration = LocalConfiguration.current
     val coroutineScope = rememberCoroutineScope()
+    val baseContext = LocalContext.current
 
     val steps = onboardingViewModel.steps
     val pagerState = rememberPagerState(pageCount = { steps.size })
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+
+    var hasLanguagePreview by rememberSaveable { mutableStateOf(false) }
+    var previewLanguage by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val selectedLanguage = if (hasLanguagePreview) previewLanguage else settings.appLanguage
+    val previewContext = remember(baseContext, hasLanguagePreview, previewLanguage) {
+        if (hasLanguagePreview) {
+            AppLocaleStore.localizedContext(baseContext, previewLanguage)
+        } else {
+            null
+        }
+    }
 
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val isTablet = configuration.smallestScreenWidthDp >= TABLET_SMALLEST_WIDTH_DP
@@ -87,9 +113,64 @@ fun OnboardingScreen(
         }
     }
 
+    fun languagePreviewChanged(): Boolean {
+        return hasLanguagePreview && AppLocaleStore.normalizeTag(previewLanguage) != AppLocaleStore.normalizeTag(
+            settings.appLanguage
+        )
+    }
+
+    fun clearLanguagePreview() {
+        hasLanguagePreview = false
+        previewLanguage = null
+    }
+
+    /** 欢迎页点击“下一步”时提交预览语言；提交后重建以刷新全应用资源。 */
+    fun commitLanguagePreview(advanceAfterRecreate: Boolean): Boolean {
+        if (!languagePreviewChanged()) {
+            clearLanguagePreview()
+            return false
+        }
+        if (advanceAfterRecreate) {
+            onboardingViewModel.pendingAdvanceAfterLocaleChange = true
+        }
+        settingsViewModel.updateAppLanguage(AppLocaleStore.normalizeTag(previewLanguage))
+        AppLocaleStore.recreateForLanguage(baseContext)
+        return true
+    }
+
     fun finish(route: String? = null) {
+        onboardingViewModel.pendingAdvanceAfterLocaleChange = false
+        if (languagePreviewChanged()) {
+            onboardingViewModel.completeOnboarding()
+            settingsViewModel.updateAppLanguage(AppLocaleStore.normalizeTag(previewLanguage))
+            onComplete(route)
+            AppLocaleStore.recreateForLanguage(baseContext, delayMillis = 200L)
+            return
+        }
         onboardingViewModel.completeOnboarding()
         onComplete(route)
+    }
+
+    fun handleNext() {
+        if (languagePreviewChanged()) {
+            if (isLastPage) {
+                finish()
+            } else {
+                commitLanguagePreview(advanceAfterRecreate = true)
+            }
+            return
+        }
+        clearLanguagePreview()
+        if (isLastPage) finish() else scrollToNext()
+    }
+
+    LaunchedEffect(Unit) {
+        if (onboardingViewModel.pendingAdvanceAfterLocaleChange) {
+            onboardingViewModel.pendingAdvanceAfterLocaleChange = false
+            if (steps.size > 1) {
+                pagerState.animateScrollToPage(1)
+            }
+        }
     }
 
     BackHandler {
@@ -98,109 +179,121 @@ fun OnboardingScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+    val compositionContext = previewContext ?: baseContext
+    CompositionLocalProvider(
+        LocalConfiguration provides compositionContext.resources.configuration,
+        LocalResources provides compositionContext.resources
     ) {
-        if (isExpanded) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-            ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            if (isExpanded) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        PagerContent(
+                            modifier = Modifier.padding(top = 16.dp, bottom = 16.dp),
+                            pagerState = pagerState,
+                            steps = steps,
+                            settingsViewModel = settingsViewModel,
+                            mainViewModel = mainViewModel,
+                            socialCardViewModel = socialCardViewModel,
+                            onboardingViewModel = onboardingViewModel,
+                            selectedLanguage = selectedLanguage,
+                            onLanguageSelected = { language ->
+                                previewLanguage = language
+                                hasLanguagePreview = true
+                            },
+                            onNavigateToPhraseManagement = { onNavigateToRoute(AppRoutes.PHRASE_MANAGEMENT) },
+                            onNavigateToSocialCardEdit = { onNavigateToRoute(AppRoutes.SOCIAL_CARD_EDIT) })
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .width(200.dp)
+                            .fillMaxSize()
+                            .padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        StepIndicator(
+                            steps = steps, currentPage = currentPage
+                        )
+                    }
+                }
+            } else {
                 Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
                 ) {
                     PagerContent(
-                        modifier = Modifier.padding(top = 16.dp, bottom = 16.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(top = 16.dp, bottom = 16.dp),
                         pagerState = pagerState,
                         steps = steps,
                         settingsViewModel = settingsViewModel,
                         mainViewModel = mainViewModel,
                         socialCardViewModel = socialCardViewModel,
                         onboardingViewModel = onboardingViewModel,
+                        selectedLanguage = selectedLanguage,
+                        onLanguageSelected = { language ->
+                            previewLanguage = language
+                            hasLanguagePreview = true
+                        },
                         onNavigateToPhraseManagement = { onNavigateToRoute(AppRoutes.PHRASE_MANAGEMENT) },
-                        onNavigateToSocialCardEdit = { onNavigateToRoute(AppRoutes.SOCIAL_CARD_EDIT) }
-                    )
-                }
+                        onNavigateToSocialCardEdit = { onNavigateToRoute(AppRoutes.SOCIAL_CARD_EDIT) })
 
-                Column(
-                    modifier = Modifier
-                        .width(200.dp)
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    StepIndicator(
-                        steps = steps,
-                        currentPage = currentPage
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 32.dp, vertical = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        StepIndicator(
+                            steps = steps, currentPage = currentPage
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        NavigationButtons(
+                            isFirstPage = isFirstPage,
+                            isLastPage = isLastPage,
+                            onBack = ::scrollToPrev,
+                            onNext = ::handleNext,
+                            onSkip = { finish() })
+                    }
                 }
             }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-            ) {
-                PagerContent(
-                    modifier = Modifier.weight(1f).padding(top = 16.dp, bottom = 16.dp),
-                    pagerState = pagerState,
-                    steps = steps,
-                    settingsViewModel = settingsViewModel,
-                    mainViewModel = mainViewModel,
-                    socialCardViewModel = socialCardViewModel,
-                    onboardingViewModel = onboardingViewModel,
-                    onNavigateToPhraseManagement = { onNavigateToRoute(AppRoutes.PHRASE_MANAGEMENT) },
-                    onNavigateToSocialCardEdit = { onNavigateToRoute(AppRoutes.SOCIAL_CARD_EDIT) }
-                )
 
+            if (isExpanded) {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 32.dp, vertical = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .align(Alignment.BottomEnd)
+                        .padding(32.dp),
+                    horizontalAlignment = Alignment.End
                 ) {
-                    StepIndicator(
-                        steps = steps,
-                        currentPage = currentPage
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
                     NavigationButtons(
                         isFirstPage = isFirstPage,
                         isLastPage = isLastPage,
                         onBack = ::scrollToPrev,
-                        onNext = { if (isLastPage) finish() else scrollToNext() },
-                        onSkip = { finish() }
-                    )
+                        onNext = ::handleNext,
+                        onSkip = { finish() })
                 }
-            }
-        }
-
-        if (isExpanded) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(32.dp),
-                horizontalAlignment = Alignment.End
-            ) {
-                NavigationButtons(
-                    isFirstPage = isFirstPage,
-                    isLastPage = isLastPage,
-                    onBack = ::scrollToPrev,
-                    onNext = { if (isLastPage) finish() else scrollToNext() },
-                    onSkip = { finish() }
-                )
             }
         }
     }
@@ -215,31 +308,37 @@ private fun PagerContent(
     mainViewModel: MainViewModel,
     socialCardViewModel: SocialCardViewModel,
     onboardingViewModel: OnboardingViewModel,
+    selectedLanguage: String?,
+    onLanguageSelected: (String?) -> Unit,
     onNavigateToPhraseManagement: () -> Unit,
     onNavigateToSocialCardEdit: () -> Unit
 ) {
     HorizontalPager(
-        state = pagerState,
-        modifier = modifier.fillMaxWidth(),
-        userScrollEnabled = false
+        state = pagerState, modifier = modifier.fillMaxWidth(), userScrollEnabled = false
     ) { page ->
         when (steps[page]) {
-            OnboardingStep.WELCOME -> WelcomeStep()
-            OnboardingStep.IMPORT_PHRASE -> ImportPhraseStep(
-                viewModel = mainViewModel,
-                onNavigateToEdit = onNavigateToPhraseManagement
+            OnboardingStep.WELCOME -> WelcomeStep(
+                selectedLanguage = selectedLanguage, onLanguageSelected = onLanguageSelected
             )
+
+            OnboardingStep.IMPORT_PHRASE -> ImportPhraseStep(
+                viewModel = mainViewModel, onNavigateToEdit = onNavigateToPhraseManagement
+            )
+
             OnboardingStep.SOCIAL_CARD -> SocialCardStep(
                 socialCardViewModel = socialCardViewModel,
                 onNavigateToEdit = onNavigateToSocialCardEdit
             )
+
             OnboardingStep.THEME -> ThemeStep(
                 settingsViewModel = settingsViewModel
             )
+
             OnboardingStep.PERMISSION -> PermissionStep()
             OnboardingStep.UPDATE_CHECK -> UpdateCheckStep(
                 viewModel = onboardingViewModel
             )
+
             OnboardingStep.COMPLETION -> CompletionStep()
         }
     }
@@ -247,9 +346,7 @@ private fun PagerContent(
 
 @Composable
 private fun StepIndicator(
-    steps: List<OnboardingStep>,
-    currentPage: Int,
-    modifier: Modifier = Modifier
+    steps: List<OnboardingStep>, currentPage: Int, modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier,
@@ -263,9 +360,7 @@ private fun StepIndicator(
                     MaterialTheme.colorScheme.primary
                 } else {
                     MaterialTheme.colorScheme.outlineVariant
-                },
-                animationSpec = tween(durationMillis = 300),
-                label = "step_color"
+                }, animationSpec = tween(durationMillis = 300), label = "step_color"
             )
 
             Box(
@@ -294,18 +389,17 @@ private fun NavigationButtons(
     ) {
         if (isFirstPage) {
             OutlinedButton(
-                onClick = onSkip,
-                colors = ButtonDefaults.outlinedButtonColors(
+                onClick = onSkip, colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             ) {
-                Text("跳过")
+                Text(stringResource(R.string.common_skip))
             }
         } else {
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "上一步"
+                    contentDescription = stringResource(R.string.common_previous)
                 )
             }
         }
@@ -314,8 +408,9 @@ private fun NavigationButtons(
             onClick = onNext
         ) {
             Text(
-                text = if (isLastPage) "开始使用" else "下一步",
-                fontWeight = FontWeight.SemiBold
+                text = stringResource(
+                    if (isLastPage) R.string.common_start else R.string.common_next
+                ), fontWeight = FontWeight.SemiBold
             )
             if (!isLastPage) {
                 Spacer(modifier = Modifier.width(4.dp))

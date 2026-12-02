@@ -1,11 +1,13 @@
 package com.ziegler.kighelper
 
 import android.app.Application
+import android.content.Context
 import androidx.camera.core.CameraXConfig
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.decode.ImageDecoderDecoder
 import com.ziegler.kighelper.data.camera.HiddenCameraConfig
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import dagger.hilt.android.HiltAndroidApp
 
 /**
@@ -15,6 +17,10 @@ import dagger.hilt.android.HiltAndroidApp
  */
 @HiltAndroidApp
 class KigHelperApplication : Application(), ImageLoaderFactory, CameraXConfig.Provider {
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocaleStore.wrapContext(base))
+    }
 
     override fun newImageLoader(): ImageLoader {
         return ImageLoader.Builder(this).components { add(ImageDecoderDecoder.Factory()) }.build()

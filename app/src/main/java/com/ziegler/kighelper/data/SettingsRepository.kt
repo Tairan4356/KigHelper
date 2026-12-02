@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.ziegler.kighelper.data.camera.CameraProvider
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,9 @@ data class AppSettings(
     val selectedCustomFont: String? = null,
     val displayHintText: String = "点击下面按钮文字在此显示",
     val predictiveBackEnabled: Boolean = true,
+
+    /** 界面语言；null 表示跟随系统。 */
+    val appLanguage: String? = null,
 
     /** 导航页顺序、被关闭的页面以及工具页扩列卡片显示状态。 */
     val navigationOrder: List<String> = DEFAULT_NAVIGATION_ORDER,
@@ -133,6 +137,7 @@ class SettingsRepository @Inject constructor(
             predictiveBackEnabled = prefs.getBoolean(
                 Keys.PREDICTIVE_BACK_ENABLED, true
             ),
+            appLanguage = AppLocaleStore.readTag(context),
             navigationOrder = parseNavigationOrder(
                 prefs.getString(Keys.NAVIGATION_ORDER, null)
             ),
@@ -248,6 +253,20 @@ class SettingsRepository @Inject constructor(
     fun updatePredictiveBackEnabled(enabled: Boolean) {
         prefs.edit { putBoolean(Keys.PREDICTIVE_BACK_ENABLED, enabled) }
         saveAndEmit()
+    }
+
+    /** appLanguage 使用独立的语言偏好文件，方便在 Hilt 初始化前读取。 */
+    fun updateAppLanguage(tag: String?) {
+        AppLocaleStore.setLanguage(context, tag)
+        saveAndEmit()
+    }
+
+    /** 系统 per-app locale 变化后同步一次快照，避免设置页显示旧语言。 */
+    fun refreshAppLanguage() {
+        val current = AppLocaleStore.readTag(context)
+        if (current != _settings.value.appLanguage) {
+            saveAndEmit()
+        }
     }
 
     // 导航栏设置

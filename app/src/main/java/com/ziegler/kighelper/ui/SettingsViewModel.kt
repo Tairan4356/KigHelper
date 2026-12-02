@@ -265,6 +265,14 @@ class SettingsViewModel @Inject constructor(
         settingsRepository.updatePredictiveBackEnabled(enabled)
     }
 
+    fun updateAppLanguage(tag: String?) {
+        settingsRepository.updateAppLanguage(tag)
+    }
+
+    fun refreshAppLanguage() {
+        settingsRepository.refreshAppLanguage()
+    }
+
     fun updateNavigationOrder(order: List<String>) {
         settingsRepository.updateNavigationOrder(order)
     }

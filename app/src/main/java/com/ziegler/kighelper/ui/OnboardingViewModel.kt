@@ -17,13 +17,7 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 enum class OnboardingStep {
-    WELCOME,
-    IMPORT_PHRASE,
-    SOCIAL_CARD,
-    THEME,
-    PERMISSION,
-    UPDATE_CHECK,
-    COMPLETION
+    WELCOME, IMPORT_PHRASE, SOCIAL_CARD, THEME, PERMISSION, UPDATE_CHECK, COMPLETION
 }
 
 @HiltViewModel
@@ -45,6 +39,12 @@ class OnboardingViewModel @Inject constructor(
         OnboardingStep.PERMISSION,
         OnboardingStep.COMPLETION
     )
+
+    /**
+     * 欢迎页提交语言后需要重建 Activity。
+     * ViewModel 会跨配置变更保留，因此用它保存“重建后前进到下一页”的标记。
+     */
+    var pendingAdvanceAfterLocaleChange: Boolean = false
 
     init {
         checkUpdate()

@@ -2,4 +2,31 @@
     <string name="app_name">着ぐ声</string>
     <string name="widget_social_card_description">ホーム画面にソーシャルカードを表示（4x2）</string>
     <string name="widget_social_card_description_large">ホーム画面にソーシャルカードを表示（4x4）</string>
+
+    <!-- 共通操作 -->
+    <string name="common_back">戻る</string>
+    <string name="common_done">完了</string>
+    <string name="common_skip">スキップ</string>
+    <string name="common_next">次へ</string>
+    <string name="common_start">はじめる</string>
+    <string name="common_previous">前へ</string>
+
+    <!-- 設定 -->
+    <string name="settings_title">設定</string>
+    <string name="settings_language_section">言語</string>
+    <!-- 言語選択 -->
+    <string name="language_follow_system">システムに従う</string>
+    <string name="language_follow_system_current">%1$s</string>
+    <string name="language_select_title">言語を選択</string>
+    <string name="language_quality_human">人手翻訳</string>
+    <string name="language_quality_machine">機械翻訳</string>
+    <string name="language_machine_warning">機械翻訳には誤りが含まれる可能性があります。GitHub で改善にご協力ください。</string>
+    <string name="language_help_translate">翻訳に協力</string>
+    <string name="language_system_icon_description">システムの言語に従う</string>
+
+    <!-- オンボーディング -->
+    <string name="onboarding_welcome_icon_description">アプリアイコン</string>
+    <string name="onboarding_welcome_tagline">ドールの神ボイス</string>
+    <string name="onboarding_welcome_intro">始める前に、いくつか必要な設定を行いましょう</string>
+    <string name="onboarding_language_title">言語</string>
 </resources>

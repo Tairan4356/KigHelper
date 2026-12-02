@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "languages": [
+    {
+      "tag": "en",
+      "resourceQualifier": null,
+      "nativeName": "English",
+      "englishName": "English",
+      "flagEmoji": null,
+      "badge": "EN",
+      "quality": "machine",
+      "isSource": false,
+      "contributors": [],
+      "reviewers": []
+    },
+    {
+      "tag": "zh-CN",
+      "resourceQualifier": "zh-rCN",
+      "nativeName": "简体中文",
+      "englishName": "Simplified Chinese",
+      "flagEmoji": "🇨🇳",
+      "badge": null,
+      "quality": "human",
+      "isSource": true,
+      "contributors": [],
+      "reviewers": []
+    },
+    {
+      "tag": "zh-TW",
+      "resourceQualifier": "zh-rTW",
+      "nativeName": "繁體中文",
+      "englishName": "Traditional Chinese",
+      "flagEmoji": "🇹🇼",
+      "badge": null,
+      "quality": "machine",
+      "isSource": false,
+      "contributors": [],
+      "reviewers": []
+    },
+    {
+      "tag": "ja",
+      "resourceQualifier": "ja",
+      "nativeName": "日本語",
+      "englishName": "Japanese",
+      "flagEmoji": "🇯🇵",
+      "badge": null,
+      "quality": "machine",
+      "isSource": false,
+      "contributors": [],
+      "reviewers": []
+    }
+  ]
+}
