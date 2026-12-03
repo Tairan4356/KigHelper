@@ -60,7 +60,7 @@ fun MainScreen(
     fontSize: Float = 1.0f,
     hapticFeedback: Boolean = true,
     displayColorInverted: Boolean = false,
-    hintText: String = "点击下面按钮文字在此显示",
+    hintText: String,
     imagePath: String? = null,
     videoPath: String? = null,
     customColor: Long? = null,

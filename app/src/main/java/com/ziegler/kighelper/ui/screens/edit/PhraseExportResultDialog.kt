@@ -16,19 +16,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 
 @Composable
 fun PhraseExportResultDialog(
-    result: ExportResult,
-    onOpenFolder: () -> Unit,
-    onShare: () -> Unit,
-    onDismiss: () -> Unit
+    result: ExportResult, onOpenFolder: () -> Unit, onShare: () -> Unit, onDismiss: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("导出成功") },
+        title = { Text(stringResource(R.string.export_success_title)) },
         text = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -41,12 +40,11 @@ fun PhraseExportResultDialog(
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
                 Text(
-                    text = result.fileName,
-                    style = MaterialTheme.typography.titleMedium
+                    text = result.fileName, style = MaterialTheme.typography.titleMedium
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "已保存至 ${result.relativePath}",
+                    text = stringResource(R.string.export_success_saved, result.relativePath),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -55,19 +53,17 @@ fun PhraseExportResultDialog(
         },
         confirmButton = {
             Row(
-                horizontalArrangement = Arrangement.End,
-                modifier = Modifier.fillMaxWidth()
+                horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()
             ) {
                 TextButton(onClick = onDismiss) {
-                    Text("关闭")
+                    Text(stringResource(R.string.common_close))
                 }
                 TextButton(onClick = onShare) {
-                    Text("分享")
+                    Text(stringResource(R.string.common_share))
                 }
                 TextButton(onClick = onOpenFolder) {
-                    Text("打开所在路径")
+                    Text(stringResource(R.string.export_open_folder))
                 }
             }
-        }
-    )
+        })
 }

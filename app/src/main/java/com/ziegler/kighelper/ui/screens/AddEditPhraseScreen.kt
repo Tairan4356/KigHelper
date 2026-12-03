@@ -218,9 +218,16 @@ fun AddEditPhraseScreen(
     }
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text(if (isEditMode) "编辑短语" else "添加短语") }, navigationIcon = {
+        TopAppBar(title = {
+            Text(
+                if (isEditMode) stringResource(R.string.phrase_edit_title)
+                else stringResource(R.string.phrase_add_title)
+            )
+        }, navigationIcon = {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back)
+                )
             }
         })
     }, bottomBar = {
@@ -232,7 +239,7 @@ fun AddEditPhraseScreen(
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            Text("保存")
+            Text(stringResource(R.string.common_save))
         }
     }) { padding ->
         Column(
@@ -250,7 +257,7 @@ fun AddEditPhraseScreen(
                     value = selectedGroupName,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("分组") },
+                    label = { Text(stringResource(R.string.phrase_group)) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = groupMenuExpanded) },
                     modifier = Modifier
                         .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
@@ -273,14 +280,14 @@ fun AddEditPhraseScreen(
             OutlinedTextField(
                 value = label,
                 onValueChange = { label = it },
-                label = { Text("按钮标签") },
+                label = { Text(stringResource(R.string.phrase_field_label)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
             // 播报内容：文字/图片/视频 三选一
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "播报内容",
+                    text = stringResource(R.string.phrase_field_speech),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -289,17 +296,17 @@ fun AddEditPhraseScreen(
                     Tab(
                         selected = selectedTab == TAB_TEXT,
                         onClick = { switchTab(TAB_TEXT) },
-                        text = { Text("文字") },
+                        text = { Text(stringResource(R.string.phrase_tab_text)) },
                         icon = { Icon(Icons.Default.TextFields, contentDescription = null) })
                     Tab(
                         selected = selectedTab == TAB_IMAGE,
                         onClick = { switchTab(TAB_IMAGE) },
-                        text = { Text("图片") },
+                        text = { Text(stringResource(R.string.phrase_tab_image)) },
                         icon = { Icon(Icons.Default.Image, contentDescription = null) })
                     Tab(
                         selected = selectedTab == TAB_VIDEO,
                         onClick = { switchTab(TAB_VIDEO) },
-                        text = { Text("视频") },
+                        text = { Text(stringResource(R.string.phrase_tab_video)) },
                         icon = { Icon(Icons.Default.Videocam, contentDescription = null) })
                 }
 
@@ -307,7 +314,7 @@ fun AddEditPhraseScreen(
                     TAB_TEXT -> OutlinedTextField(
                         value = speech,
                         onValueChange = { speech = it },
-                        label = { Text("播报文字") },
+                        label = { Text(stringResource(R.string.phrase_field_speech)) },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3
                     )

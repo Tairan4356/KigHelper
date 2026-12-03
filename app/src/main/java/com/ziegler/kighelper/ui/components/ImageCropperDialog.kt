@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,11 +53,13 @@ import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.graphics.createBitmap
 import coil.ImageLoader
 import coil.request.ImageRequest
 import com.smarttoolfactory.cropper.ImageCropper
@@ -70,13 +73,13 @@ import com.smarttoolfactory.cropper.model.RectCropShape
 import com.smarttoolfactory.cropper.model.RoundedCornerCropShape
 import com.smarttoolfactory.cropper.settings.CropDefaults
 import com.smarttoolfactory.cropper.settings.CropOutlineProperty
+import com.ziegler.kighelper.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
-import androidx.core.graphics.createBitmap
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -94,12 +97,11 @@ import kotlin.math.sin
  * 注意：多边形顶点角度从顶部开始（库默认 0 弧度对应右侧），
  * 为了让三角形顶点朝上，给 polygon 旋转 -90 度（即 -π/2 弧度对应的度数）。
  */
-enum class CropShape(val displayName: String) {
-    RECT("矩形"), OVAL("圆形"), ROUNDED_RECT("圆角"), POLYGON_S3("三角形"), POLYGON_S5(
-        "五边形"
+enum class CropShape(@field:StringRes val labelRes: Int) {
+    RECT(R.string.crop_shape_rect), OVAL(R.string.crop_shape_oval), ROUNDED_RECT(R.string.crop_shape_rounded), POLYGON_S3(
+        R.string.crop_shape_triangle
     ),
-    POLYGON_S6("六边形"), POLYGON_S8("八边形");
-
+    POLYGON_S5(R.string.crop_shape_pentagon), POLYGON_S6(R.string.crop_shape_hexagon), POLYGON_S8(R.string.crop_shape_octagon);
 }
 
 /**
@@ -272,6 +274,7 @@ fun ImageCropperDialog(
     }
 
     val handleSize = with(density) { 20.dp.toPx() }
+    val loadFailedMessage = stringResource(R.string.crop_load_failed)
 
     // 异步加载图片。注意：局部变量用 imageRequest 避免与外层 request 同名遮蔽
     LaunchedEffect(request.inputUri) {
@@ -283,7 +286,9 @@ fun ImageCropperDialog(
                 ?: throw IllegalStateException("drawable is null")
             (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.asImageBitmap()
                 ?: throw IllegalStateException("not a bitmap drawable")
-        }.onSuccess { imageBitmap = it }.onFailure { loadError = it.message ?: "图片加载失败" }
+        }.onSuccess { imageBitmap = it }.onFailure {
+            loadError = it.message ?: loadFailedMessage
+        }
     }
 
     // 切换形状时 CropProperties 必须重建（库内部基于此初始化 CropState）
@@ -322,16 +327,23 @@ fun ImageCropperDialog(
                 .background(Color.Black)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                TopAppBar(title = { Text("裁剪图片") }, navigationIcon = {
+                TopAppBar(title = { Text(stringResource(R.string.crop_title)) }, navigationIcon = {
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "取消")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            stringResource(R.string.common_cancel)
+                        )
                     }
                 }, actions = {
                     // 裁剪中或图片加载中时禁用
                     val ready = imageBitmap != null && !cropping
                     IconButton(
                         onClick = { if (ready) crop = true }, enabled = ready
-                    ) { Icon(Icons.Filled.Check, "完成") }
+                    ) {
+                        Icon(
+                            Icons.Filled.Check, stringResource(R.string.common_done)
+                        )
+                    }
                 })
 
                 Box(
@@ -351,7 +363,7 @@ fun ImageCropperDialog(
                         else -> ImageCropper(
                             modifier = Modifier.fillMaxSize(),
                             imageBitmap = bitmap,
-                            contentDescription = "待裁剪图片",
+                            contentDescription = stringResource(R.string.crop_image_description),
                             cropStyle = cropStyle,
                             cropProperties = cropProperties,
                             crop = crop,
@@ -389,7 +401,7 @@ fun ImageCropperDialog(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator(color = Color.White)
                         Spacer(Modifier.size(12.dp))
-                        Text("正在裁剪…", color = Color.White)
+                        Text(stringResource(R.string.crop_in_progress), color = Color.White)
                     }
                 }
             }
@@ -472,7 +484,7 @@ private fun ShapeChip(shape: CropShape, selected: Boolean, onClick: () -> Unit) 
                 .background(Color.White))
         Spacer(Modifier.size(4.dp))
         Text(
-            text = shape.displayName,
+            text = stringResource(shape.labelRes),
             color = if (selected) Color.White else Color(0xCCFFFFFF),
             style = MaterialTheme.typography.labelSmall
         )

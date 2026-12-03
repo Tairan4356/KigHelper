@@ -19,8 +19,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 
 /**
  * 无相机权限时的占位卡片。
@@ -44,13 +46,16 @@ internal fun CameraPermissionCard(
                 tint = MaterialTheme.colorScheme.primary
             )
             Spacer(modifier = Modifier.height(16.dp))
-            Text("需要相机权限", style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.camera_permission_title),
+                style = MaterialTheme.typography.titleMedium
+            )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = if (canRequestPermission) {
-                    "授予权限后才能使用内置相机"
+                    stringResource(R.string.camera_permission_desc)
                 } else {
-                    "相机权限已被禁用"
+                    stringResource(R.string.camera_permission_disabled)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
@@ -64,7 +69,10 @@ internal fun CameraPermissionCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(if (canRequestPermission) "授予权限" else "前往设置")
+                Text(
+                    if (canRequestPermission) stringResource(R.string.camera_permission_grant)
+                    else stringResource(R.string.camera_permission_open_settings)
+                )
             }
         }
     }

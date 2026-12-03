@@ -18,6 +18,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
 import androidx.core.net.toUri
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.SocialCardProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -81,7 +82,9 @@ object SocialCardShareRenderer {
         } else {
             WIDTH - PADDING * 2
         }
-        val nickname = profile.nickname.ifBlank { "扩列卡片" }
+        val nickname = profile.nickname.ifBlank {
+            context.getString(R.string.social_card_placeholder_nickname)
+        }
         drawTextBlock(
             canvas = canvas,
             text = nickname,
@@ -129,21 +132,36 @@ object SocialCardShareRenderer {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
         }
-        canvas.drawText("集合码", WIDTH / 2f, qrTop + qrSize + 92f, captionPaint)
+        canvas.drawText(
+            context.getString(R.string.social_share_renderer_caption),
+            WIDTH / 2f,
+            qrTop + qrSize + 92f,
+            captionPaint
+        )
 
         val hintPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = ColorUtils.setAlphaComponent(textColor, 215)
             textSize = 36f
             textAlign = Paint.Align.CENTER
         }
-        canvas.drawText("扫码查看全部联系方式", WIDTH / 2f, qrTop + qrSize + 150f, hintPaint)
+        canvas.drawText(
+            context.getString(R.string.social_share_renderer_hint),
+            WIDTH / 2f,
+            qrTop + qrSize + 150f,
+            hintPaint
+        )
 
         val footerPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = ColorUtils.setAlphaComponent(textColor, 150)
             textSize = 28f
             textAlign = Paint.Align.CENTER
         }
-        canvas.drawText("娃语 | 扩列卡片", WIDTH / 2f, HEIGHT - 56f, footerPaint)
+        canvas.drawText(
+            context.getString(R.string.social_share_renderer_footer),
+            WIDTH / 2f,
+            HEIGHT - 56f,
+            footerPaint
+        )
 
         withContext(Dispatchers.IO) {
             val directory = File(context.cacheDir, "social_card_share").apply { mkdirs() }

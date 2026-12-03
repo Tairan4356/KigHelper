@@ -16,7 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 
 /**
  * 视频导入区域：展示文件名与移除/导入按钮。
@@ -47,11 +49,14 @@ internal fun VideoImportSection(
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = onRemove) {
-                Icon(imageVector = Icons.Default.Close, contentDescription = "移除视频")
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.phrase_video_remove)
+                )
             }
         }
         Text(
-            text = "设置视频后将全屏播放并使用视频声音，播报内容可为空",
+            text = stringResource(R.string.phrase_video_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -61,7 +66,7 @@ internal fun VideoImportSection(
         ) {
             Icon(imageVector = Icons.Default.Videocam, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("导入视频文件")
+            Text(stringResource(R.string.phrase_video_import))
         }
     }
 }

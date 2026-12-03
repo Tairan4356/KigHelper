@@ -21,7 +21,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 
 /** 锁屏占位页；不读取相册，只提供返回和解锁操作。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -31,11 +33,16 @@ internal fun LockedTimelineScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("时光轴") }, navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                }
-            })
+            TopAppBar(
+                title = { Text(stringResource(R.string.navigation_timeline)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back)
+                        )
+                    }
+                })
         }) { padding ->
         Column(
             modifier = Modifier
@@ -53,12 +60,12 @@ internal fun LockedTimelineScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "时光轴已锁定，请解锁设备后查看。",
+                text = stringResource(R.string.timeline_locked),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(24.dp))
-            Button(onClick = onUnlock) { Text("解锁") }
+            Button(onClick = onUnlock) { Text(stringResource(R.string.timeline_unlock)) }
         }
     }
 }

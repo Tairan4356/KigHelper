@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.VoiceEngineType
 import com.ziegler.kighelper.ui.VoicePresetImportResult
 import com.ziegler.kighelper.ui.VoiceViewModel
@@ -99,6 +100,7 @@ internal suspend fun installRemoteVoiceModel(
  * 删除已安装模型；如果删掉的是当前模型，则回退到剩余可用模型。
  */
 internal fun deleteVoiceModel(
+    context: Context,
     status: OfflineVoiceModelStatus,
     modelManager: OfflineVoiceModelManager,
     viewModel: VoiceViewModel,
@@ -106,7 +108,9 @@ internal fun deleteVoiceModel(
 ): VoiceSettingsActionResult {
     val deleted = modelManager.deleteModel(status.pack.id)
     if (!deleted) {
-        return VoiceSettingsActionResult(message = "${status.pack.name} 删除失败")
+        return VoiceSettingsActionResult(
+            message = context.getString(R.string.voice_model_delete_failed, status.pack.name)
+        )
     }
 
     if (activeModelId == status.pack.id) {
@@ -117,7 +121,8 @@ internal fun deleteVoiceModel(
     }
 
     return VoiceSettingsActionResult(
-        message = "${status.pack.name} 已删除", shouldRefreshModels = true
+        message = context.getString(R.string.voice_model_deleted, status.pack.name),
+        shouldRefreshModels = true
     )
 }
 
@@ -128,13 +133,16 @@ internal fun importVoicePresetConfig(
     context: Context, uri: Uri, viewModel: VoiceViewModel, modelManager: OfflineVoiceModelManager
 ): String {
     return when (val content = context.readTextFromUri(uri)) {
-        null -> "配置文件读取失败"
+        null -> context.getString(R.string.voice_preset_import_read_failed)
         else -> when (val result = viewModel.importProfile(content, modelManager)) {
-            VoicePresetImportResult.Success -> "配置文件已导入"
-            VoicePresetImportResult.InvalidFile -> "配置文件无效"
+            VoicePresetImportResult.Success -> context.getString(R.string.voice_preset_import_success)
+
+            VoicePresetImportResult.InvalidFile -> context.getString(R.string.voice_preset_import_invalid)
+
             is VoicePresetImportResult.MissingModel -> {
-                val modelName = result.modelName ?: result.modelId ?: "未知模型"
-                "预设引用的端侧模型未安装或不可用：$modelName。请先安装对应模型后再导入。"
+                val modelName = result.modelName ?: result.modelId
+                ?: context.getString(R.string.voice_preset_import_unknown_model)
+                context.getString(R.string.voice_preset_import_model_missing, modelName)
             }
         }
     }
@@ -155,11 +163,15 @@ internal fun Context.shareVoicePresetFile(title: String, content: String) {
     )
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "application/json"
-        putExtra(Intent.EXTRA_SUBJECT, "KigHelper 音色预设：$title")
+        putExtra(
+            Intent.EXTRA_SUBJECT, getString(R.string.voice_preset_share_subject, title)
+        )
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    startActivity(Intent.createChooser(intent, "分享音色配置文件"))
+    startActivity(
+        Intent.createChooser(intent, getString(R.string.voice_preset_share_chooser))
+    )
 }
 
 /**

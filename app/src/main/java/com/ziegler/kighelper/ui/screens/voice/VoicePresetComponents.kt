@@ -26,13 +26,26 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.VoiceProfile
+import kotlin.math.roundToInt
 
 /**
  * 声线预设摘要卡片
  */
+@Composable
+internal fun voiceProfileDescription(profile: VoiceProfile): String {
+    return stringResource(
+        R.string.voice_profile_summary,
+        stringResource(profile.engineOrDefault.labelRes),
+        profile.speakerId,
+        (profile.speechRate * 100).roundToInt()
+    )
+}
+
 @Composable
 fun VoicePresetSummaryCard(
     activeProfile: VoiceProfile, importMessage: String?, onClick: () -> Unit
@@ -57,19 +70,19 @@ fun VoicePresetSummaryCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "选择或导入声线预设",
+                    text = stringResource(R.string.voice_preset_choose),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
                 )
             }
             Text(
-                text = "已选择的声线预设：${activeProfile.name}",
+                text = stringResource(R.string.voice_preset_active, activeProfile.name),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = activeProfile.description,
+                text = voiceProfileDescription(activeProfile),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -97,31 +110,35 @@ fun VoicePresetPickerDialog(
     onDuplicate: () -> Unit,
     onDelete: (String) -> Unit
 ) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("选择声线预设") }, text = {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(profiles, key = { it.id }) { item ->
-                VoicePresetItem(
-                    profile = item,
-                    selected = item.id == activeProfileId,
-                    canDelete = canDelete,
-                    onClick = { onSelect(item.id) },
-                    onDelete = { onDelete(item.id) })
-            }
-            item {
-                FilledTonalButton(
-                    onClick = onDuplicate, modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Filled.ContentCopy, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("复制当前预设")
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.voice_preset_dialog_title)) },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(profiles, key = { it.id }) { item ->
+                    VoicePresetItem(
+                        profile = item,
+                        selected = item.id == activeProfileId,
+                        canDelete = canDelete,
+                        onClick = { onSelect(item.id) },
+                        onDelete = { onDelete(item.id) })
+                }
+                item {
+                    FilledTonalButton(
+                        onClick = onDuplicate, modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.ContentCopy, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.voice_preset_copy))
+                    }
                 }
             }
-        }
-    }, confirmButton = {
-        TextButton(onClick = onDismiss) {
-            Text("关闭")
-        }
-    })
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_close))
+            }
+        })
 }
 
 /**
@@ -150,7 +167,7 @@ fun VoicePresetItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(profile.name, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    profile.description,
+                    voiceProfileDescription(profile),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -160,7 +177,7 @@ fun VoicePresetItem(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Delete,
-                    contentDescription = "删除预设",
+                    contentDescription = stringResource(R.string.voice_preset_delete),
                     tint = if (canDelete) {
                         MaterialTheme.colorScheme.error
                     } else {

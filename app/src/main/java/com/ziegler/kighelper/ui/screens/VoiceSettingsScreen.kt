@@ -58,8 +58,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.NetworkTtsConfig
 import com.ziegler.kighelper.data.VoiceEngineType
 import com.ziegler.kighelper.data.VoiceProfile
@@ -102,6 +105,7 @@ fun VoiceSettingsScreen(
     onSynthesizeOnly: suspend (String, VoiceProfile) -> java.io.File? = { _, _ -> null }
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val profile = viewModel.activeProfile
     val phrases by viewModel.phrases.collectAsStateWithLifecycle()
     val autoPregenEnabled by viewModel.autoPregenEnabled.collectAsStateWithLifecycle()
@@ -158,7 +162,7 @@ fun VoiceSettingsScreen(
             isInstalling = true
             installProgress = 0f
             coroutineScope.launch {
-                installMessage = "正在导入模型压缩包（可能需要数分钟）"
+                installMessage = resources.getString(R.string.voice_import_zip_message)
                 val result = importModelArchive(
                     archiveUri = uri,
                     format = selectedImportFormat,
@@ -175,7 +179,7 @@ fun VoiceSettingsScreen(
             }
         } else {
             showModelPicker = true
-            installMessage = "未选择模型压缩包"
+            installMessage = resources.getString(R.string.voice_import_zip_none)
         }
     }
     val configImportLauncher = rememberLauncherForActivityResult(
@@ -204,11 +208,13 @@ fun VoiceSettingsScreen(
                 val eligible =
                     phrases.filter { it.speech.isNotBlank() && !it.hasAudio && !it.hasVideo }
                 if (eligible.isNotEmpty()) {
-                    preGenMessage = "自动生成中…（已缓存短语自动跳过）"
+                    preGenMessage = resources.getString(R.string.voice_pregen_auto_skip)
                     eligible.forEachIndexed { index, phrase ->
                         onSynthesizeOnly(phrase.speech, profile)
                         if (index % 3 == 0 || index == eligible.lastIndex) {
-                            preGenMessage = "自动生成中 ${index + 1}/${eligible.size}"
+                            preGenMessage = resources.getString(
+                                R.string.voice_pregen_progress, index + 1, eligible.size
+                            )
                         }
                     }
                     preGenMessage = null
@@ -220,7 +226,7 @@ fun VoiceSettingsScreen(
     fun generateAllPresetPhraseVoices() {
         val eligible = phrases.filter { it.speech.isNotBlank() && !it.hasAudio && !it.hasVideo }
         if (eligible.isEmpty()) {
-            preGenMessage = "暂无可生成的预设短语：需要包含播报文字"
+            preGenMessage = resources.getString(R.string.voice_pregen_none)
             return
         }
         isPreGenerating = true
@@ -231,12 +237,16 @@ fun VoiceSettingsScreen(
             eligible.forEachIndexed { index, phrase ->
                 val file = onSynthesizeOnly(phrase.speech, profile)
                 if (file != null && file.length() > 0L) success++ else failures++
-                preGenMessage = "正在生成 ${index + 1}/${eligible.size}：${phrase.label}"
+                preGenMessage = resources.getString(
+                    R.string.voice_pregen_current, index + 1, eligible.size, phrase.label
+                )
             }
-            preGenMessage = buildString {
-                append("生成完成：成功 $success")
-                if (failures > 0) append("，失败 $failures")
-                append("，共 ${eligible.size} 条")
+            preGenMessage = if (failures > 0) {
+                resources.getString(
+                    R.string.voice_pregen_done_with_failures, success, failures, eligible.size
+                )
+            } else {
+                resources.getString(R.string.voice_pregen_done, success, eligible.size)
             }
             isPreGenerating = false
         }
@@ -245,53 +255,65 @@ fun VoiceSettingsScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
             TopAppBar(
-                title = { Text("全局音色设置") }, navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
-                }
-            }, actions = {
-                IconButton(onClick = { showMoreMenu = true }) {
-                    Icon(Icons.Filled.MoreVert, "更多操作")
-                }
-                DropdownMenu(
-                    expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
-                    if (profile.engineOrDefault != VoiceEngineType.DISABLED) {
-                        DropdownMenuItem(text = { Text("导入配置") }, onClick = {
+                title = { Text(stringResource(R.string.voice_settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            stringResource(R.string.common_back)
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showMoreMenu = true }) {
+                        Icon(
+                            Icons.Filled.MoreVert, stringResource(R.string.voice_more_actions)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
+                        if (profile.engineOrDefault != VoiceEngineType.DISABLED) {
+                            DropdownMenuItem(text = {
+                                Text(stringResource(R.string.voice_import_config))
+                            }, onClick = {
+                                showMoreMenu = false
+                                configImportLauncher.launch(
+                                    arrayOf("application/json", "text/*", "*/*")
+                                )
+                            }, leadingIcon = {
+                                Icon(
+                                    Icons.Filled.FileOpen, contentDescription = null
+                                )
+                            })
+                            DropdownMenuItem(text = {
+                                Text(stringResource(R.string.voice_share_preset))
+                            }, onClick = {
+                                showMoreMenu = false
+                                context.shareVoicePresetFile(
+                                    title = profile.name,
+                                    content = viewModel.exportActiveProfile(modelManager)
+                                )
+                            }, leadingIcon = {
+                                Icon(
+                                    Icons.Filled.Share, contentDescription = null
+                                )
+                            })
+                        }
+                        DropdownMenuItem(text = {
+                            Text(stringResource(R.string.voice_clear_cache))
+                        }, onClick = {
                             showMoreMenu = false
-                            configImportLauncher.launch(
-                                arrayOf("application/json", "text/*", "*/*")
-                            )
+                            showClearCacheDialog = true
                         }, leadingIcon = {
-                            Icon(
-                                Icons.Filled.FileOpen, contentDescription = null
-                            )
-                        })
-                        DropdownMenuItem(text = { Text("分享预设") }, onClick = {
-                            showMoreMenu = false
-                            context.shareVoicePresetFile(
-                                title = profile.name,
-                                content = viewModel.exportActiveProfile(modelManager)
-                            )
-                        }, leadingIcon = {
-                            Icon(
-                                Icons.Filled.Share, contentDescription = null
-                            )
+                            Icon(Icons.Filled.DeleteSweep, contentDescription = null)
                         })
                     }
-                    DropdownMenuItem(text = { Text("清空语音缓存") }, onClick = {
-                        showMoreMenu = false
-                        showClearCacheDialog = true
-                    }, leadingIcon = {
-                        Icon(Icons.Filled.DeleteSweep, contentDescription = null)
-                    })
-                }
-            }, scrollBehavior = scrollBehavior
+                },
+                scrollBehavior = scrollBehavior
             )
         }) { padding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+            modifier = Modifier.fillMaxSize().padding(padding)
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(
@@ -306,7 +328,10 @@ fun VoiceSettingsScreen(
                 ), verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
-                    SettingSection(title = "合成引擎", icon = Icons.Filled.GraphicEq) {
+                    SettingSection(
+                        title = stringResource(R.string.voice_engine_section),
+                        icon = Icons.Filled.GraphicEq
+                    ) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             EngineSelector(
                                 selected = profile.engineOrDefault, onSelect = { engine ->
@@ -321,7 +346,7 @@ fun VoiceSettingsScreen(
                                 })
                             if (profile.engineOrDefault == VoiceEngineType.DISABLED) {
                                 Text(
-                                    "语音合成已关闭",
+                                    stringResource(R.string.voice_tts_disabled),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -333,7 +358,7 @@ fun VoiceSettingsScreen(
                                     onClick = { showModelPicker = true })
                                 if (activeModelStatus?.pack?.supportsSpeakerSelection == true) {
                                     VoiceSlider(
-                                        title = "说话人",
+                                        title = stringResource(R.string.voice_speaker),
                                         valueText = "${
                                             profile.speakerId.coerceIn(
                                                 0, activeModelStatus.pack.speakerCount - 1
@@ -357,13 +382,17 @@ fun VoiceSettingsScreen(
                                     message = netConfigMessage,
                                     onSave = { config ->
                                         viewModel.saveNetworkConfig(config)
-                                        netConfigMessage =
-                                            if (config.isUsable) "配置已保存，可点击下方试听或生成预设短语语音"
-                                            else "配置不完整，请填写接口地址、模型、音色和 API Key"
+                                        netConfigMessage = if (config.isUsable) {
+                                            resources.getString(R.string.voice_network_saved_hint)
+                                        } else {
+                                            resources.getString(
+                                                R.string.voice_network_incomplete_hint
+                                            )
+                                        }
                                     })
                                 if (!networkConfig.isUsable) {
                                     Text(
-                                        "网络接口配置不完整时将自动回退系统 TTS",
+                                        stringResource(R.string.voice_network_fallback_hint),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -374,7 +403,10 @@ fun VoiceSettingsScreen(
                 }
                 if (profile.engineOrDefault != VoiceEngineType.DISABLED) {
                     item {
-                        SettingSection(title = "声线参数", icon = Icons.Filled.Tune) {
+                        SettingSection(
+                            title = stringResource(R.string.voice_voice_params),
+                            icon = Icons.Filled.Tune
+                        ) {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 VoicePresetSummaryCard(
                                     activeProfile = profile,
@@ -383,7 +415,7 @@ fun VoiceSettingsScreen(
                                 OutlinedTextField(
                                     value = profile.name,
                                     onValueChange = { viewModel.updateActiveProfile(name = it) },
-                                    label = { Text("预设名称") },
+                                    label = { Text(stringResource(R.string.voice_preset_name)) },
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 FilledTonalButton(
@@ -392,21 +424,23 @@ fun VoiceSettingsScreen(
                                 ) {
                                     Icon(Icons.Filled.Refresh, contentDescription = null)
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("重置当前声线参数")
+                                    Text(stringResource(R.string.voice_reset_params))
                                 }
                                 if (!isKigvpk) {
                                     VoiceSlider(
-                                        title = "年龄",
+                                        title = stringResource(R.string.voice_age),
                                         valueText = when {
-                                            profile.age < 0.35f -> "更年轻"
-                                            profile.age > 0.68f -> "更成熟"
-                                            else -> "自然"
+                                            profile.age < 0.35f -> stringResource(R.string.voice_age_younger)
+
+                                            profile.age > 0.68f -> stringResource(R.string.voice_age_mature)
+
+                                            else -> stringResource(R.string.voice_age_natural)
                                         },
                                         value = profile.age,
                                         valueRange = 0f..1f,
                                         onValueChange = { viewModel.updateActiveProfile(age = it) })
                                     VoiceSlider(
-                                        title = "语速",
+                                        title = stringResource(R.string.voice_speed),
                                         valueText = "${(profile.speechRate * 100).roundToInt()}%",
                                         value = profile.speechRate,
                                         valueRange = 0.75f..1.25f,
@@ -414,7 +448,7 @@ fun VoiceSettingsScreen(
                                             viewModel.updateActiveProfile(speechRate = it)
                                         })
                                     VoiceSlider(
-                                        title = "音高",
+                                        title = stringResource(R.string.voice_pitch),
                                         valueText = "${(profile.pitch * 100).roundToInt()}%",
                                         value = profile.pitch,
                                         valueRange = 0.85f..1.15f,
@@ -422,7 +456,7 @@ fun VoiceSettingsScreen(
                                             viewModel.updateActiveProfile(pitch = it)
                                         })
                                     VoiceSlider(
-                                        title = "温暖度",
+                                        title = stringResource(R.string.voice_warmth),
                                         valueText = "${(profile.warmth * 100).roundToInt()}%",
                                         value = profile.warmth,
                                         valueRange = 0f..1f,
@@ -430,7 +464,7 @@ fun VoiceSettingsScreen(
                                             viewModel.updateActiveProfile(warmth = it)
                                         })
                                     VoiceSlider(
-                                        title = "表现力",
+                                        title = stringResource(R.string.voice_expressiveness),
                                         valueText = "${(profile.expressiveness * 100).roundToInt()}%",
                                         value = profile.expressiveness,
                                         valueRange = 0f..1f,
@@ -444,11 +478,12 @@ fun VoiceSettingsScreen(
                     if (isKigvpk) {
                         item {
                             SettingSection(
-                                title = "KIGVPK 参数", icon = Icons.Filled.ShutterSpeed
+                                title = stringResource(R.string.voice_kigvpk_params),
+                                icon = Icons.Filled.ShutterSpeed
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     VoiceSlider(
-                                        title = "语调起伏",
+                                        title = stringResource(R.string.voice_intonation_range),
                                         valueText = "${(displayNoiseScale * 100).roundToInt()}%",
                                         value = displayNoiseScale,
                                         valueRange = 0.3f..1.5f,
@@ -456,13 +491,13 @@ fun VoiceSettingsScreen(
                                             viewModel.updateActiveProfile(kigvpkNoiseScale = it)
                                         })
                                     VoiceSlider(
-                                        title = "语调力度",
+                                        title = stringResource(R.string.voice_intonation_strength),
                                         valueText = "${(displayNoiseW * 100).roundToInt()}%",
                                         value = displayNoiseW,
                                         valueRange = 0.3f..1.5f,
                                         onValueChange = { viewModel.updateActiveProfile(kigvpkNoiseW = it) })
                                     VoiceSlider(
-                                        title = "模型语速",
+                                        title = stringResource(R.string.voice_model_speed),
                                         valueText = "${(displayLengthScale * 100).roundToInt()}%",
                                         value = displayLengthScale,
                                         valueRange = 0.5f..2.0f,
@@ -470,7 +505,7 @@ fun VoiceSettingsScreen(
                                             viewModel.updateActiveProfile(kigvpkLengthScale = it)
                                         })
                                     VoiceSlider(
-                                        title = "句末停顿",
+                                        title = stringResource(R.string.voice_sentence_pause),
                                         valueText = "${(displaySentenceSilenceSec * 1000).roundToInt()}ms",
                                         value = displaySentenceSilenceSec,
                                         valueRange = 0f..1f,
@@ -484,11 +519,12 @@ fun VoiceSettingsScreen(
                     if (supportsPregen) {
                         item {
                             SettingSection(
-                                title = "预设短语语音", icon = Icons.Filled.RecordVoiceOver
+                                title = stringResource(R.string.voice_pregen_section),
+                                icon = Icons.Filled.RecordVoiceOver
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Text(
-                                        "为已设置的预设短语批量合成语音并缓存，点击短语时直接播放。" + "系统 TTS 引擎不支持预生成。",
+                                        stringResource(R.string.voice_pregen_desc),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -504,8 +540,11 @@ fun VoiceSettingsScreen(
                                             Spacer(modifier = Modifier.width(8.dp))
                                         }
                                         Text(
-                                            if (isPreGenerating) "正在生成…"
-                                            else "一键生成全部预设短语语音"
+                                            if (isPreGenerating) {
+                                                stringResource(R.string.voice_pregen_button_running)
+                                            } else {
+                                                stringResource(R.string.voice_pregen_button)
+                                            }
                                         )
                                     }
                                     preGenMessage?.let {
@@ -522,11 +561,11 @@ fun VoiceSettingsScreen(
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                "短语变更时自动生成",
+                                                stringResource(R.string.voice_pregen_auto_title),
                                                 style = MaterialTheme.typography.bodyMedium
                                             )
                                             Text(
-                                                "新增/修改短语或切换音色、引擎、模型、参数后自动补齐",
+                                                stringResource(R.string.voice_pregen_auto_desc),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -544,15 +583,13 @@ fun VoiceSettingsScreen(
             }
             if (profile.engineOrDefault != VoiceEngineType.DISABLED) {
                 Button(
-                    onClick = { onPreview(PREVIEW_TEXT) },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
+                    onClick = { onPreview(resources.getString(R.string.voice_preview_text)) },
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                         .padding(horizontal = 16.dp)
                 ) {
                     Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("试听当前音色")
+                    Text(stringResource(R.string.voice_preview_button))
                 }
             }
         }
@@ -561,10 +598,12 @@ fun VoiceSettingsScreen(
     if (showClearCacheDialog) {
         AlertDialog(
             onDismissRequest = { showClearCacheDialog = false },
-            title = { Text("清空语音缓存") },
+            title = { Text(stringResource(R.string.voice_clear_cache)) },
             text = {
                 Text(
-                    "将删除已生成的语音缓存（约占用 ${cacheSize.formatBytes()}）。" + "删除后再次播放或一键生成会重新合成。"
+                    stringResource(
+                        R.string.voice_clear_cache_message, cacheSize.formatBytes()
+                    )
                 )
             },
             confirmButton = {
@@ -572,11 +611,17 @@ fun VoiceSettingsScreen(
                     audioCache.clear()
                     cacheRefreshKey++
                     showClearCacheDialog = false
-                    Toast.makeText(context, "语音缓存已清空", Toast.LENGTH_SHORT).show()
-                }) { Text("清空") }
+                    Toast.makeText(
+                        context,
+                        resources.getString(R.string.voice_cache_cleared),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }) { Text(stringResource(R.string.timeline_clear)) }
             },
             dismissButton = {
-                TextButton(onClick = { showClearCacheDialog = false }) { Text("取消") }
+                TextButton(onClick = { showClearCacheDialog = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
             })
     }
 
@@ -591,7 +636,9 @@ fun VoiceSettingsScreen(
                     isInstalling = true
                     installProgress = 0f
                     coroutineScope.launch {
-                        installMessage = "正在下载并安装模型包..."
+                        installMessage = resources.getString(
+                            R.string.voice_download_install_message
+                        )
                         val result = downloadModelArchive(
                             url = downloadUrl,
                             format = selectedImportFormat,
@@ -660,6 +707,7 @@ fun VoiceSettingsScreen(
             },
             onDeleteModel = { status ->
                 val result = deleteVoiceModel(
+                    context = context,
                     status = status,
                     modelManager = modelManager,
                     viewModel = viewModel,
@@ -674,7 +722,9 @@ fun VoiceSettingsScreen(
                 isInstalling = true
                 installProgress = 0f
                 coroutineScope.launch {
-                    installMessage = "正在下载并安装模型包..."
+                    installMessage = resources.getString(
+                        R.string.voice_download_install_message
+                    )
                     val result = installRemoteVoiceModel(
                         entry = entry,
                         installer = modelInstaller,
@@ -690,8 +740,6 @@ fun VoiceSettingsScreen(
             })
     }
 }
-
-private const val PREVIEW_TEXT = "这是当前自定义音色的试听效果。"
 
 private fun VoiceProfile.synthFingerprint(networkConfig: NetworkTtsConfig): String {
     return buildString {

@@ -21,7 +21,9 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.camera.CameraMode
 
 /**
@@ -34,6 +36,10 @@ import com.ziegler.kighelper.data.camera.CameraMode
 internal fun CameraModeSelector(
     selected: CameraMode, enabled: Boolean, onSelected: (CameraMode) -> Unit
 ) {
+    val labels = mapOf(
+        CameraMode.PHOTO to stringResource(R.string.camera_mode_photo),
+        CameraMode.SCAN to stringResource(R.string.camera_mode_scan)
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -49,7 +55,7 @@ internal fun CameraModeSelector(
                 ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
             }) {
             CameraMode.entries.forEachIndexed { index, mode ->
-                val label = if (mode == CameraMode.PHOTO) "拍照" else "扫码"
+                val label = labels.getValue(mode)
                 val icon = if (mode == CameraMode.PHOTO) {
                     Icons.Filled.Camera
                 } else {

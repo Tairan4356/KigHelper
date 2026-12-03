@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
+import com.ziegler.kighelper.R
 import java.io.File
 
 /**
@@ -90,15 +92,12 @@ internal fun DisplaySurface(
     val surfaceColor = if (displayColorInverted) {
         MaterialTheme.colorScheme.surface
     } else {
-        customColor?.let { Color(it.toInt()) }
-            ?: MaterialTheme.colorScheme.primary
+        customColor?.let { Color(it.toInt()) } ?: MaterialTheme.colorScheme.primary
     }
     val textColor = if (displayColorInverted) {
-        customColor?.let { Color(it.toInt()) }
-            ?: MaterialTheme.colorScheme.primary
+        customColor?.let { Color(it.toInt()) } ?: MaterialTheme.colorScheme.primary
     } else {
-        customColor?.let { contrastColor(Color(it.toInt())) }
-            ?: MaterialTheme.colorScheme.onPrimary
+        customColor?.let { contrastColor(Color(it.toInt())) } ?: MaterialTheme.colorScheme.onPrimary
     }
 
     Surface(
@@ -188,7 +187,7 @@ internal fun DisplaySurface(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Clear,
-                        contentDescription = "清除",
+                        contentDescription = stringResource(R.string.common_clear),
                         tint = textColor
                     )
                 }

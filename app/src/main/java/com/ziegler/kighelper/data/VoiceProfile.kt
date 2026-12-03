@@ -1,7 +1,8 @@
 package com.ziegler.kighelper.data
 
+import androidx.annotation.StringRes
+import com.ziegler.kighelper.R
 import java.util.UUID
-import kotlin.math.roundToInt
 
 /**
  * 全局声线预设。
@@ -36,13 +37,8 @@ data class VoiceProfile(
         )
     }
 
-    val description: String
-        get() = "${engineOrDefault.label} · 说话人 $speakerId · 语速 ${speechRate.formatRate()}"
-
     val engineOrDefault: VoiceEngineType
         get() = engine ?: VoiceEngineType.SYSTEM_TTS
-
-    private fun Float.formatRate(): String = "${(this * 100).roundToInt()}%"
 
     companion object {
         private const val MIN_RATE = 0.75f
@@ -63,8 +59,11 @@ data class VoiceProfile(
     }
 }
 
-enum class VoiceEngineType(val label: String) {
-    DISABLED("关闭"), SYSTEM_TTS("系统TTS"), OFFLINE_NEURAL("端侧模型"), CLOUD_API("网络API")
+enum class VoiceEngineType(@field:StringRes val labelRes: Int) {
+    DISABLED(R.string.voice_engine_disabled), SYSTEM_TTS(R.string.voice_engine_system_tts), OFFLINE_NEURAL(
+        R.string.voice_engine_offline
+    ),
+    CLOUD_API(R.string.voice_engine_cloud)
 }
 
 data class VoiceTtsParams(

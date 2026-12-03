@@ -23,7 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.PhraseGroup
 
 @Composable
@@ -36,80 +38,95 @@ fun PhraseExportDialog(
     var fileName by remember { mutableStateOf("phrases") }
     val selectedGroupIds = remember { mutableStateOf(groups.map { it.id }.toMutableSet()) }
 
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("导出短语") }, text = {
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState())
-        ) {
-            OutlinedTextField(
-                value = fileName,
-                onValueChange = { fileName = it },
-                label = { Text("文件名") },
-                singleLine = true,
-                suffix = { Text(".kigphrase") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-            Text("包含媒体文件", style = MaterialTheme.typography.titleSmall)
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.export_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
-                Checkbox(
-                    checked = includeMedia, onCheckedChange = { includeMedia = it })
-                Spacer(modifier = Modifier.width(8.dp))
+                OutlinedTextField(
+                    value = fileName,
+                    onValueChange = { fileName = it },
+                    label = { Text(stringResource(R.string.export_file_name)) },
+                    singleLine = true,
+                    suffix = { Text(".kigphrase") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "导出短语关联的音频、图片和视频文件",
+                    stringResource(R.string.export_include_media),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Checkbox(
+                        checked = includeMedia, onCheckedChange = { includeMedia = it })
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.export_include_media_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    stringResource(R.string.export_select_groups),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.export_select_groups_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
+                Spacer(modifier = Modifier.height(4.dp))
 
-            Spacer(modifier = Modifier.height(16.dp))
-            Text("选择分组", style = MaterialTheme.typography.titleSmall)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "取消勾选以排除对应分组",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-
-            groups.forEach { group ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            selectedGroupIds.value = selectedGroupIds.value.toMutableSet().also {
-                                if (group.id in it) it.remove(group.id) else it.add(group.id)
+                groups.forEach { group ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedGroupIds.value =
+                                    selectedGroupIds.value.toMutableSet().also {
+                                        if (group.id in it) it.remove(group.id) else it.add(group.id)
+                                    }
                             }
-                        }
-                        .padding(vertical = 2.dp)) {
-                    Checkbox(
-                        checked = group.id in selectedGroupIds.value,
-                        onCheckedChange = { checked ->
-                            selectedGroupIds.value = selectedGroupIds.value.toMutableSet().also {
-                                if (checked) it.add(group.id) else it.remove(group.id)
-                            }
-                        })
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(group.name)
+                            .padding(vertical = 2.dp)) {
+                        Checkbox(
+                            checked = group.id in selectedGroupIds.value,
+                            onCheckedChange = { checked ->
+                                selectedGroupIds.value =
+                                    selectedGroupIds.value.toMutableSet().also {
+                                        if (checked) it.add(group.id) else it.remove(group.id)
+                                    }
+                            })
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(group.name)
+                    }
                 }
             }
-        }
-    }, confirmButton = {
-        TextButton(
-            onClick = {
-                onConfirm(
-                    selectedGroupIds.value.toSet(), includeMedia, fileName.ifBlank { "phrases" })
-            }) {
-            Text("导出")
-        }
-    }, dismissButton = {
-        TextButton(onClick = onDismiss) {
-            Text("取消")
-        }
-    })
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirm(
+                        selectedGroupIds.value.toSet(),
+                        includeMedia,
+                        fileName.ifBlank { "phrases" })
+                }) {
+                Text(stringResource(R.string.export_action))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        })
 }

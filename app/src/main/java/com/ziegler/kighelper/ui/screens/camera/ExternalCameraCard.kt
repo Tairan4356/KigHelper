@@ -19,8 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.camera.CameraAppInfo
 
 /**
@@ -67,8 +69,10 @@ internal fun ExternalCameraCard(app: CameraAppInfo?) {
             }
             Spacer(modifier = Modifier.height(24.dp))
             Text(
-                text = "已选择 ${app?.label ?: "系统相机"}",
-                style = MaterialTheme.typography.titleMedium
+                text = stringResource(
+                    R.string.camera_selected_app,
+                    app?.label ?: stringResource(R.string.camera_system_camera)
+                ), style = MaterialTheme.typography.titleMedium
             )
         }
     }

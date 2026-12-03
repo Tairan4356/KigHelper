@@ -9,11 +9,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.ziegler.kighelper.BuildConfig
+import androidx.compose.ui.res.stringResource
+import com.ziegler.kighelper.R
 
 @Composable
 fun PreviewDialog() {
-    if (BuildConfig.FLAVOR != "preview") return
 
     val context = LocalContext.current
     val appName = context.applicationInfo.loadLabel(context.packageManager).toString()
@@ -22,11 +22,13 @@ fun PreviewDialog() {
     if (showDialog) {
         AlertDialog(
             onDismissRequest = { showDialog = false },
-            title = { Text("开发版本") },
-            text = { Text("当前运行的是 $appName，可能包含未完成的功能和 Bug。") },
+            title = { Text(stringResource(R.string.preview_build_title)) },
+            text = {
+                Text(stringResource(R.string.preview_build_message, appName))
+            },
             confirmButton = {
                 TextButton(onClick = { showDialog = false }) {
-                    Text("确定")
+                    Text(stringResource(R.string.common_confirm))
                 }
             })
     }

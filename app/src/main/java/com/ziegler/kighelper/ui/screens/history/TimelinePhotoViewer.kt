@@ -49,12 +49,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.camera.GalleryPhoto
 import com.ziegler.kighelper.data.camera.MotionPhotoInfo
 import com.ziegler.kighelper.data.camera.MotionPhotoReader
@@ -74,6 +76,7 @@ fun TimelinePhotoViewer(
     if (photos.isEmpty()) return
 
     val context = LocalContext.current
+    val liveVideoErrorMessage = stringResource(R.string.timeline_live_video_error)
     val reader = remember(context) { MotionPhotoReader(context) }
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(
@@ -114,7 +117,9 @@ fun TimelinePhotoViewer(
                     onClick = onDismiss, modifier = Modifier.align(Alignment.CenterStart)
                 ) {
                     Icon(
-                        Icons.Filled.Close, contentDescription = "关闭", tint = Color.White
+                        Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.common_close),
+                        tint = Color.White
                     )
                 }
             }
@@ -165,7 +170,7 @@ fun TimelinePhotoViewer(
                                     val file = reader.extract(photo.uri, info, photo.id)
                                     isPreparing = false
                                     if (file == null) {
-                                        errorMessage = "无法读取实况视频"
+                                        errorMessage = liveVideoErrorMessage
                                     } else {
                                         videoFile = file
                                         isPlaying = true
@@ -191,9 +196,9 @@ fun TimelinePhotoViewer(
                         }
                         Text(
                             text = when {
-                                isPreparing -> "正在准备"
-                                isPlaying -> "停止实况"
-                                else -> "播放实况"
+                                isPreparing -> stringResource(R.string.timeline_preparing)
+                                isPlaying -> stringResource(R.string.timeline_stop_live)
+                                else -> stringResource(R.string.timeline_play_live)
                             }, modifier = Modifier.padding(start = 8.dp)
                         )
                     }
@@ -206,7 +211,7 @@ fun TimelinePhotoViewer(
                     )
                 }
                 Text(
-                    text = formatTimelineTimestamp(photo.timestamp),
+                    text = formatTimelineTimestamp(context, photo.timestamp),
                     color = Color.White,
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -242,22 +247,23 @@ private fun ZoomablePhoto(photo: GalleryPhoto, modifier: Modifier = Modifier) {
         }
     }
 
-    Box(modifier = modifier
-        .clipToBounds()
-        .onSizeChanged { viewport = it }
-        .transformable(state = transformableState, canPan = { scale > 1f })
-        .pointerInput(photo.id) {
-            detectTapGestures(
-                onDoubleTap = {
-                    if (scale > 1.05f) {
-                        scale = 1f
-                        offset = Offset.Zero
-                    } else {
-                        scale = 2.5f
-                        offset = Offset.Zero
-                    }
-                })
-        }) {
+    Box(
+        modifier = modifier
+            .clipToBounds()
+            .onSizeChanged { viewport = it }
+            .transformable(state = transformableState, canPan = { scale > 1f })
+            .pointerInput(photo.id) {
+                detectTapGestures(
+                    onDoubleTap = {
+                        if (scale > 1.05f) {
+                            scale = 1f
+                            offset = Offset.Zero
+                        } else {
+                            scale = 2.5f
+                            offset = Offset.Zero
+                        }
+                    })
+            }) {
         AsyncImage(
             model = photo.uri,
             contentDescription = photo.displayName,

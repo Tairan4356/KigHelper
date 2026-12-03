@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,6 +66,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ziegler.kighelper.R
+import com.ziegler.kighelper.data.camera.CameraCaptureError
 import com.ziegler.kighelper.data.camera.CameraMode
 import com.ziegler.kighelper.data.camera.CameraProvider
 import com.ziegler.kighelper.data.scan.ScannedContent
@@ -95,6 +98,12 @@ fun CameraScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val cameraPermissionDeniedMessage = stringResource(R.string.camera_permission_denied_toast)
+    val locationPermissionDeniedMessage = stringResource(R.string.camera_location_permission_denied)
+    val storagePermissionDeniedMessage = stringResource(R.string.camera_storage_permission_denied)
+    val noCameraAppMessage = stringResource(R.string.camera_no_app)
+    val externalCameraOpenedMessage = stringResource(R.string.camera_external_opened)
+    val savedToGalleryMessage = stringResource(R.string.camera_saved_to_gallery)
     val snackBarHostState = remember { SnackbarHostState() }
     val haptics = rememberPhysicalButtonHaptics()
     val controller = remember { CameraController() }
@@ -153,7 +162,9 @@ fun CameraScreen(
                 // 系统已禁止弹窗，直接带用户去设置，避免按钮看起来没有反应。
                 openAppSettings()
             } else {
-                Toast.makeText(context, "未授予相机权限，无法拍照或扫码", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context, cameraPermissionDeniedMessage, Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
@@ -174,7 +185,7 @@ fun CameraScreen(
         hasLocationPermission = result.values.any { it }
         if (!hasLocationPermission) {
             Toast.makeText(
-                context, "未授予定位权限，照片将不写入位置信息", Toast.LENGTH_SHORT
+                context, locationPermissionDeniedMessage, Toast.LENGTH_SHORT
             ).show()
         }
     }
@@ -226,7 +237,9 @@ fun CameraScreen(
         if (granted && shouldCapture) {
             captureBuiltInPhoto()
         } else if (!granted) {
-            Toast.makeText(context, "未授予存储权限，无法保存照片", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context, storagePermissionDeniedMessage, Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -244,7 +257,7 @@ fun CameraScreen(
     fun launchExternalBurst() {
         val intent = viewModel.createExternalBurstIntent()
         if (intent == null) {
-            viewModel.reportCameraError("未找到可用的相机应用")
+            viewModel.reportCameraError(CameraCaptureError(noCameraAppMessage))
             return
         }
         try {
@@ -257,7 +270,7 @@ fun CameraScreen(
                 try {
                     burstLauncher.launch(fallback)
                     Toast.makeText(
-                        context, "已直接打开相机应用", Toast.LENGTH_SHORT
+                        context, externalCameraOpenedMessage, Toast.LENGTH_SHORT
                     ).show()
                 } catch (_: Exception) {
                     viewModel.onExternalLaunchFailure()
@@ -357,7 +370,7 @@ fun CameraScreen(
                 is CameraEvent.TopPrompt -> topPrompt = event
                 is CameraEvent.PhotoSaved -> {
                     topPrompt = CameraEvent.TopPrompt(
-                        text = "已保存到相册", showTimelineAction = true
+                        text = savedToGalleryMessage, showTimelineAction = true
                     )
                 }
             }
@@ -428,8 +441,9 @@ fun CameraScreen(
                             zoomEnabled = controlsEnabled,
                             controller = controller,
                             onQrDetected = viewModel::onQrDetected,
-                            onCameraError = viewModel::reportCameraError
-                        )
+                            onCameraError = {
+                                viewModel.reportCameraError(CameraCaptureError(it))
+                            })
                         // 参考线只用于拍照构图；扫码模式保留原有取景框提示。
                         if (state.cameraGridEnabled && !scanMode) {
                             CameraGridOverlay(modifier = Modifier.fillMaxSize())
@@ -477,7 +491,7 @@ fun CameraScreen(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "实况",
+                        text = stringResource(R.string.camera_live_photo),
                         color = Color.White,
                         style = MaterialTheme.typography.titleMedium
                     )
@@ -502,7 +516,7 @@ fun CameraScreen(
                     CircularProgressIndicator(color = Color.White)
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "正在识别…", color = Color.White
+                        text = stringResource(R.string.camera_recognizing), color = Color.White
                     )
                 }
             }
@@ -562,17 +576,23 @@ fun CameraScreen(
                         TopAppBar(
                             title = {
                             Text(
-                                text = if (scanMode) "扫码" else "拍照",
-                                fontWeight = FontWeight.SemiBold
+                                text = stringResource(
+                                    if (scanMode) R.string.camera_mode_scan
+                                    else R.string.camera_mode_photo
+                                ), fontWeight = FontWeight.SemiBold
                             )
                         }, actions = {
                             IconButton(onClick = onOpenTimeline) {
                                 Icon(
-                                    Icons.Filled.PhotoLibrary, contentDescription = "时光轴"
+                                    Icons.Filled.PhotoLibrary,
+                                    contentDescription = stringResource(R.string.camera_timeline)
                                 )
                             }
                             IconButton(onClick = onOpenSettings) {
-                                Icon(Icons.Filled.Settings, contentDescription = "设置")
+                                Icon(
+                                    Icons.Filled.Settings,
+                                    contentDescription = stringResource(R.string.camera_settings)
+                                )
                             }
                         }, colors = TopAppBarDefaults.topAppBarColors(
                             containerColor = MaterialTheme.colorScheme.surface
@@ -661,7 +681,9 @@ fun CameraScreen(
 
     state.scanResult?.takeIf { !state.autoLaunchPending }?.let { content ->
         ScanResultDialog(
-            content = content, onDismiss = viewModel::consumeScanResult, dismissLabel = "继续扫码"
+            content = content,
+            onDismiss = viewModel::consumeScanResult,
+            dismissLabel = stringResource(R.string.camera_continue_scan)
         )
     }
 }

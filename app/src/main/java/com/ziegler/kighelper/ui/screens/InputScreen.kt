@@ -64,11 +64,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.ui.utils.rememberPhysicalButtonHaptics
 
 /**
@@ -251,7 +253,9 @@ fun InputScreen(
                                 }, label = "inputTextColorAnimation"
                             ) { targetText ->
                                 Text(
-                                    text = targetText.ifEmpty { "请输入文字" },
+                                    text = targetText.ifEmpty {
+                                        stringResource(R.string.input_hint)
+                                    },
                                     style = MaterialTheme.typography.displayLarge.copy(
                                         fontSize = fontSize.sp,
                                         lineHeight = lineHeight.sp,
@@ -292,7 +296,8 @@ fun InputScreen(
                         onStop()
                     }) {
                     Icon(
-                        imageVector = Icons.Default.Clear, contentDescription = "清空内容"
+                        imageVector = Icons.Default.Clear,
+                        contentDescription = stringResource(R.string.input_clear)
                     )
                 }
             }
@@ -309,7 +314,7 @@ fun InputScreen(
                     imageVector = Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("朗读", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.input_speak), fontWeight = FontWeight.Bold)
             }
         }
     }

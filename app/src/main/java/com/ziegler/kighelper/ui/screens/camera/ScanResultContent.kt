@@ -16,8 +16,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.scan.ScannedContent
 import com.ziegler.kighelper.utils.SocialPlatformLauncher
 
@@ -45,8 +47,10 @@ private fun PlatformScanContent(
     content: ScannedContent.Platform, onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val noAppForContentMessage = stringResource(R.string.camera_no_app_for_content)
+    val contentCopiedMessage = stringResource(R.string.camera_content_copied)
     Text(
-        text = "识别到 ${content.match.displayName} 内容",
+        text = stringResource(R.string.camera_detected_content, content.match.displayName),
         style = MaterialTheme.typography.titleMedium
     )
     SelectionContainer {
@@ -63,17 +67,19 @@ private fun PlatformScanContent(
                 onDismiss()
             } else {
                 Toast.makeText(
-                    context, "未找到可打开该内容的平台或浏览器", Toast.LENGTH_SHORT
+                    context, noAppForContentMessage, Toast.LENGTH_SHORT
                 ).show()
             }
         }) {
-            Text("打开${content.match.displayName}")
+            Text(stringResource(R.string.camera_open_platform, content.match.displayName))
         }
         FilledTonalButton(onClick = {
             copyText(context, content.rawContent)
-            Toast.makeText(context, "已复制内容", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context, contentCopiedMessage, Toast.LENGTH_SHORT
+            ).show()
         }) {
-            Text("复制")
+            Text(stringResource(R.string.camera_copy))
         }
     }
 }
@@ -81,6 +87,8 @@ private fun PlatformScanContent(
 @Composable
 private fun PlainTextScanContent(content: ScannedContent.Text) {
     val context = LocalContext.current
+    val noBrowserMessage = stringResource(R.string.camera_no_browser)
+    val contentCopiedMessage = stringResource(R.string.camera_content_copied)
     // 已识别平台走 Platform 分支；这里只处理普通网页链接或纯文本。
     val webUrl = remember(content.rawContent) { findWebUrl(content.rawContent) }
     SelectionContainer {
@@ -94,17 +102,21 @@ private fun PlainTextScanContent(content: ScannedContent.Text) {
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, webUrl.toUri()))
                 } catch (_: Exception) {
-                    Toast.makeText(context, "未找到可打开网页的应用", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context, noBrowserMessage, Toast.LENGTH_SHORT
+                    ).show()
                 }
             }) {
-                Text("访问网页")
+                Text(stringResource(R.string.camera_visit_web))
             }
         }
         FilledTonalButton(onClick = {
             copyText(context, content.rawContent)
-            Toast.makeText(context, "已复制内容", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context, contentCopiedMessage, Toast.LENGTH_SHORT
+            ).show()
         }) {
-            Text("复制内容")
+            Text(stringResource(R.string.camera_copy_content))
         }
     }
 }
@@ -116,8 +128,7 @@ private fun findWebUrl(text: String): String? {
     val value = matcher.group() ?: return null
     return when {
         value.startsWith("http://", ignoreCase = true) || value.startsWith(
-            "https://",
-            ignoreCase = true
+            "https://", ignoreCase = true
         ) -> value
 
         else -> "https://$value"
@@ -127,5 +138,7 @@ private fun findWebUrl(text: String): String? {
 /** 复制原文到剪贴板，供无法直接打开链接或平台时使用。 */
 internal fun copyText(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText("扫码内容", text))
+    clipboard.setPrimaryClip(
+        ClipData.newPlainText(context.getString(R.string.camera_clip_label_scan), text)
+    )
 }

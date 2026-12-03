@@ -25,7 +25,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.camera.CameraMode
 
 private val CONTROL_BAR_HEIGHT = 100.dp
@@ -104,7 +106,9 @@ private fun LaunchCameraButton(onCapture: () -> Unit) {
     FilledIconButton(
         onClick = onCapture, modifier = Modifier.size(72.dp)
     ) {
-        Icon(Icons.Filled.RocketLaunch, contentDescription = "启动相机")
+        Icon(
+            Icons.Filled.RocketLaunch, contentDescription = stringResource(R.string.camera_launch)
+        )
     }
 }
 
@@ -117,7 +121,9 @@ private fun FlashButton(
     ) {
         Icon(
             imageVector = if (flashOn) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
-            contentDescription = if (flashOn) "关闭闪光灯" else "打开闪光灯"
+            contentDescription = stringResource(
+                if (flashOn) R.string.camera_flash_off else R.string.camera_flash_on
+            )
         )
     }
 }
@@ -148,13 +154,19 @@ private fun SecondaryButton(
         IconButton(
             onClick = onPickGallery, enabled = enabled
         ) {
-            Icon(Icons.Filled.PhotoLibrary, contentDescription = "从相册选择二维码")
+            Icon(
+                Icons.Filled.PhotoLibrary,
+                contentDescription = stringResource(R.string.camera_pick_qr)
+            )
         }
     } else {
         IconButton(
             onClick = onSwitchCamera, enabled = enabled
         ) {
-            Icon(Icons.Filled.SwitchCamera, contentDescription = "切换镜头")
+            Icon(
+                Icons.Filled.SwitchCamera,
+                contentDescription = stringResource(R.string.camera_switch_lens)
+            )
         }
     }
 }

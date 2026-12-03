@@ -38,12 +38,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.SocialPlatformIcons
 import com.ziegler.kighelper.data.camera.GalleryPhoto
 import com.ziegler.kighelper.data.camera.TimelineItem
@@ -56,14 +59,14 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val rowTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.CHINA)
+private val rowTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
 private const val GRID_THUMBNAIL_SIZE = 360
 
 /** 日期分组标题，今天/昨天使用相对文案。 */
 @Composable
 internal fun DateHeader(date: LocalDate?) {
     Text(
-        text = formatTimelineDateLabel(date),
+        text = formatTimelineDateLabel(LocalContext.current, date),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
@@ -116,7 +119,9 @@ internal fun TimelineRow(
                 )
                 Text(
                     text = when (item) {
-                        is TimelineItem.Photo -> item.photo.bucketName ?: "相册"
+                        is TimelineItem.Photo -> item.photo.bucketName
+                            ?: stringResource(R.string.timeline_album)
+
                         is TimelineItem.Scan -> item.record.subtitle ?: item.record.rawContent
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -247,8 +252,12 @@ private fun ScanThumbnailContent(record: ScanRecord) {
     }
 }
 
+@Composable
 private fun scanThumbnailLabel(record: ScanRecord): String = when (record.type) {
-    ScanRecordType.SOCIAL_CARD -> record.title.ifBlank { "扩列卡片" }
+    ScanRecordType.SOCIAL_CARD -> record.title.ifBlank {
+        stringResource(R.string.camera_social_card)
+    }
+
     else -> record.rawContent.replace('\n', ' ').ifBlank { record.title }
 }
 
@@ -263,7 +272,7 @@ private fun SelectedMark(modifier: Modifier = Modifier) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = Icons.Filled.Check,
-                contentDescription = "已选择",
+                contentDescription = stringResource(R.string.timeline_selected),
                 modifier = Modifier.size(14.dp),
                 tint = MaterialTheme.colorScheme.onPrimary
             )
@@ -321,9 +330,9 @@ internal fun SelectionBottomBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "已选择 $count 项",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f)
+                text = pluralStringResource(
+                    R.plurals.timeline_selected_count, count, count
+                ), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f)
             )
             Button(
                 onClick = onDelete,
@@ -334,7 +343,7 @@ internal fun SelectionBottomBar(
             ) {
                 Icon(Icons.Filled.Delete, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("删除")
+                Text(stringResource(R.string.common_delete))
             }
         }
     }

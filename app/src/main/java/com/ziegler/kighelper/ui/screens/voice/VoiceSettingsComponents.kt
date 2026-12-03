@@ -1,16 +1,22 @@
 package com.ziegler.kighelper.ui.screens.voice
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.VoiceEngineType
 import com.ziegler.kighelper.ui.screens.settings.SettingConnectedButtonGroup
 import com.ziegler.kighelper.utils.OfflineVoiceModelFormat
@@ -23,8 +29,9 @@ fun EngineSelector(
     selected: VoiceEngineType, onSelect: (VoiceEngineType) -> Unit
 ) {
     val options = VoiceEngineType.entries
+    val labels = options.map { stringResource(it.labelRes) }
     SettingConnectedButtonGroup(
-        options = options.map { it.label },
+        options = labels,
         selectedIndex = options.indexOf(selected).coerceAtLeast(0),
         onSelected = { onSelect(options[it]) })
 }
@@ -54,9 +61,7 @@ fun VoiceSlider(
                 color = MaterialTheme.colorScheme.secondary
             )
         }
-        Slider(
-            value = value, onValueChange = onValueChange, valueRange = valueRange, steps = steps
-        )
+        Slider(state = rememberSliderState(value = value, steps = steps, trackRange = valueRange), onValueChange = onValueChange, modifier = Modifier, enabled = true, onValueChangeFinished = null, colors = SliderDefaults.colors(), interactionSource = remember { MutableInteractionSource() })
     }
 }
 
@@ -80,7 +85,7 @@ fun ImportFormatSelector(
             onSelected = { onSelect(row2[it]) })
         if (selected == OfflineVoiceModelFormat.KIGVPK) {
             Text(
-                text = "KIGTTS 训练器格式",
+                text = stringResource(R.string.voice_format_kigtts),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

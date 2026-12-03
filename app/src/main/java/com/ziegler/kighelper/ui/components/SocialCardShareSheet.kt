@@ -45,9 +45,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.SocialCardProfile
 import com.ziegler.kighelper.data.socialshare.SocialCardShareCodec
 import kotlinx.coroutines.launch
@@ -68,6 +70,9 @@ fun SocialCardShareSheet(
     val backgroundColor = rememberCardBackground(profile).toArgb()
     val textColor = cardTextColor(profile).toArgb()
     var rendering by remember { mutableStateOf(false) }
+    val shareImageFailedMessage = stringResource(R.string.social_share_image_failed)
+    val shareClipLabel = stringResource(R.string.social_share_clip_label)
+    val linkCopiedMessage = stringResource(R.string.social_share_link_copied)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
@@ -85,7 +90,7 @@ fun SocialCardShareSheet(
                 )
                 Spacer(modifier = Modifier.size(12.dp))
                 Text(
-                    text = "分享扩列卡片",
+                    text = stringResource(R.string.social_share_title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -102,9 +107,9 @@ fun SocialCardShareSheet(
                         shape = RoundedCornerShape(16.dp)
                     ) {
                         Image(
-                            bitmap = bitmap.asImageBitmap(),
-                            contentDescription = "集合码",
-                            modifier = Modifier.size(220.dp)
+                            bitmap = bitmap.asImageBitmap(), contentDescription = stringResource(
+                                R.string.social_card_aggregate_qr_desc
+                            ), modifier = Modifier.size(220.dp)
                         )
                     }
                 } else {
@@ -120,9 +125,9 @@ fun SocialCardShareSheet(
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = if (aggregate.overflow) {
-                                "内容超出二维码容量"
+                                stringResource(R.string.social_share_overflow_title)
                             } else {
-                                "二维码生成失败"
+                                stringResource(R.string.social_share_failed_title)
                             },
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.error
@@ -130,9 +135,9 @@ fun SocialCardShareSheet(
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = if (aggregate.overflow) {
-                                "可减少分享平台、缩短昵称签名后重试，或复制分享链接。"
+                                stringResource(R.string.social_share_overflow_desc)
                             } else {
-                                "请稍后重试，或改用链接分享。"
+                                stringResource(R.string.social_share_failed_desc)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -152,12 +157,14 @@ fun SocialCardShareSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "二维码容量",
+                        text = stringResource(R.string.social_share_capacity),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "${aggregate.result.urlBytes} / $maxUrlBytes 字节",
+                        text = stringResource(
+                            R.string.social_share_bytes, aggregate.result.urlBytes, maxUrlBytes
+                        ),
                         style = MaterialTheme.typography.labelLarge,
                         color = if (aggregate.overflow) {
                             MaterialTheme.colorScheme.error
@@ -179,7 +186,7 @@ fun SocialCardShareSheet(
                 if (aggregate.result.signatureTruncated && !aggregate.overflow) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "签名已自动截断以适配二维码容量。",
+                        text = stringResource(R.string.social_share_signature_truncated),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -203,7 +210,9 @@ fun SocialCardShareSheet(
                             )
                             shareImage(context, file)
                         }.onFailure {
-                            Toast.makeText(context, "分享图片失败", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                context, shareImageFailedMessage, Toast.LENGTH_SHORT
+                            ).show()
                         }
                         rendering = false
                     }
@@ -220,7 +229,7 @@ fun SocialCardShareSheet(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                     Spacer(modifier = Modifier.size(10.dp))
-                    Text("正在生成…")
+                    Text(stringResource(R.string.social_share_generating))
                 } else {
                     Icon(
                         Icons.Filled.Share,
@@ -228,7 +237,7 @@ fun SocialCardShareSheet(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.size(10.dp))
-                    Text("分享二维码图片")
+                    Text(stringResource(R.string.social_share_image_action))
                 }
             }
 
@@ -238,9 +247,13 @@ fun SocialCardShareSheet(
                 onClick = {
                     val clipboard = context.getSystemService(ClipboardManager::class.java)
                     clipboard?.setPrimaryClip(
-                        ClipData.newPlainText("扩列卡片链接", linkResult.url)
+                        ClipData.newPlainText(
+                            shareClipLabel, linkResult.url
+                        )
                     )
-                    Toast.makeText(context, "链接已复制", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context, linkCopiedMessage, Toast.LENGTH_SHORT
+                    ).show()
                 }, modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
@@ -251,13 +264,13 @@ fun SocialCardShareSheet(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.size(10.dp))
-                Text("复制分享链接")
+                Text(stringResource(R.string.social_share_copy_link))
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                "「娃语」没有云端服务器，您的个人信息不会被上传。",
+                stringResource(R.string.social_share_privacy),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -275,5 +288,7 @@ private fun shareImage(context: Context, file: java.io.File) {
         clipData = ClipData.newRawUri("social card", uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(intent, "分享扩列卡片"))
+    context.startActivity(
+        Intent.createChooser(intent, context.getString(R.string.social_share_chooser))
+    )
 }

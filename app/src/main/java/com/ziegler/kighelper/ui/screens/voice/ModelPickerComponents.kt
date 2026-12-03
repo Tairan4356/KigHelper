@@ -28,9 +28,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lhtstudio.kigtts.app.data.EspeakData
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.RemoteAssets
 import com.ziegler.kighelper.utils.OfflineVoiceModelFormat
 import com.ziegler.kighelper.utils.OfflineVoiceModelStatus
@@ -74,7 +76,7 @@ fun OfflineModelStatusCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "点击选择或导入模型",
+                    text = stringResource(R.string.voice_model_card_click),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
@@ -82,9 +84,18 @@ fun OfflineModelStatusCard(
             }
             Text(
                 text = when {
-                    isReady -> "当前模型：${activeModelStatus.pack.name} · ${activeModelStatus.pack.format.label}"
-                    isPartial -> "已导入 ONNX 权重，但缺少：${activeModelStatus.missingFiles.joinToString()}"
-                    else -> "模型未安装"
+                    isReady -> stringResource(
+                        R.string.voice_model_current,
+                        activeModelStatus.pack.name,
+                        activeModelStatus.pack.format.label
+                    )
+
+                    isPartial -> stringResource(
+                        R.string.voice_model_partial,
+                        activeModelStatus.missingFiles.joinToString()
+                    )
+
+                    else -> stringResource(R.string.voice_model_not_installed)
                 }, style = MaterialTheme.typography.bodySmall
             )
             if (compatibilityIssue != null) {
@@ -96,16 +107,16 @@ fun OfflineModelStatusCard(
             }
             if (isPartial) {
                 Text(
-                    text = "缺少文本前端文件时无法把中文转换为模型 token，端侧推理会自动回退系统 TTS。",
+                    text = stringResource(R.string.voice_model_frontend_hint),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
             if (needsEspeakData) {
                 Text(
                     text = if (RemoteAssets.isConfigured) {
-                        "KIGVPK 需要引擎数据，请先在模型选择窗口下载引擎。"
+                        stringResource(R.string.voice_model_engine_required)
                     } else {
-                        "KIGVPK 需要引擎数据，但当前版本尚未配置下载地址。"
+                        stringResource(R.string.voice_model_engine_not_configured)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (RemoteAssets.isConfigured) {
@@ -150,11 +161,14 @@ fun ModelPickerDialog(
     onInstall: (RemoteVoiceModelCatalogEntry) -> Unit
 ) {
     val engineReady = onnxEngineState is OnnxEngineState.Installed
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("选择端侧模型") }, text = {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.voice_model_picker_title)) },
+        text = {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 Text(
-                    text = "端侧引擎使用Sherpa-ONNX，支持VITS、Piper和Kokoro格式的模型包。",
+                    text = stringResource(R.string.voice_model_dialog_intro),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -175,7 +189,7 @@ fun ModelPickerDialog(
             if (customModelStatuses.isNotEmpty()) {
                 item {
                     Text(
-                        text = "用户导入模型",
+                        text = stringResource(R.string.voice_model_user_imported),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -192,14 +206,14 @@ fun ModelPickerDialog(
             }
             item {
                 Text(
-                    text = "手动安装",
+                    text = stringResource(R.string.voice_model_manual_install),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
             }
             item {
                 Text(
-                    text = "模型格式（格式错误的模型可能会导致程序崩溃）",
+                    text = stringResource(R.string.voice_model_format_hint),
                     style = MaterialTheme.typography.titleSmall
                 )
             }
@@ -221,7 +235,7 @@ fun ModelPickerDialog(
                     OutlinedTextField(
                         value = downloadUrl,
                         onValueChange = onDownloadUrlChange,
-                        label = { Text("模型压缩包下载地址") },
+                        label = { Text(stringResource(R.string.voice_model_download_url)) },
                         enabled = !isInstalling,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -234,14 +248,14 @@ fun ModelPickerDialog(
                             enabled = !isInstalling,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("导入压缩包")
+                            Text(stringResource(R.string.voice_model_import_archive))
                         }
                         OutlinedButton(
                             onClick = onDownloadClick,
                             enabled = !isInstalling,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("下载压缩包")
+                            Text(stringResource(R.string.voice_model_download_archive))
                         }
                     }
                 }
@@ -251,9 +265,12 @@ fun ModelPickerDialog(
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = if (installProgress > 0) {
-                                "正在安装模型包 (${(installProgress * 100).toInt()}%)..."
+                                stringResource(
+                                    R.string.voice_model_installing_progress,
+                                    (installProgress * 100).toInt()
+                                )
                             } else {
-                                "正在准备安装模型包..."
+                                stringResource(R.string.voice_model_installing_prepare)
                             }, style = MaterialTheme.typography.bodySmall
                         )
                         LinearProgressIndicator(
@@ -282,7 +299,7 @@ fun ModelPickerDialog(
         }
     }, confirmButton = {
         TextButton(onClick = onDismiss) {
-            Text("关闭")
+            Text(stringResource(R.string.common_close))
         }
     })
 }
@@ -300,25 +317,26 @@ private fun OnnxEngineInstallCard(
             modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                "KIGVPK 需要 ONNX 推理引擎", style = MaterialTheme.typography.titleSmall
+                stringResource(R.string.voice_engine_title),
+                style = MaterialTheme.typography.titleSmall
             )
             when (state) {
                 is OnnxEngineState.Installed -> {
                     Text(
-                        "引擎已安装，可以继续导入或下载模型。",
+                        stringResource(R.string.voice_engine_installed_hint),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
 
                 is OnnxEngineState.NotInstalled -> {
                     Text(
-                        "当前引擎未安装，请先下载并安装引擎。",
+                        stringResource(R.string.voice_engine_not_installed_hint),
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedButton(
                         onClick = onInstall, modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("下载引擎")
+                        Text(stringResource(R.string.voice_engine_download))
                     }
                 }
 
@@ -338,14 +356,14 @@ private fun OnnxEngineInstallCard(
 
                 is OnnxEngineState.Failed -> {
                     Text(
-                        "引擎安装失败：${state.message}",
+                        stringResource(R.string.voice_engine_failed, state.message),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
                     OutlinedButton(
                         onClick = onInstall, modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("重试")
+                        Text(stringResource(R.string.common_retry))
                     }
                 }
             }
@@ -353,11 +371,12 @@ private fun OnnxEngineInstallCard(
     }
 }
 
+@Composable
 private fun OnnxEngineInstallPhase.label(): String {
     return when (this) {
-        OnnxEngineInstallPhase.DOWNLOADING -> "正在下载引擎..."
-        OnnxEngineInstallPhase.VERIFYING -> "正在校验引擎..."
-        OnnxEngineInstallPhase.INSTALLING -> "正在安装引擎..."
+        OnnxEngineInstallPhase.DOWNLOADING -> stringResource(R.string.voice_engine_downloading)
+        OnnxEngineInstallPhase.VERIFYING -> stringResource(R.string.voice_engine_verifying)
+        OnnxEngineInstallPhase.INSTALLING -> stringResource(R.string.voice_engine_installing)
     }
 }
 
@@ -388,11 +407,19 @@ fun ImportedModelItem(
                 Text(status.pack.name, style = MaterialTheme.typography.titleSmall)
                 Text(
                     text = when {
-                        needsEngine -> "需要先下载 ONNX 引擎"
+                        needsEngine -> stringResource(R.string.voice_model_needs_engine)
                         compatibilityIssue != null -> compatibilityIssue
-                        status.isReady -> "已安装 · ${status.pack.format.label}"
-                        status.isPartiallyInstalled -> "缺少：${status.missingFiles.joinToString()}"
-                        else -> "未安装完整"
+                        status.isReady -> stringResource(
+                            R.string.voice_model_installed_format,
+                            status.pack.format.label
+                        )
+
+                        status.isPartiallyInstalled -> stringResource(
+                            R.string.voice_model_missing,
+                            status.missingFiles.joinToString()
+                        )
+
+                        else -> stringResource(R.string.voice_model_incomplete)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -404,9 +431,9 @@ fun ImportedModelItem(
             ) {
                 Text(
                     when {
-                        needsEngine -> "需先下载引擎"
-                        selected -> "已选择"
-                        else -> "选择"
+                        needsEngine -> stringResource(R.string.voice_model_needs_engine_short)
+                        selected -> stringResource(R.string.voice_model_selected)
+                        else -> stringResource(R.string.voice_model_select)
                     }
                 )
             }
@@ -415,7 +442,7 @@ fun ImportedModelItem(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Delete,
-                    contentDescription = "删除模型",
+                    contentDescription = stringResource(R.string.voice_model_delete),
                     tint = MaterialTheme.colorScheme.error
                 )
             }
@@ -465,23 +492,30 @@ fun RemoteModelItem(
                 ) {
                     Text(
                         when {
-                            needsEngine -> "需先下载引擎"
-                            installed && selected -> "已选择"
-                            installed -> "选择"
-                            partiallyInstalled -> "补齐文件"
-                            else -> "一键安装"
+                            needsEngine -> stringResource(R.string.voice_model_needs_engine_short)
+                            installed && selected -> stringResource(R.string.voice_model_selected)
+                            installed -> stringResource(R.string.voice_model_select)
+                            partiallyInstalled -> stringResource(R.string.voice_model_fill_files)
+                            else -> stringResource(R.string.voice_model_install)
                         }
                     )
                 }
             }
             Text(
                 when {
-                    needsEngine -> "需要先下载 ONNX 引擎"
-                    partiallyInstalled -> "已导入 ONNX，但仍缺少：${
-                        entry.pack.requiredFiles.filterNot { it == "config.json" }.joinToString()
-                    }"
+                    needsEngine -> stringResource(R.string.voice_model_needs_engine)
+                    partiallyInstalled -> stringResource(
+                        R.string.voice_model_partial_after_import,
+                        entry.pack.requiredFiles
+                            .filterNot { it == "config.json" }
+                            .joinToString()
+                    )
 
-                    else -> "${entry.pack.format.label} · 说话人：${entry.pack.speakerCount}"
+                    else -> stringResource(
+                        R.string.voice_model_meta,
+                        entry.pack.format.label,
+                        entry.pack.speakerCount
+                    )
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -497,17 +531,20 @@ fun RemoteModelItem(
 fun ModelComplianceDialog(
     onDismiss: () -> Unit, onConfirm: () -> Unit
 ) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("模型使用合规声明") }, text = {
-        Text(
-            "继续操作前，请确认你导入或下载的模型来源合法，许可允许在本应用中离线端侧推理，并且不包含未经授权的声音克隆或受限制数据。"
-        )
-    }, confirmButton = {
-        TextButton(onClick = onConfirm) {
-            Text("我已确认")
-        }
-    }, dismissButton = {
-        TextButton(onClick = onDismiss) {
-            Text("取消")
-        }
-    })
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.voice_model_compliance_title)) },
+        text = {
+            Text(stringResource(R.string.voice_model_compliance_body))
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.voice_model_compliance_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        })
 }

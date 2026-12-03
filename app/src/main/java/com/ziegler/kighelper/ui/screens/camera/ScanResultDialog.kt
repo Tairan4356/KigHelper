@@ -23,10 +23,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.scan.ScannedContent
 
 /**
@@ -37,13 +39,11 @@ import com.ziegler.kighelper.data.scan.ScannedContent
  */
 @Composable
 fun ScanResultDialog(
-    content: ScannedContent,
-    onDismiss: () -> Unit,
-    dismissLabel: String = "关闭"
+    content: ScannedContent, onDismiss: () -> Unit, dismissLabel: String? = null
 ) {
+    val resolvedDismissLabel = dismissLabel ?: stringResource(R.string.common_close)
     Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -53,9 +53,7 @@ fun ScanResultDialog(
                     .navigationBarsPadding()
             ) {
                 ScanResultHeader(
-                    content = content,
-                    dismissLabel = dismissLabel,
-                    onDismiss = onDismiss
+                    content = content, dismissLabel = resolvedDismissLabel, onDismiss = onDismiss
                 )
 
                 Column(
@@ -76,7 +74,7 @@ fun ScanResultDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text(dismissLabel)
+                        Text(resolvedDismissLabel)
                     }
                 }
             }
@@ -87,9 +85,7 @@ fun ScanResultDialog(
 /** 标题根据内容类型显示集合码、平台名称或普通扫码文本。 */
 @Composable
 private fun ScanResultHeader(
-    content: ScannedContent,
-    dismissLabel: String,
-    onDismiss: () -> Unit
+    content: ScannedContent, dismissLabel: String, onDismiss: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -99,9 +95,9 @@ private fun ScanResultHeader(
     ) {
         Text(
             text = when (content) {
-                is ScannedContent.SocialCard -> "扩列卡片"
+                is ScannedContent.SocialCard -> stringResource(R.string.camera_social_card)
                 is ScannedContent.Platform -> content.match.displayName
-                is ScannedContent.Text -> "扫码内容"
+                is ScannedContent.Text -> stringResource(R.string.camera_scan_content)
             },
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,

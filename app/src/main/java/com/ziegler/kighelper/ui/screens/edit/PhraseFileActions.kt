@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.net.toUri
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.PhraseMedia
 import com.ziegler.kighelper.ui.MainViewModel
 import java.io.File
@@ -66,11 +67,15 @@ internal fun phraseMediaDirs(context: Context): Map<String, File> = mapOf(
 internal fun shareExportedFile(context: Context, result: ExportResult) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "application/octet-stream"
-        putExtra(Intent.EXTRA_SUBJECT, "KigHelper 预设短语：${result.fileName}")
+        putExtra(
+            Intent.EXTRA_SUBJECT, context.getString(R.string.export_share_subject, result.fileName)
+        )
         putExtra(Intent.EXTRA_STREAM, result.uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(intent, "分享短语文件"))
+    context.startActivity(
+        Intent.createChooser(intent, context.getString(R.string.export_share_chooser))
+    )
 }
 
 internal fun openExportDirectory(context: Context) {

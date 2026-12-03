@@ -25,9 +25,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.ziegler.kighelper.R
 
 /**
  * 内置相机的 Compose 入口。
@@ -51,6 +53,7 @@ internal fun BuiltInCameraPreview(
     onCameraError: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val startFailedMessage = stringResource(R.string.camera_start_failed)
     val lifecycleOwner = LocalLifecycleOwner.current
     val previewView = remember(context) {
         PreviewView(context).apply {
@@ -169,7 +172,7 @@ internal fun BuiltInCameraPreview(
             controller.setTargetRotation(latestTargetRotation)
             controller.setFlash(flashOn)
         } catch (error: Exception) {
-            onCameraError(error.message ?: "相机启动失败")
+            onCameraError(error.message ?: startFailedMessage)
         }
     }
 

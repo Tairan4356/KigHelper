@@ -173,18 +173,19 @@ fun EditScreen(
     Scaffold(
         topBar = {
         TopAppBar(title = {
-            Text("管理短语")
+            Text(stringResource(R.string.toolbox_manage_phrases_title))
         }, navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "返回"
+                    contentDescription = stringResource(R.string.common_back)
                 )
             }
         }, actions = {
             IconButton(onClick = { showAddGroupDialog = true }) {
                 Icon(
-                    imageVector = Icons.Default.CreateNewFolder, contentDescription = "新建分组"
+                    imageVector = Icons.Default.CreateNewFolder,
+                    contentDescription = stringResource(R.string.group_new_title)
                 )
             }
 
@@ -192,19 +193,22 @@ fun EditScreen(
                 IconButton(onClick = { selectedGroup?.let { groupPendingDelete = it } }) {
                     Icon(
                         imageVector = Icons.Default.FolderDelete,
-                        contentDescription = "删除当前分组"
+                        contentDescription = stringResource(R.string.group_delete_title)
                     )
                 }
             }
 
             IconButton(onClick = { showMenu = true }) {
                 Icon(
-                    imageVector = Icons.Default.MoreVert, contentDescription = "更多选项"
+                    imageVector = Icons.Default.MoreVert,
+                    contentDescription = stringResource(R.string.common_more)
                 )
             }
             DropdownMenu(
                 expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                DropdownMenuItem(text = { Text("分组管理") }, onClick = {
+                DropdownMenuItem(text = {
+                    Text(stringResource(R.string.group_manage_title))
+                }, onClick = {
                     showMenu = false
                     showGroupManagementDialog = true
                 }, leadingIcon = {
@@ -212,7 +216,9 @@ fun EditScreen(
                         imageVector = Icons.Default.Folder, contentDescription = null
                     )
                 })
-                DropdownMenuItem(text = { Text("导入短语") }, onClick = {
+                DropdownMenuItem(text = {
+                    Text(stringResource(R.string.import_title))
+                }, onClick = {
                     showMenu = false
                     onImport()
                 }, leadingIcon = {
@@ -220,7 +226,9 @@ fun EditScreen(
                         imageVector = Icons.Default.FileDownload, contentDescription = null
                     )
                 })
-                DropdownMenuItem(text = { Text("导出短语") }, onClick = {
+                DropdownMenuItem(text = {
+                    Text(stringResource(R.string.export_title))
+                }, onClick = {
                     showMenu = false
                     onExport()
                 }, leadingIcon = {
@@ -242,7 +250,8 @@ fun EditScreen(
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         ) {
             Icon(
-                imageVector = Icons.Default.Add, contentDescription = "新建短语"
+                imageVector = Icons.Default.Add,
+                contentDescription = stringResource(R.string.phrase_add_title)
             )
         }
     }, contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)

@@ -18,7 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 
 /**
  * 音频导入区域：展示文件名与移除/导入按钮（独立于 文字/图片/视频 Tab）。
@@ -33,7 +35,7 @@ internal fun AudioImportSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "音频文件",
+            text = stringResource(R.string.phrase_audio_title),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -56,7 +58,8 @@ internal fun AudioImportSection(
                 )
                 IconButton(onClick = onRemove) {
                     Icon(
-                        imageVector = Icons.Default.Close, contentDescription = "移除音频"
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.phrase_audio_remove)
                     )
                 }
             }
@@ -68,12 +71,12 @@ internal fun AudioImportSection(
                     imageVector = Icons.Default.AudioFile, contentDescription = null
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("导入音频文件")
+                Text(stringResource(R.string.phrase_audio_import))
             }
         }
 
         Text(
-            text = "导入音频后，点击短语将直接播放音频而非使用TTS",
+            text = stringResource(R.string.phrase_audio_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

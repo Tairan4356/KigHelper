@@ -1,8 +1,12 @@
 package com.ziegler.kighelper.data
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import com.ziegler.kighelper.R
+import com.ziegler.kighelper.data.SocialCardProfile.Companion.ADAPTIVE_TEMPLATE_INDEX
+import com.ziegler.kighelper.data.SocialCardProfile.Companion.CUSTOM_COLOR_TEMPLATE_INDEX
+import com.ziegler.kighelper.data.SocialCardProfile.Companion.CUSTOM_TEMPLATE_INDEX
 import java.util.UUID
 
 /**
@@ -143,32 +147,52 @@ object SocialPlatformIcons {
  * @param onBackground 在该背景上文字的颜色（一般为白或黑）
  */
 data class CardTemplate(
-    val name: String, val background: Color, val onBackground: Color
+    @field:StringRes val labelRes: Int, val background: Color, val onBackground: Color
 )
 
 /** 预设卡片模板（纯色，符合 md3 设计规范）。 */
 object CardTemplates {
     val presets: List<CardTemplate> = listOf(
         CardTemplate(
-            name = "暮色橙", background = Color(0xFFFF9800), onBackground = Color.White
+            labelRes = R.string.card_template_dusk_orange,
+            background = Color(0xFFFF9800),
+            onBackground = Color.White
         ), CardTemplate(
-            name = "罪业红", background = Color(0xFFFF1744), onBackground = Color.White
+            labelRes = R.string.card_template_sin_red,
+            background = Color(0xFFFF1744),
+            onBackground = Color.White
         ), CardTemplate(
-            name = "极夜蓝", background = Color(0xFF0D1B2A), onBackground = Color.White
+            labelRes = R.string.card_template_polar_night,
+            background = Color(0xFF0D1B2A),
+            onBackground = Color.White
         ), CardTemplate(
-            name = "极光青", background = Color(0xFF00E5FF), onBackground = Color(0xFF1C1B1F)
+            labelRes = R.string.card_template_aurora_cyan,
+            background = Color(0xFF00E5FF),
+            onBackground = Color(0xFF1C1B1F)
         ), CardTemplate(
-            name = "业火橙", background = Color(0xFFFF6F00), onBackground = Color.White
+            labelRes = R.string.card_template_hellfire_orange,
+            background = Color(0xFFFF6F00),
+            onBackground = Color.White
         ), CardTemplate(
-            name = "紫雷", background = Color(0xFF4A148C), onBackground = Color.White
+            labelRes = R.string.card_template_purple_lightning,
+            background = Color(0xFF4A148C),
+            onBackground = Color.White
         ), CardTemplate(
-            name = "苍穹绿", background = Color(0xFF004D40), onBackground = Color.White
+            labelRes = R.string.card_template_sky_green,
+            background = Color(0xFF004D40),
+            onBackground = Color.White
         ), CardTemplate(
-            name = "彼岸红", background = Color(0xFFD50000), onBackground = Color.White
+            labelRes = R.string.card_template_other_shore_red,
+            background = Color(0xFFD50000),
+            onBackground = Color.White
         ), CardTemplate(
-            name = "镜花蓝", background = Color(0xFFB3E5FC), onBackground = Color(0xFF1C1B1F)
+            labelRes = R.string.card_template_mirror_blue,
+            background = Color(0xFFB3E5FC),
+            onBackground = Color(0xFF1C1B1F)
         ), CardTemplate(
-            name = "终焉白", background = Color(0xFFCFD8DC), onBackground = Color(0xFF1C1B1F)
+            labelRes = R.string.card_template_final_white,
+            background = Color(0xFFCFD8DC),
+            onBackground = Color(0xFF1C1B1F)
         )
     )
 }

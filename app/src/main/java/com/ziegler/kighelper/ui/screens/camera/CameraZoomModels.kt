@@ -1,5 +1,7 @@
 package com.ziegler.kighelper.ui.screens.camera
 
+import androidx.annotation.StringRes
+import com.ziegler.kighelper.R
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ln
@@ -8,8 +10,10 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** 物理镜头的焦段类型，仅用于无障碍描述，不参与变焦计算。 */
-internal enum class CameraLensKind(val displayName: String) {
-    ULTRA_WIDE("超广角"), WIDE("广角"), MAIN("主摄"), TELE("长焦")
+internal enum class CameraLensKind(@field:StringRes val labelRes: Int) {
+    ULTRA_WIDE(R.string.camera_lens_ultra_wide), WIDE(R.string.camera_lens_wide), MAIN(R.string.camera_lens_main), TELE(
+        R.string.camera_lens_tele
+    )
 }
 
 /**
@@ -117,12 +121,12 @@ internal fun resolveZoomSliderScale(
 
     val stops = mutableListOf(minRatio)
     lenses.map { it.ratio }.filter { ratio ->
-            ratio.isFinite() && ratio > minRatio + ZOOM_EPSILON && ratio < maxRatio - ZOOM_EPSILON
-        }.sorted().forEach { ratio ->
-            val previous = stops.last()
-            val relativeGap = (ratio - previous) / previous
-            if (relativeGap > SLIDER_STOP_MERGE_RATIO) stops += ratio
-        }
+        ratio.isFinite() && ratio > minRatio + ZOOM_EPSILON && ratio < maxRatio - ZOOM_EPSILON
+    }.sorted().forEach { ratio ->
+        val previous = stops.last()
+        val relativeGap = (ratio - previous) / previous
+        if (relativeGap > SLIDER_STOP_MERGE_RATIO) stops += ratio
+    }
 
     // 最大倍率始终保留；如果它与最后一颗镜头太近，就用最大倍率替换该镜头。
     val last = stops.last()

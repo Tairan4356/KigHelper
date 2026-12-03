@@ -144,6 +144,8 @@ fun KigHelperApp(
     // 拦截后路由到 AndroidX OnBackPressedDispatcher，保证自定义 BackHandler（未保存确认、
     // 引导页）以及起始页退出应用的默认行为仍然生效。
     val context = LocalContext.current
+    val importSuccessMessage = stringResource(R.string.onboarding_import_success)
+    val importFailedMessage = stringResource(R.string.onboarding_import_failed)
     val componentActivity = context.findActivity() as? ComponentActivity
     PredictiveBackGate(
         enabled = !settings.predictiveBackEnabled, reRegisterKey = navBackStackEntry?.id
@@ -442,9 +444,11 @@ fun KigHelperApp(
                                         context, it, viewModel, pendingImportOverwrite
                                     )
                                     Toast.makeText(
-                                        context,
-                                        if (success) "导入成功" else "导入失败",
-                                        Toast.LENGTH_SHORT
+                                        context, if (success) {
+                                            importSuccessMessage
+                                        } else {
+                                            importFailedMessage
+                                        }, Toast.LENGTH_SHORT
                                     ).show()
                                 }
                             }
@@ -510,13 +514,19 @@ fun KigHelperApp(
                         }
 
                         if (isExporting) {
-                            AlertDialog(onDismissRequest = {}, title = { Text("导出中") }, text = {
+                            AlertDialog(onDismissRequest = {}, title = {
+                                Text(stringResource(R.string.export_in_progress_title))
+                            }, text = {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                                 ) {
-                                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                                    Text("正在生成短语文件…")
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Text(
+                                        stringResource(R.string.export_in_progress_message)
+                                    )
                                 }
                             }, confirmButton = {})
                         }

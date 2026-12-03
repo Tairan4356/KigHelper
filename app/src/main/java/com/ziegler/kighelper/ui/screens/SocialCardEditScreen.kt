@@ -71,11 +71,13 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.smarttoolfactory.cropper.model.AspectRatio
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.CardTemplates
 import com.ziegler.kighelper.data.SocialCardProfile
 import com.ziegler.kighelper.data.SocialContact
@@ -124,6 +126,8 @@ fun SocialCardEditScreen(
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val context = LocalContext.current
+    val pinUnsupportedMessage = stringResource(R.string.social_edit_pin_unsupported)
+    val pinFailedMessage = stringResource(R.string.social_edit_pin_failed)
     val keyboardController = LocalSoftwareKeyboardController.current
 
     // 文本字段：使用 rememberSaveable 以在进程回收后仍能恢复
@@ -286,7 +290,9 @@ fun SocialCardEditScreen(
     fun pinWidgetToHomeScreen(receiver: Class<out AppWidgetProvider>, requestCode: Int) {
         val provider = ComponentName(context, receiver)
         if (!appWidgetManager.isRequestPinAppWidgetSupported) {
-            Toast.makeText(context, "当前设备不支持桌面小组件", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context, pinUnsupportedMessage, Toast.LENGTH_SHORT
+            ).show()
             return
         }
         // 用户完成摆放时通知应用的回调（操作失败时不会回调）
@@ -298,8 +304,9 @@ fun SocialCardEditScreen(
         )
         val pinned = appWidgetManager.requestPinAppWidget(provider, null, successCallback)
         if (!pinned) {
-            Toast.makeText(context, "无法添加到桌面，请手动长按桌面添加小组件", Toast.LENGTH_SHORT)
-                .show()
+            Toast.makeText(
+                context, pinFailedMessage, Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -332,15 +339,21 @@ fun SocialCardEditScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
             TopAppBar(
-                title = { Text("编辑卡片") }, navigationIcon = {
-                IconButton(onClick = ::handleBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
-                }
-            }, actions = {
-                IconButton(onClick = ::handleSave) {
-                    Icon(Icons.Filled.Check, "保存")
-                }
-            }, scrollBehavior = scrollBehavior
+                title = { Text(stringResource(R.string.social_edit_title)) },
+                navigationIcon = {
+                    IconButton(onClick = ::handleBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            stringResource(R.string.common_back)
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = ::handleSave) {
+                        Icon(Icons.Filled.Check, stringResource(R.string.common_save))
+                    }
+                },
+                scrollBehavior = scrollBehavior
             )
         }) { padding ->
         Column(
@@ -356,11 +369,14 @@ fun SocialCardEditScreen(
             Spacer(Modifier.height(16.dp))
 
             // ===== 基本信息 =====
-            SettingSection(title = "基本信息", icon = Icons.Filled.AccountCircle) {
+            SettingSection(
+                title = stringResource(R.string.social_edit_basic_info),
+                icon = Icons.Filled.AccountCircle
+            ) {
                 OutlinedTextField(
                     value = nickname,
                     onValueChange = { nickname = it },
-                    label = { Text("昵称") },
+                    label = { Text(stringResource(R.string.social_edit_nickname)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -368,7 +384,7 @@ fun SocialCardEditScreen(
                 OutlinedTextField(
                     value = signature,
                     onValueChange = { signature = it },
-                    label = { Text("个性签名") },
+                    label = { Text(stringResource(R.string.social_edit_signature)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(16.dp))
@@ -389,7 +405,7 @@ fun SocialCardEditScreen(
                         if (avatarModel != null) {
                             AsyncImage(
                                 model = ImageRequest.Builder(context).data(avatarModel).build(),
-                                contentDescription = "头像",
+                                contentDescription = stringResource(R.string.social_edit_avatar),
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Fit
                             )
@@ -402,7 +418,7 @@ fun SocialCardEditScreen(
                             ) {
                                 Icon(
                                     Icons.Filled.Add,
-                                    contentDescription = "添加头像",
+                                    contentDescription = stringResource(R.string.social_edit_add_avatar),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -410,9 +426,12 @@ fun SocialCardEditScreen(
                     }
                     Spacer(Modifier.size(12.dp))
                     Column {
-                        Text("头像", style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "点击图片更换",
+                            stringResource(R.string.social_edit_avatar),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            stringResource(R.string.social_edit_change_avatar_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -420,7 +439,7 @@ fun SocialCardEditScreen(
                             TextButton(onClick = {
                                 avatarPath = null
                                 avatarUri = null
-                            }) { Text("移除头像") }
+                            }) { Text(stringResource(R.string.social_edit_remove_avatar)) }
                         }
                     }
                 }
@@ -429,14 +448,16 @@ fun SocialCardEditScreen(
             Spacer(Modifier.height(16.dp))
 
             // ===== 模板 =====
-            SettingSection(title = "卡片模板", icon = Icons.Filled.Palette) {
+            SettingSection(
+                title = stringResource(R.string.social_edit_templates), icon = Icons.Filled.Palette
+            ) {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item {
                         val hasCustomBg = customBackgroundPath != null || backgroundUri != null
                         TemplateThumb(
-                            name = "自定义",
+                            name = stringResource(R.string.social_edit_template_custom),
                             background = null,
                             customImageModel = customBackgroundPath?.let { File(it) }
                                 ?: backgroundUri,
@@ -449,7 +470,7 @@ fun SocialCardEditScreen(
                     item {
                         // 自适应选项：使用 MaterialTheme 的 primary 颜色（默认选项）
                         TemplateThumb(
-                            name = "自适应",
+                            name = stringResource(R.string.social_edit_template_adaptive),
                             background = MaterialTheme.colorScheme.primary,
                             selected = templateIndex == SocialCardProfile.ADAPTIVE_TEMPLATE_INDEX,
                             onClick = {
@@ -461,7 +482,7 @@ fun SocialCardEditScreen(
                     items(CardTemplates.presets.size) { index ->
                         val template = CardTemplates.presets[index]
                         TemplateThumb(
-                            name = template.name,
+                            name = stringResource(template.labelRes),
                             background = template.background,
                             selected = templateIndex == index,
                             onClick = {
@@ -473,7 +494,7 @@ fun SocialCardEditScreen(
                     item {
                         // 自定义颜色选项
                         TemplateThumb(
-                            name = "自定义颜色",
+                            name = stringResource(R.string.social_edit_template_custom_color),
                             background = Color(customColor),
                             selected = templateIndex == SocialCardProfile.CUSTOM_COLOR_TEMPLATE_INDEX,
                             onClick = {
@@ -493,7 +514,7 @@ fun SocialCardEditScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.size(8.dp))
-                        Text("选择背景图")
+                        Text(stringResource(R.string.social_edit_choose_background))
                     }
                 }
                 if (templateIndex == SocialCardProfile.CUSTOM_COLOR_TEMPLATE_INDEX) {
@@ -505,7 +526,7 @@ fun SocialCardEditScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.size(8.dp))
-                        Text("选择颜色")
+                        Text(stringResource(R.string.social_edit_choose_color))
                     }
                 }
             }
@@ -513,7 +534,9 @@ fun SocialCardEditScreen(
             Spacer(Modifier.height(16.dp))
 
             // ===== 社交平台 =====
-            SettingSection(title = "社交平台", icon = Icons.Filled.Group) {
+            SettingSection(
+                title = stringResource(R.string.social_edit_platforms), icon = Icons.Filled.Group
+            ) {
                 contacts.forEach { contact ->
                     ContactEditor(
                         contact = contact,
@@ -589,17 +612,19 @@ fun SocialCardEditScreen(
                         Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.size(8.dp))
-                    Text("添加平台")
+                    Text(stringResource(R.string.social_edit_add_platform))
                 }
             }
 
             Spacer(Modifier.height(16.dp))
 
             // ===== 集合码 =====
-            SettingSection(title = "集合码", icon = Icons.Filled.QrCode2) {
+            SettingSection(
+                title = stringResource(R.string.social_edit_aggregate), icon = Icons.Filled.QrCode2
+            ) {
                 SettingSwitch(
-                    title = "显示集合码",
-                    subtitle = "集合码将所有平台整合在一个二维码中",
+                    title = stringResource(R.string.social_edit_show_aggregate),
+                    subtitle = stringResource(R.string.social_edit_show_aggregate_desc),
                     checked = showAggregate,
                     onCheckedChange = { showAggregate = it })
 
@@ -616,7 +641,7 @@ fun SocialCardEditScreen(
                         ceil(aggregateResult.urlBytes.toFloat() / maxUrlBytes * 100f).toInt()
 
                     Text(
-                        text = "选择要包含在集合码中的平台",
+                        text = stringResource(R.string.social_edit_aggregate_select),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -624,7 +649,7 @@ fun SocialCardEditScreen(
                     if (contacts.isEmpty()) {
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            text = "暂无社交平台",
+                            text = stringResource(R.string.social_edit_no_platforms),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -666,7 +691,7 @@ fun SocialCardEditScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "二维码容量",
+                            text = stringResource(R.string.social_edit_qr_capacity),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -695,7 +720,7 @@ fun SocialCardEditScreen(
                     if (aggregateResult.signatureTruncated && !aggregateResult.overflow) {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "签名将在二维码中自动截断以适配容量。",
+                            text = stringResource(R.string.social_edit_signature_truncated),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -703,7 +728,7 @@ fun SocialCardEditScreen(
                     if (aggregateResult.overflow) {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "超出容量，请取消部分平台或缩短昵称、签名。",
+                            text = stringResource(R.string.social_edit_overflow),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -714,9 +739,12 @@ fun SocialCardEditScreen(
             Spacer(Modifier.height(16.dp))
 
             // ===== 添加到主屏幕 =====
-            SettingSection(title = "添加到主屏幕", icon = Icons.Filled.Widgets) {
+            SettingSection(
+                title = stringResource(R.string.social_edit_home_screen),
+                icon = Icons.Filled.Widgets
+            ) {
                 Text(
-                    text = "将扩列卡片添加到主屏幕展示",
+                    text = stringResource(R.string.social_edit_home_screen_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -738,7 +766,7 @@ fun SocialCardEditScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.size(8.dp))
-                        Text("添加小卡片")
+                        Text(stringResource(R.string.social_edit_add_small))
                     }
                     FilledTonalButton(
                         onClick = {
@@ -753,7 +781,7 @@ fun SocialCardEditScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.size(8.dp))
-                        Text("添加大卡片")
+                        Text(stringResource(R.string.social_edit_add_large))
                     }
                 }
             }
@@ -763,16 +791,18 @@ fun SocialCardEditScreen(
     if (showDiscardConfirm) {
         AlertDialog(
             onDismissRequest = { showDiscardConfirm = false },
-            title = { Text("放弃修改？") },
-            text = { Text("你有未保存的修改，确定要离开吗？") },
+            title = { Text(stringResource(R.string.social_edit_discard_title)) },
+            text = { Text(stringResource(R.string.social_edit_discard_message)) },
             confirmButton = {
                 TextButton(onClick = {
                     showDiscardConfirm = false
                     onBack()
-                }) { Text("放弃修改") }
+                }) { Text(stringResource(R.string.social_edit_discard)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDiscardConfirm = false }) { Text("继续编辑") }
+                TextButton(onClick = { showDiscardConfirm = false }) {
+                    Text(stringResource(R.string.social_edit_continue))
+                }
             })
     }
 
@@ -840,7 +870,9 @@ private fun AggregateContactCell(
                 .padding(start = 4.dp)
         ) {
             Text(
-                text = contact.displayName.ifBlank { "未命名平台" },
+                text = contact.displayName.ifBlank {
+                    stringResource(R.string.social_edit_unnamed_platform)
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

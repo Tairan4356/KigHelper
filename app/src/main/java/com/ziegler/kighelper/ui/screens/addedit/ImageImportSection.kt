@@ -17,8 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.ziegler.kighelper.R
 import java.io.File
 
 /**
@@ -52,11 +54,11 @@ internal fun ImageImportSection(
                 modifier = Modifier.weight(1f)
             )
             OutlinedButton(onClick = onRemove) {
-                Text("移除图片")
+                Text(stringResource(R.string.phrase_image_remove))
             }
         }
         Text(
-            text = "上传图片（支持 GIF）后将显示在展示区，播报内容可为空",
+            text = stringResource(R.string.phrase_image_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -66,7 +68,7 @@ internal fun ImageImportSection(
         ) {
             Icon(imageVector = Icons.Default.Image, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("导入图片 (支持 GIF)")
+            Text(stringResource(R.string.phrase_image_import))
         }
     }
 }

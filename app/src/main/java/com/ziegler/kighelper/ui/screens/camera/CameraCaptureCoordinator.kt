@@ -12,7 +12,9 @@ import androidx.camera.video.Recording
 import androidx.camera.video.VideoCapture
 import androidx.camera.video.VideoRecordEvent
 import androidx.core.content.ContextCompat
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.camera.CAMERA_LOG_TAG
+import com.ziegler.kighelper.data.camera.CameraCaptureError
 import com.ziegler.kighelper.data.camera.CameraCaptureFiles
 import java.io.File
 import java.util.concurrent.ExecutorService
@@ -37,7 +39,7 @@ internal class CameraCaptureCoordinator(
         videoCapture: VideoCapture<Recorder>?,
         livePhotoEnabled: Boolean,
         onSaved: (File, File?) -> Unit,
-        onError: (String) -> Unit
+        onError: (CameraCaptureError) -> Unit
     ) {
         if (livePhotoEnabled && videoCapture != null) {
             captureLivePhoto(
@@ -59,7 +61,7 @@ internal class CameraCaptureCoordinator(
         context: Context,
         imageCapture: ImageCapture,
         onSaved: (File, File?) -> Unit,
-        onError: (String) -> Unit
+        onError: (CameraCaptureError) -> Unit
     ) {
         val file = CameraCaptureFiles.create(context)
         val finished = AtomicBoolean(false)
@@ -67,7 +69,12 @@ internal class CameraCaptureCoordinator(
             if (finished.compareAndSet(false, true)) {
                 Log.w(CAMERA_LOG_TAG, "capture timed out: ${file.name}")
                 CameraCaptureFiles.cleanup(context, file)
-                onError("拍照超时，请重试")
+                onError(
+                    CameraCaptureError(
+                        message = context.getString(R.string.camera_capture_timeout),
+                        timedOut = true
+                    )
+                )
             }
         }
         mainHandler.postDelayed(timeout, CAPTURE_TIMEOUT_MS)
@@ -95,7 +102,13 @@ internal class CameraCaptureCoordinator(
                             exception
                         )
                         CameraCaptureFiles.cleanup(context, file)
-                        onError(exception.message ?: "拍照失败")
+                        onError(
+                            CameraCaptureError(
+                                exception.message ?: context.getString(
+                                    R.string.camera_capture_failed
+                                )
+                            )
+                        )
                     }
                 })
         }.onFailure { error ->
@@ -103,7 +116,11 @@ internal class CameraCaptureCoordinator(
             mainHandler.removeCallbacks(timeout)
             Log.e(CAMERA_LOG_TAG, "takePicture call failed", error)
             CameraCaptureFiles.cleanup(context, file)
-            onError(error.message ?: "拍照失败")
+            onError(
+                CameraCaptureError(
+                    error.message ?: context.getString(R.string.camera_capture_failed)
+                )
+            )
         }
     }
 
@@ -118,7 +135,7 @@ internal class CameraCaptureCoordinator(
         imageCapture: ImageCapture,
         videoCapture: VideoCapture<Recorder>,
         onSaved: (File, File?) -> Unit,
-        onError: (String) -> Unit
+        onError: (CameraCaptureError) -> Unit
     ) {
         val photoFile = CameraCaptureFiles.create(context)
         val videoFile = CameraCaptureFiles.createVideo(context)
@@ -140,7 +157,14 @@ internal class CameraCaptureCoordinator(
                 activeRecording = null
                 CameraCaptureFiles.cleanup(context, photoFile)
                 CameraCaptureFiles.cleanup(context, videoFile)
-                onError(if (timedOut) "拍照超时，请重试" else "拍照失败")
+                onError(
+                    CameraCaptureError(
+                        message = context.getString(
+                            if (timedOut) R.string.camera_capture_timeout
+                            else R.string.camera_capture_failed
+                        ), timedOut = timedOut
+                    )
+                )
                 return
             }
             val video = if (fallbackToNormal) null else videoRef.get()

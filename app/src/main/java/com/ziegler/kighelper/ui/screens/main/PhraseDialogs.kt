@@ -17,7 +17,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 
 /**
  * 在不离开 AAC 面板的情况下，从主界面创建短语的弹窗。
@@ -35,12 +37,12 @@ internal fun AddPhraseDialog(
 
     AlertDialog(onDismissRequest = onDismiss, icon = {
         Icon(imageVector = Icons.Default.Add, contentDescription = null)
-    }, title = { Text("添加短语") }, text = {
+    }, title = { Text(stringResource(R.string.phrase_add_title)) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
                 value = label,
                 onValueChange = { label = it },
-                label = { Text("按钮标签") },
+                label = { Text(stringResource(R.string.phrase_field_label)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -48,7 +50,7 @@ internal fun AddPhraseDialog(
             OutlinedTextField(
                 value = speech,
                 onValueChange = { speech = it },
-                label = { Text("播报内容") },
+                label = { Text(stringResource(R.string.phrase_field_speech)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3
             )
@@ -57,11 +59,11 @@ internal fun AddPhraseDialog(
         TextButton(
             onClick = { onSave(label.trim(), speech.trim()) }, enabled = canSave
         ) {
-            Text("保存")
+            Text(stringResource(R.string.common_save))
         }
     }, dismissButton = {
         TextButton(onClick = onDismiss) {
-            Text("取消")
+            Text(stringResource(R.string.common_cancel))
         }
     })
 }

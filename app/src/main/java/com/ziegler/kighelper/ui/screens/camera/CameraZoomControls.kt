@@ -39,12 +39,14 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.camera.CameraMode
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -276,6 +278,7 @@ private fun ZoomSlider(
         dragging = false
         onValueChangeFinished()
     }
+    val sliderDescription = stringResource(R.string.camera_zoom_slider)
 
     Surface(
         shape = CircleShape,
@@ -297,7 +300,9 @@ private fun ZoomSlider(
             modifier = Modifier
                 .width(width)
                 .padding(horizontal = ZOOM_SLIDER_HORIZONTAL_PADDING, vertical = 2.dp)
-                .semantics { contentDescription = "变焦滑条" })
+                .semantics {
+                    contentDescription = sliderDescription
+                })
     }
 }
 
@@ -339,6 +344,7 @@ private fun LensCapsule(
     val selected = activeLens?.ratio == lens.ratio
     // 当前镜头胶囊显示实时倍率，其余胶囊保留固定锚点，方便快速跳转。
     val label = if (selected) formatZoomRatio(currentRatio) else lens.label
+    val lensDescription = stringResource(lens.kind.labelRes)
     val hapticFeedback = LocalHapticFeedback.current
 
     Surface(
@@ -371,7 +377,7 @@ private fun LensCapsule(
         modifier = Modifier
             .size(ZOOM_CAPSULE_SIZE)
             .semantics {
-                contentDescription = "${lens.kind.displayName} $label"
+                contentDescription = "$lensDescription $label"
             }) {
         Box(contentAlignment = Alignment.Center) {
             Text(

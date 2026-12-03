@@ -34,8 +34,10 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.Phrase
 import com.ziegler.kighelper.data.PhraseGroup
 
@@ -110,7 +112,7 @@ internal fun PhraseManagementItem(
                     modifier = modifier.size(40.dp), onClick = {}) {
                     Icon(
                         imageVector = Icons.Default.DragIndicator,
-                        contentDescription = "拖拽排序",
+                        contentDescription = stringResource(R.string.common_drag_to_reorder),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -136,7 +138,7 @@ internal fun PhraseManagementItem(
                     IconButton(onClick = { menuExpanded = true }) {
                         Icon(
                             imageVector = Icons.Default.DriveFileMoveRtl,
-                            contentDescription = "更多",
+                            contentDescription = stringResource(R.string.common_more),
                             tint = MaterialTheme.colorScheme.secondary
                         )
                     }
@@ -158,7 +160,7 @@ internal fun PhraseManagementItem(
                 IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "删除",
+                        contentDescription = stringResource(R.string.common_delete),
                         tint = MaterialTheme.colorScheme.secondary
                     )
                 }

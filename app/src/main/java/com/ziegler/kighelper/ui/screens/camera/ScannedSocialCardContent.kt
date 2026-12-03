@@ -35,10 +35,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.SocialPlatformIcons
 import com.ziegler.kighelper.data.scan.ScannedContent
 import com.ziegler.kighelper.data.socialshare.SocialCardShareCodec
@@ -58,7 +61,9 @@ internal fun SocialCardScanContent(content: ScannedContent.SocialCard) {
         modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Text(
-            text = "来源：「娃语」集合码",
+            text = stringResource(
+                R.string.camera_scan_source, stringResource(R.string.app_name)
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -75,7 +80,9 @@ private fun CardHero(payload: SocialCardShareCodec.SharePayload) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = payload.nickname.ifBlank { "未命名卡片" },
+                text = payload.nickname.ifBlank {
+                    stringResource(R.string.camera_unnamed_card)
+                },
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Black,
                 maxLines = 2,
@@ -97,7 +104,7 @@ private fun CardHero(payload: SocialCardShareCodec.SharePayload) {
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ) {
                     Text(
-                        text = "内容已自动精简",
+                        text = stringResource(R.string.camera_content_trimmed),
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
@@ -116,7 +123,7 @@ private fun ContactList(contacts: List<SocialCardShareCodec.ShareContact>) {
             modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "联系方式",
+                text = stringResource(R.string.camera_contacts),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
@@ -127,7 +134,13 @@ private fun ContactList(contacts: List<SocialCardShareCodec.ShareContact>) {
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             ) {
                 Text(
-                    text = if (contacts.isEmpty()) "暂无平台" else "${contacts.size} 个平台",
+                    text = if (contacts.isEmpty()) {
+                        stringResource(R.string.camera_no_platforms)
+                    } else {
+                        pluralStringResource(
+                            R.plurals.camera_platform_count, contacts.size, contacts.size
+                        )
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 )
@@ -147,6 +160,10 @@ private fun ContactList(contacts: List<SocialCardShareCodec.ShareContact>) {
 @Composable
 private fun ScannedContactCard(contact: SocialCardShareCodec.ShareContact) {
     val context = LocalContext.current
+    val idCopiedMessage = stringResource(R.string.camera_id_copied)
+    val wechatIdCopiedMessage = stringResource(R.string.camera_wechat_id_copied)
+    val noAppForLinkMessage = stringResource(R.string.camera_no_app_for_link)
+    val linkCopiedMessage = stringResource(R.string.camera_link_copied)
     val iconKey = SocialPlatformShareIds.iconKeyOf(contact.platformId)
     val platformName = SocialPlatformShareIds.displayNameOf(contact.platformId)
     val displayName = contact.displayName.ifBlank { platformName }
@@ -237,7 +254,7 @@ private fun ScannedContactCard(contact: SocialCardShareCodec.ShareContact) {
                         onClick = {
                             copyText(context, handle)
                             Toast.makeText(
-                                context, "已复制 ID", Toast.LENGTH_SHORT
+                                context, idCopiedMessage, Toast.LENGTH_SHORT
                             ).show()
                         }, contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
@@ -248,7 +265,8 @@ private fun ScannedContactCard(contact: SocialCardShareCodec.ShareContact) {
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "复制 ID", style = MaterialTheme.typography.labelMedium
+                            text = stringResource(R.string.camera_copy_id),
+                            style = MaterialTheme.typography.labelMedium
                         )
                     }
                 }
@@ -290,14 +308,12 @@ private fun ScannedContactCard(contact: SocialCardShareCodec.ShareContact) {
                                 if (iconKey == SocialPlatformIcons.KEY_WECHAT && handle.isNotBlank()) {
                                     copyText(context, handle)
                                     Toast.makeText(
-                                        context,
-                                        "微信号已复制，请在微信中搜索添加",
-                                        Toast.LENGTH_LONG
+                                        context, wechatIdCopiedMessage, Toast.LENGTH_LONG
                                     ).show()
                                 }
                             } else {
                                 Toast.makeText(
-                                    context, "未找到可打开该链接的应用", Toast.LENGTH_SHORT
+                                    context, noAppForLinkMessage, Toast.LENGTH_SHORT
                                 ).show()
                             }
                         }, modifier = Modifier.weight(1f)
@@ -308,7 +324,7 @@ private fun ScannedContactCard(contact: SocialCardShareCodec.ShareContact) {
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("跳转")
+                        Text(stringResource(R.string.camera_open))
                     }
                 }
                 if (target.isNotBlank()) {
@@ -316,7 +332,7 @@ private fun ScannedContactCard(contact: SocialCardShareCodec.ShareContact) {
                         onClick = {
                             copyText(context, target)
                             Toast.makeText(
-                                context, "已复制链接", Toast.LENGTH_SHORT
+                                context, linkCopiedMessage, Toast.LENGTH_SHORT
                             ).show()
                         }, modifier = Modifier.weight(1f)
                     ) {
@@ -326,7 +342,7 @@ private fun ScannedContactCard(contact: SocialCardShareCodec.ShareContact) {
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("复制链接")
+                        Text(stringResource(R.string.camera_copy_link))
                     }
                 }
             }
@@ -353,7 +369,7 @@ private fun EmptyContacts() {
                 modifier = Modifier.size(28.dp)
             )
             Text(
-                text = "这里还没有联系方式",
+                text = stringResource(R.string.camera_no_contacts),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )

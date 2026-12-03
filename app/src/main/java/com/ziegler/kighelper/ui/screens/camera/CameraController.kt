@@ -10,7 +10,9 @@ import androidx.camera.core.ZoomState
 import androidx.camera.video.Recorder
 import androidx.camera.video.VideoCapture
 import androidx.lifecycle.Observer
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.camera.CAMERA_LOG_TAG
+import com.ziegler.kighelper.data.camera.CameraCaptureError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -149,11 +151,11 @@ internal class CameraController {
         context: Context,
         livePhotoEnabled: Boolean,
         onSaved: (File, File?) -> Unit,
-        onError: (String) -> Unit
+        onError: (CameraCaptureError) -> Unit
     ) {
         val capture = imageCapture
         if (capture == null) {
-            onError("相机尚未准备好")
+            onError(CameraCaptureError(context.getString(R.string.camera_not_ready)))
             return
         }
         val recorder = videoCapture
@@ -169,7 +171,11 @@ internal class CameraController {
             )
         }.onFailure { error ->
             Log.e(CAMERA_LOG_TAG, "capture failed before callback", error)
-            onError(error.message ?: "拍照失败")
+            onError(
+                CameraCaptureError(
+                    error.message ?: context.getString(R.string.camera_capture_failed)
+                )
+            )
         }
     }
 

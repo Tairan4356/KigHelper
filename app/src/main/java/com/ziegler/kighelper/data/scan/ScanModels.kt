@@ -1,10 +1,13 @@
 package com.ziegler.kighelper.data.scan
 
+import android.content.Context
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.SocialCardProfile
 import com.ziegler.kighelper.data.SocialContact
 import com.ziegler.kighelper.data.socialshare.SocialCardShareCodec
 import com.ziegler.kighelper.data.socialshare.SocialPlatformShareIds
 import com.ziegler.kighelper.data.socialshare.SocialPlatformUrlResolver
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import java.util.UUID
 
 /** 扫码内容分类，决定时光轴图标和从历史恢复详情的方式。 */
@@ -112,14 +115,19 @@ object ScannedContentClassifier {
 }
 
 /** 提取用于时光轴展示的轻量字段，避免把完整资料重复写入 JSON。 */
-fun ScannedContent.toScanRecord(): ScanRecord {
+fun ScannedContent.toScanRecord(context: Context? = null): ScanRecord {
+    val resources = context?.let { AppLocaleStore.currentLocalizedContext(it).resources }
     return when (this) {
         is ScannedContent.SocialCard -> ScanRecord(
             type = ScanRecordType.SOCIAL_CARD,
             rawContent = rawUrl,
-            title = payload.nickname.ifBlank { "扩列卡片" },
+            title = payload.nickname.ifBlank {
+                resources?.getString(R.string.camera_social_card) ?: "Social card"
+            },
             subtitle = payload.signature.takeIf { it.isNotBlank() }
-                ?: "${payload.contacts.size} 个平台",
+                ?: (resources?.getQuantityString(
+                    R.plurals.camera_platform_count, payload.contacts.size, payload.contacts.size
+                ) ?: "${payload.contacts.size} platforms"),
             cardUrl = rawUrl)
 
         is ScannedContent.Platform -> ScanRecord(
@@ -133,7 +141,7 @@ fun ScannedContent.toScanRecord(): ScanRecord {
         is ScannedContent.Text -> ScanRecord(
             type = ScanRecordType.TEXT,
             rawContent = rawContent,
-            title = "文本内容",
+            title = resources?.getString(R.string.camera_text_content) ?: "Text content",
             subtitle = rawContent.replace('\n', ' ').take(80)
         )
     }
@@ -144,7 +152,7 @@ private fun SocialCardShareCodec.SharePayload.toProfile(): SocialCardProfile {
     val mappedContacts = contacts.mapIndexed { index, contact ->
         SocialContact(
             id = "scanned-${contact.platformId}-$index",
-            displayName = contact.displayName.ifBlank { "社交平台" },
+            displayName = contact.displayName,
             iconKey = SocialPlatformShareIds.iconKeyOf(contact.platformId),
             handle = contact.handle.ifBlank { contact.target.orEmpty() },
             qrContent = contact.target,

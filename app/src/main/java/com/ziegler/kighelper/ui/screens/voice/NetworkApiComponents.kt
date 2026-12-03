@@ -2,8 +2,8 @@ package com.ziegler.kighelper.ui.screens.voice
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
@@ -20,9 +20,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.NetworkTtsConfig
 
 /**
@@ -30,9 +32,7 @@ import com.ziegler.kighelper.data.NetworkTtsConfig
  */
 @Composable
 fun NetworkApiConfigCard(
-    config: NetworkTtsConfig,
-    onSave: (NetworkTtsConfig) -> Unit,
-    message: String?
+    config: NetworkTtsConfig, onSave: (NetworkTtsConfig) -> Unit, message: String?
 ) {
     var baseUrl by remember(config) { mutableStateOf(config.baseUrl) }
     var modelId by remember(config) { mutableStateOf(config.modelId) }
@@ -51,7 +51,7 @@ fun NetworkApiConfigCard(
         OutlinedTextField(
             value = baseUrl,
             onValueChange = { baseUrl = it },
-            label = { Text("接口地址（Base URL）") },
+            label = { Text(stringResource(R.string.voice_network_url)) },
             placeholder = { Text("https://api.openai.com/v1") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -59,7 +59,7 @@ fun NetworkApiConfigCard(
         OutlinedTextField(
             value = modelId,
             onValueChange = { modelId = it },
-            label = { Text("模型 ID") },
+            label = { Text(stringResource(R.string.voice_network_model)) },
             placeholder = { Text("tts-1") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -67,7 +67,7 @@ fun NetworkApiConfigCard(
         OutlinedTextField(
             value = voiceId,
             onValueChange = { voiceId = it },
-            label = { Text("音色") },
+            label = { Text(stringResource(R.string.voice_network_voice)) },
             placeholder = { Text("alloy") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -89,16 +89,17 @@ fun NetworkApiConfigCard(
                             Icons.Filled.VisibilityOff
                         } else {
                             Icons.Filled.Visibility
-                        },
-                        contentDescription = if (showKey) "隐藏 Key" else "显示 Key"
+                        }, contentDescription = stringResource(
+                            if (showKey) R.string.voice_network_hide_key
+                            else R.string.voice_network_show_key
+                        )
                     )
                 }
             },
             modifier = Modifier.fillMaxWidth()
         )
         Text(
-            text = "使用 OpenAI 兼容的 /audio/speech 接口（Authorization: Bearer）。" +
-                "支持 OpenAI、阿里百炼、硅基流动等兼容服务，key 仅保存在本机。",
+            text = stringResource(R.string.voice_network_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -107,7 +108,7 @@ fun NetworkApiConfigCard(
             enabled = draft.isUsable,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("保存配置")
+            Text(stringResource(R.string.voice_network_save))
         }
         message?.let {
             Spacer(modifier = Modifier.height(0.dp))

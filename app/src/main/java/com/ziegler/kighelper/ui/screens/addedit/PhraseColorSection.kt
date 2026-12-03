@@ -20,7 +20,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.ui.components.ColorPickerDialog
 import com.ziegler.kighelper.ui.components.CustomColorSelector
 import com.ziegler.kighelper.ui.components.PresetColorGrid
@@ -46,7 +48,7 @@ internal fun PhraseColorSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "卡片颜色",
+            text = stringResource(R.string.phrase_color_title),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -63,7 +65,8 @@ internal fun PhraseColorSection(
                 Spacer(modifier = Modifier.width(8.dp))
                 IconButton(onClick = { onChange(false, 0L) }) {
                     Icon(
-                        imageVector = Icons.Default.Close, contentDescription = "恢复默认颜色"
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.phrase_color_reset)
                     )
                 }
             }
@@ -71,7 +74,7 @@ internal fun PhraseColorSection(
             OutlinedButton(
                 onClick = { onChange(true, resolvedColor) }, modifier = Modifier.fillMaxWidth()
             ) {
-                Text("自定义卡片颜色")
+                Text(stringResource(R.string.phrase_color_custom))
             }
         }
 

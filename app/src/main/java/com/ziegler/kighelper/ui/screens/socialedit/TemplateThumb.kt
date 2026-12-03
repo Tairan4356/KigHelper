@@ -23,11 +23,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.ziegler.kighelper.R
 
 /**
  * 卡片模板缩略图。
@@ -106,7 +108,7 @@ internal fun TemplateThumb(
                 ) {
                     Icon(
                         Icons.Filled.Check,
-                        contentDescription = "已选择",
+                        contentDescription = stringResource(R.string.template_selected),
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(14.dp)
                     )

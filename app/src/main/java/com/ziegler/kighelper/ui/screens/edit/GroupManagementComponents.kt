@@ -46,9 +46,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.PhraseGroup
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -113,15 +115,15 @@ internal fun AddGroupDialog(
         Icon(
             imageVector = Icons.Default.Folder, contentDescription = null
         )
-    }, title = { Text("新建分组") }, text = {
+    }, title = { Text(stringResource(R.string.group_new_title)) }, text = {
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("分组名称") },
+            label = { Text(stringResource(R.string.group_name)) },
             isError = isDuplicate,
             supportingText = {
                 if (isDuplicate) {
-                    Text("已经有同名分组")
+                    Text(stringResource(R.string.group_duplicate_name))
                 }
             },
             singleLine = true,
@@ -132,11 +134,11 @@ internal fun AddGroupDialog(
             onClick = { onConfirm(normalizedName) },
             enabled = normalizedName.isNotBlank() && !isDuplicate
         ) {
-            Text("创建")
+            Text(stringResource(R.string.common_create))
         }
     }, dismissButton = {
         TextButton(onClick = onDismiss) {
-            Text("取消")
+            Text(stringResource(R.string.common_cancel))
         }
     })
 }
@@ -157,16 +159,18 @@ internal fun DeleteGroupDialog(
         icon = {
             Icon(imageVector = Icons.Default.Delete, contentDescription = null)
         },
-        title = { Text("删除分组") },
-        text = { Text("删除“${group.name}”后，里面的短语会移动到默认分组。") },
+        title = { Text(stringResource(R.string.group_delete_title)) },
+        text = { Text(stringResource(R.string.group_delete_message, group.name)) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("删除", color = MaterialTheme.colorScheme.error)
+                Text(
+                    stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text(stringResource(R.string.common_cancel))
             }
         })
 }
@@ -219,7 +223,10 @@ internal fun GroupManagementDialog(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
-                Text(text = "分组管理", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    text = stringResource(R.string.group_manage_title),
+                    style = MaterialTheme.typography.titleLarge
+                )
                 Spacer(Modifier.size(12.dp))
 
                 AddGroupRow(
@@ -276,7 +283,7 @@ internal fun GroupManagementDialog(
                     TextButton(onClick = {
                         onReorderGroups(localGroups)
                         onDismiss()
-                    }) { Text("完成") }
+                    }) { Text(stringResource(R.string.common_done)) }
                 }
             }
         }
@@ -304,10 +311,12 @@ private fun AddGroupRow(
         OutlinedTextField(
             value = name,
             onValueChange = onNameChange,
-            label = { Text("新分组名称") },
+            label = { Text(stringResource(R.string.group_new_name)) },
             singleLine = true,
             isError = isDuplicate,
-            supportingText = { if (isDuplicate) Text("已经有同名分组") },
+            supportingText = {
+                if (isDuplicate) Text(stringResource(R.string.group_duplicate_name))
+            },
             modifier = Modifier.fillMaxWidth()
         )
         Row(
@@ -318,7 +327,7 @@ private fun AddGroupRow(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(Modifier.width(4.dp))
-                Text("添加分组")
+                Text(stringResource(R.string.group_add_title))
             }
         }
     }
@@ -359,7 +368,7 @@ private fun GroupManagementRow(
         ) {
             Icon(
                 imageVector = Icons.Default.DragIndicator,
-                contentDescription = "拖拽排序",
+                contentDescription = stringResource(R.string.common_drag_to_reorder),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .size(24.dp)
@@ -403,12 +412,12 @@ private fun RowScope.GroupManagementRowDisplay(
         modifier = Modifier.weight(1f)
     )
     IconButton(onClick = onStartEdit) {
-        Icon(Icons.Default.Edit, contentDescription = "重命名分组")
+        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.group_rename))
     }
     IconButton(onClick = onDelete, enabled = !isDefault) {
         Icon(
             imageVector = Icons.Default.Delete,
-            contentDescription = "删除分组",
+            contentDescription = stringResource(R.string.group_delete_title),
             tint = if (isDefault) MaterialTheme.colorScheme.onSurfaceVariant
             else MaterialTheme.colorScheme.error
         )
@@ -432,17 +441,23 @@ private fun RowScope.GroupManagementRowEditor(
     OutlinedTextField(
         value = editingName,
         onValueChange = onEditingNameChange,
-        label = { Text("分组名称") },
+        label = { Text(stringResource(R.string.group_name)) },
         singleLine = true,
         isError = isDuplicate,
-        supportingText = { if (isDuplicate) Text("已经有同名分组") },
+        supportingText = {
+            if (isDuplicate) Text(stringResource(R.string.group_duplicate_name))
+        },
         modifier = Modifier.weight(1f)
     )
     IconButton(onClick = onConfirmRename, enabled = canConfirm) {
-        Icon(Icons.Default.Check, contentDescription = "确认重命名")
+        Icon(
+            Icons.Default.Check, contentDescription = stringResource(R.string.group_confirm_rename)
+        )
     }
     IconButton(onClick = onCancelRename) {
-        Icon(Icons.Default.Close, contentDescription = "取消重命名")
+        Icon(
+            Icons.Default.Close, contentDescription = stringResource(R.string.group_cancel_rename)
+        )
     }
 }
 

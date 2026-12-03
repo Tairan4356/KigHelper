@@ -6,9 +6,11 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.SettingsRepository
 import com.ziegler.kighelper.data.camera.CAMERA_LOG_TAG
 import com.ziegler.kighelper.data.camera.CameraAppResolver
+import com.ziegler.kighelper.data.camera.CameraCaptureError
 import com.ziegler.kighelper.data.camera.CameraCaptureFiles
 import com.ziegler.kighelper.data.camera.CameraMode
 import com.ziegler.kighelper.data.camera.CameraPhotoSaver
@@ -120,7 +122,7 @@ class CameraViewModel @Inject constructor(
                 ScannedContentClassifier.classify(value)
             }
             val stored = runCatching {
-                scanHistoryRepository.add(content.toScanRecord())
+                scanHistoryRepository.add(content.toScanRecord(context))
             }.isSuccess
             _state.update {
                 it.copy(
@@ -211,9 +213,9 @@ class CameraViewModel @Inject constructor(
     /**
      * 统一处理相机错误；HDR 拍照超时会自动降级并持久化兼容模式，下次启动不再重试 HDR。
      */
-    fun reportCameraError(message: String) {
-        Log.e(CAMERA_LOG_TAG, "camera error: $message")
-        val switchedToCompatibility = _state.value.hdrEnabled && message.startsWith("拍照超时")
+    fun reportCameraError(error: CameraCaptureError) {
+        Log.e(CAMERA_LOG_TAG, "camera error: ${error.message}")
+        val switchedToCompatibility = _state.value.hdrEnabled && error.timedOut
         if (switchedToCompatibility) {
             settingsRepository.updateCameraCompatibilityMode(true)
         }
@@ -227,9 +229,9 @@ class CameraViewModel @Inject constructor(
         _events.tryEmit(
             CameraEvent.Message(
                 if (switchedToCompatibility) {
-                    "拍照超时，已切换兼容模式，请重试"
+                    context.getString(R.string.camera_capture_timeout_compat)
                 } else {
-                    message
+                    error.message
                 }
             )
         )

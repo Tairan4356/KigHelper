@@ -20,7 +20,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.camera.TimelineFilter
 
 /** 全部/照片/扫码三个筛选 Chip；数量直接来自当前完整数据。 */
@@ -38,19 +40,25 @@ internal fun TimelineFilterRow(
         FilterChip(
             selected = selected == TimelineFilter.ALL,
             onClick = { onSelected(TimelineFilter.ALL) },
-            label = { Text("全部 ${photoCount + scanCount}") },
+            label = {
+                Text(
+                    stringResource(
+                        R.string.timeline_filter_all, photoCount + scanCount
+                    )
+                )
+            },
             enabled = enabled
         )
         FilterChip(
             selected = selected == TimelineFilter.PHOTOS,
             onClick = { onSelected(TimelineFilter.PHOTOS) },
-            label = { Text("照片 $photoCount") },
+            label = { Text(stringResource(R.string.timeline_filter_photos, photoCount)) },
             enabled = enabled
         )
         FilterChip(
             selected = selected == TimelineFilter.SCANS,
             onClick = { onSelected(TimelineFilter.SCANS) },
-            label = { Text("扫码 $scanCount") },
+            label = { Text(stringResource(R.string.timeline_filter_scans, scanCount)) },
             enabled = enabled
         )
     }
@@ -67,11 +75,18 @@ internal fun MediaPermissionCard(
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            Text("允许访问相册", style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.timeline_allow_album_access),
+                style = MaterialTheme.typography.titleMedium
+            )
             Spacer(modifier = Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onRequest) { Text("允许访问") }
-                TextButton(onClick = onOpenSettings) { Text("系统设置") }
+                Button(onClick = onRequest) {
+                    Text(stringResource(R.string.timeline_allow_access))
+                }
+                TextButton(onClick = onOpenSettings) {
+                    Text(stringResource(R.string.timeline_system_settings))
+                }
             }
         }
     }
@@ -88,11 +103,13 @@ internal fun PartialAccessBanner(onManage: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "当前仅显示已授权的照片",
+                text = stringResource(R.string.timeline_partial_access_hint),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = onManage) { Text("管理照片访问") }
+            TextButton(onClick = onManage) {
+                Text(stringResource(R.string.timeline_manage_photo_access))
+            }
         }
     }
 }
@@ -113,6 +130,8 @@ internal fun EmptyTimeline() {
             tint = MaterialTheme.colorScheme.outline
         )
         Spacer(modifier = Modifier.height(12.dp))
-        Text("暂无内容", color = MaterialTheme.colorScheme.outline)
+        Text(
+            stringResource(R.string.timeline_empty), color = MaterialTheme.colorScheme.outline
+        )
     }
 }

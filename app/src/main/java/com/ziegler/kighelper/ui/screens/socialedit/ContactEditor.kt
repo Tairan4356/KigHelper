@@ -41,10 +41,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.SocialContact
 import com.ziegler.kighelper.data.SocialPlatformIcons
 
@@ -144,16 +146,22 @@ internal fun ContactEditor(
                 }
                 Spacer(Modifier.size(12.dp))
                 Text(
-                    contact.displayName.ifBlank { "(未命名)" },
+                    contact.displayName.ifBlank { stringResource(R.string.contact_unnamed) },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = { showRenameDialog = true }) {
-                    Icon(Icons.Filled.Edit, contentDescription = "重命名")
+                    Icon(
+                        Icons.Filled.Edit,
+                        contentDescription = stringResource(R.string.contact_rename)
+                    )
                 }
                 IconButton(onClick = onDelete) {
-                    Icon(Icons.Filled.Delete, contentDescription = "删除")
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = stringResource(R.string.common_delete)
+                    )
                 }
             }
 
@@ -161,7 +169,7 @@ internal fun ContactEditor(
             OutlinedTextField(
                 value = contact.handle,
                 onValueChange = onHandleChange,
-                label = { Text("账号/ID") },
+                label = { Text(stringResource(R.string.contact_handle)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -172,16 +180,20 @@ internal fun ContactEditor(
                     AsyncImage(
                         model = ImageRequest.Builder(LocalContext.current).data(qrPreviewModel)
                             .build(),
-                        contentDescription = "二维码",
+                        contentDescription = stringResource(R.string.contact_qr),
                         modifier = Modifier
                             .size(56.dp)
                             .clip(RoundedCornerShape(6.dp)),
                         contentScale = ContentScale.Crop
                     )
                     Spacer(Modifier.size(8.dp))
-                    TextButton(onClick = onPickQr) { Text("更换二维码") }
+                    TextButton(onClick = onPickQr) {
+                        Text(stringResource(R.string.contact_change_qr))
+                    }
                     Spacer(Modifier.size(8.dp))
-                    TextButton(onClick = onRemoveQr) { Text("移除") }
+                    TextButton(onClick = onRemoveQr) {
+                        Text(stringResource(R.string.contact_remove))
+                    }
                 } else {
                     FilledTonalButton(onClick = onPickQr) {
                         Icon(
@@ -190,7 +202,7 @@ internal fun ContactEditor(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.size(8.dp))
-                        Text("上传二维码")
+                        Text(stringResource(R.string.contact_upload_qr))
                     }
                 }
             }
@@ -199,11 +211,13 @@ internal fun ContactEditor(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = when {
-                        contact.qrContentChecked && !contact.qrContent.isNullOrBlank() -> "二维码有效"
+                        contact.qrContentChecked && !contact.qrContent.isNullOrBlank() -> stringResource(
+                            R.string.contact_qr_valid
+                        )
 
-                        contact.qrContentChecked -> "未能识别二维码，集合码将按账号ID生成。"
+                        contact.qrContentChecked -> stringResource(R.string.contact_qr_unrecognized)
 
-                        else -> "保存后将识别二维码合法性"
+                        else -> stringResource(R.string.contact_qr_pending)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (contact.qrContentChecked && contact.qrContent.isNullOrBlank()) {
@@ -238,22 +252,24 @@ internal fun ContactEditor(
     if (showRenameDialog) {
         AlertDialog(
             onDismissRequest = { showRenameDialog = false },
-            title = { Text("修改平台名称") },
+            title = { Text(stringResource(R.string.contact_rename_title)) },
             text = {
                 OutlinedTextField(
                     value = renameValue,
                     onValueChange = { renameValue = it },
                     singleLine = true,
-                    label = { Text("平台名称") })
+                    label = { Text(stringResource(R.string.contact_platform_name)) })
             },
             confirmButton = {
                 TextButton(onClick = {
                     if (renameValue.isNotBlank()) onRename(renameValue.trim())
                     showRenameDialog = false
-                }) { Text("确定") }
+                }) { Text(stringResource(R.string.common_confirm)) }
             },
             dismissButton = {
-                TextButton(onClick = { showRenameDialog = false }) { Text("取消") }
+                TextButton(onClick = { showRenameDialog = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
             })
     }
 }

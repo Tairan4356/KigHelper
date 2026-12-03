@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -69,7 +70,7 @@ internal fun EmptyPhraseState(
         Spacer(Modifier.height(16.dp))
 
         Text(
-            text = "还没有短语",
+            text = stringResource(R.string.phrase_empty_title),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -79,7 +80,7 @@ internal fun EmptyPhraseState(
         Spacer(Modifier.height(8.dp))
 
         Text(
-            text = "添加常用短语后，它们会显示在这里，点击即可显示并播报。",
+            text = stringResource(R.string.phrase_empty_desc),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -94,7 +95,7 @@ internal fun EmptyPhraseState(
                 modifier = Modifier.size(ButtonDefaults.IconSize)
             )
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-            Text("添加短语")
+            Text(stringResource(R.string.phrase_add_button))
         }
     }
 }

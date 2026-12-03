@@ -2,6 +2,7 @@ package com.ziegler.kighelper.ui.screens.socialedit
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -21,13 +22,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.SocialPlatformIcons
 
 /**
@@ -61,7 +63,7 @@ internal fun IconPickerSheet(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                "选择图标",
+                stringResource(R.string.icon_picker_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -81,7 +83,7 @@ internal fun IconPickerSheet(
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(Modifier.size(8.dp))
-                            Text("上传图标")
+                            Text(stringResource(R.string.icon_picker_upload))
                         }
                     }, colors = AssistChipDefaults.assistChipColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer
@@ -100,7 +102,7 @@ internal fun IconPickerSheet(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(Modifier.size(8.dp))
-                                Text("移除自定义")
+                                Text(stringResource(R.string.icon_picker_remove_custom))
                             }
                         })
                 }
@@ -108,7 +110,7 @@ internal fun IconPickerSheet(
 
             Spacer(Modifier.height(16.dp))
             Text(
-                "预设图标",
+                stringResource(R.string.icon_picker_presets),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -131,15 +133,19 @@ internal fun IconPickerSheet(
                             Text(
                                 when (key) {
                                     SocialPlatformIcons.KEY_QQ -> "QQ"
-                                    SocialPlatformIcons.KEY_WECHAT -> "微信"
-                                    SocialPlatformIcons.KEY_BILIBILI -> "B站"
-                                    SocialPlatformIcons.KEY_DOUYIN -> "抖音"
-                                    SocialPlatformIcons.KEY_WEIBO -> "微博"
+                                    SocialPlatformIcons.KEY_WECHAT -> stringResource(R.string.platform_wechat)
+
+                                    SocialPlatformIcons.KEY_BILIBILI -> stringResource(R.string.platform_bilibili)
+
+                                    SocialPlatformIcons.KEY_DOUYIN -> stringResource(R.string.platform_douyin)
+
+                                    SocialPlatformIcons.KEY_WEIBO -> stringResource(R.string.platform_weibo)
+
                                     SocialPlatformIcons.KEY_X -> "X"
                                     SocialPlatformIcons.KEY_FACEBOOK -> "Facebook"
                                     SocialPlatformIcons.KEY_INSTAGRAM -> "Instagram"
                                     SocialPlatformIcons.KEY_TELEGRAM -> "Telegram"
-                                    else -> "默认"
+                                    else -> stringResource(R.string.platform_default)
                                 }
                             )
                         }

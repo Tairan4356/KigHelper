@@ -50,6 +50,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +61,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.CardTemplates
 import com.ziegler.kighelper.data.SocialCardProfile
 import com.ziegler.kighelper.data.SocialContact
@@ -287,33 +289,35 @@ fun SocialCard(
     val safeIndex = currentSelectedIndex.coerceIn(0, entries.lastIndex.coerceAtLeast(0))
     val selectedEntry = entries.getOrNull(safeIndex)
 
-    val selectedDisplay = remember(selectedEntry, aggregateState) {
-        when (selectedEntry) {
-            SocialCardEntry.Aggregate -> QrDisplay(
-                name = "集合码",
-                handle = when {
-                    aggregateState.overflow -> "容量超出，请减少分享平台"
-                    aggregateState.bitmap == null -> "二维码生成失败"
-                    else -> "扫码查看全部联系方式"
+    val selectedDisplay = when (selectedEntry) {
+        SocialCardEntry.Aggregate -> QrDisplay(
+            name = stringResource(R.string.social_card_aggregate_qr), handle = when {
+                aggregateState.overflow -> stringResource(R.string.social_card_capacity_exceeded_short)
+
+                aggregateState.bitmap == null -> stringResource(R.string.social_card_qr_failed)
+
+                else -> stringResource(R.string.social_card_aggregate_hint)
+            }, qrModel = aggregateState.bitmap, emptyText = if (aggregateState.overflow) {
+                stringResource(R.string.social_card_capacity_exceeded_short)
+            } else {
+                stringResource(R.string.social_card_empty)
+            }, isAggregate = true
+        )
+
+        is SocialCardEntry.Platform -> {
+            val contact = selectedEntry.contact
+            QrDisplay(
+                name = contact.displayName.ifBlank {
+                    stringResource(R.string.social_card_platform)
                 },
-                qrModel = aggregateState.bitmap,
-                emptyText = if (aggregateState.overflow) "容量超出" else "暂无内容",
-                isAggregate = true
+                handle = contact.handle,
+                qrModel = resolveModel(contact.qrCodePath),
+                emptyText = stringResource(R.string.social_card_no_qr),
+                isAggregate = false
             )
-
-            is SocialCardEntry.Platform -> {
-                val contact = selectedEntry.contact
-                QrDisplay(
-                    name = contact.displayName.ifBlank { "社交平台" },
-                    handle = contact.handle,
-                    qrModel = resolveModel(contact.qrCodePath),
-                    emptyText = "无二维码",
-                    isAggregate = false
-                )
-            }
-
-            null -> null
         }
+
+        null -> null
     }
 
     // 点击二维码进入全屏查看的目标
@@ -380,7 +384,11 @@ fun SocialCard(
                             val hasOtherContent =
                                 profile.signature.isNotBlank() || profile.avatarPath != null || visibleContacts.isNotEmpty() || isCustomBg
                             val showPlaceholder = profile.nickname.isBlank() && !hasOtherContent
-                            val nicknameText = if (showPlaceholder) "扩列卡片" else profile.nickname
+                            val nicknameText = if (showPlaceholder) {
+                                stringResource(R.string.social_card_placeholder_nickname)
+                            } else {
+                                profile.nickname
+                            }
 
                             if (nicknameText.isNotBlank()) {
                                 val nicknameFontSize = remember(nicknameText) {
@@ -422,7 +430,7 @@ fun SocialCard(
                             AsyncImage(
                                 model = ImageRequest.Builder(context).data(resolveModel(avatarPath))
                                     .build(),
-                                contentDescription = "头像",
+                                contentDescription = stringResource(R.string.social_card_avatar),
                                 modifier = Modifier.size(96.dp),
                                 contentScale = ContentScale.Fit
                             )
@@ -606,7 +614,7 @@ private fun ContactIcon(
             when {
                 entry is SocialCardEntry.Aggregate -> Icon(
                     imageVector = Icons.Default.QrCode,
-                    contentDescription = "集合码",
+                    contentDescription = stringResource(R.string.social_card_aggregate_qr_desc),
                     tint = if (selected) MaterialTheme.colorScheme.primary else UnselectedGrayTint,
                     modifier = Modifier.size(34.dp)
                 )
@@ -728,15 +736,16 @@ private fun QrCodeBox(
         if (qrModel != null) {
             if (qrModel is Bitmap) {
                 Image(
-                    bitmap = qrModel.asImageBitmap(),
-                    contentDescription = "$contactName 二维码",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
+                    bitmap = qrModel.asImageBitmap(), contentDescription = stringResource(
+                        R.string.social_card_qr_content_desc, contactName
+                    ), modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit
                 )
             } else {
                 AsyncImage(
                     model = ImageRequest.Builder(context).data(qrModel).build(),
-                    contentDescription = "$contactName 二维码",
+                    contentDescription = stringResource(
+                        R.string.social_card_qr_content_desc, contactName
+                    ),
                     modifier = Modifier.fillMaxSize(),
                     contentScale = if (fit) ContentScale.Fit else ContentScale.Crop
                 )
@@ -762,7 +771,7 @@ private fun QrCaption(name: String, handle: String, textColor: Color) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = name.ifBlank { "社交平台" },
+            text = name.ifBlank { stringResource(R.string.social_card_platform) },
             color = textColor,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
@@ -852,7 +861,9 @@ private fun QrCodeFullScreen(
                         if (qrModel is Bitmap) {
                             Image(
                                 bitmap = qrModel.asImageBitmap(),
-                                contentDescription = "$contactName 二维码",
+                                contentDescription = stringResource(
+                                    R.string.social_card_qr_content_desc, contactName
+                                ),
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .padding(16.dp),
@@ -861,7 +872,9 @@ private fun QrCodeFullScreen(
                         } else {
                             AsyncImage(
                                 model = ImageRequest.Builder(context).data(qrModel).build(),
-                                contentDescription = "$contactName 二维码",
+                                contentDescription = stringResource(
+                                    R.string.social_card_qr_content_desc, contactName
+                                ),
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Fit
                             )
@@ -887,7 +900,7 @@ private fun QrCodeFullScreen(
                 Spacer(modifier = Modifier.size(24.dp))
 
                 Text(
-                    text = "点击空白处关闭",
+                    text = stringResource(R.string.social_card_close_hint),
                     color = Color.White.copy(alpha = 0.6f),
                     style = MaterialTheme.typography.labelMedium
                 )

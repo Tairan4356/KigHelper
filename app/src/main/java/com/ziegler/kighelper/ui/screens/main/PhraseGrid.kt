@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.Phrase
 import com.ziegler.kighelper.data.PhraseGroup
 import com.ziegler.kighelper.ui.utils.rememberPhysicalButtonHaptics
@@ -223,7 +225,10 @@ private fun PhraseButton(
             ) {
                 Icon(
                     imageVector = badgeIcon,
-                    contentDescription = if (phrase.hasVideo) "视频播报" else "图片播报",
+                    contentDescription = stringResource(
+                        if (phrase.hasVideo) R.string.phrase_media_video
+                        else R.string.phrase_media_image
+                    ),
                     tint = Color.White,
                     modifier = Modifier.size(12.dp)
                 )
@@ -285,11 +290,13 @@ private fun PhraseContextMenu(
                     .padding(vertical = 6.dp)
             ) {
                 PhraseContextMenuItem(
-                    text = "编辑", itemIcon = Icons.Default.Edit, onClick = onEdit
+                    text = stringResource(R.string.common_edit),
+                    itemIcon = Icons.Default.Edit,
+                    onClick = onEdit
                 )
 
                 PhraseContextMenuItem(
-                    text = "删除",
+                    text = stringResource(R.string.common_delete),
                     itemIcon = Icons.Default.Delete,
                     onClick = onDelete,
                     style = PCMI_STYLE_DELETE

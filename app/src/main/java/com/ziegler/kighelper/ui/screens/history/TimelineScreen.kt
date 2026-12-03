@@ -74,12 +74,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.camera.GalleryPhoto
 import com.ziegler.kighelper.data.camera.MediaAccessState
 import com.ziegler.kighelper.data.camera.MediaPermissions
@@ -262,12 +265,12 @@ fun TimelineScreen(
         }
     }
     // 只在月份变化处记录锚点，拖动时即可用目标 item 索引反查所属月份。
-    val monthMarkers = remember(groupedItems, leadingTimelineIndex) {
+    val monthMarkers = remember(groupedItems, leadingTimelineIndex, context) {
         val markers = mutableListOf<TimelineMonthMarker>()
         var gridIndex = leadingTimelineIndex
         var previousLabel: String? = null
         groupedItems.forEach { (date, group) ->
-            val label = formatTimelineMonthLabel(date)
+            val label = formatTimelineMonthLabel(context, date)
             if (label != previousLabel) {
                 markers += TimelineMonthMarker(gridIndex, label)
                 previousLabel = label
@@ -302,7 +305,10 @@ fun TimelineScreen(
                             gridState.animateScrollToItem(0)
                         }
                     }) {
-                    Icon(Icons.Filled.VerticalAlignTop, contentDescription = "回到顶部")
+                    Icon(
+                        Icons.Filled.VerticalAlignTop,
+                        contentDescription = stringResource(R.string.timeline_back_to_top)
+                    )
                 }
             }
         }, topBar = {
@@ -310,9 +316,13 @@ fun TimelineScreen(
                 title = {
                 Text(
                     text = if (state.selectionMode) {
-                        "已选择 ${state.selection.totalCount} 项"
+                        pluralStringResource(
+                            R.plurals.timeline_selected_count,
+                            state.selection.totalCount,
+                            state.selection.totalCount
+                        )
                     } else {
-                        "时光轴"
+                        stringResource(R.string.navigation_timeline)
                     }, fontWeight = FontWeight.SemiBold
                 )
             }, navigationIcon = {
@@ -324,7 +334,11 @@ fun TimelineScreen(
                             Icons.Filled.Close
                         } else {
                             Icons.AutoMirrored.Filled.ArrowBack
-                        }, contentDescription = if (state.selectionMode) "退出多选" else "返回"
+                        }, contentDescription = if (state.selectionMode) {
+                            stringResource(R.string.timeline_exit_selection)
+                        } else {
+                            stringResource(R.string.common_back)
+                        }
                     )
                 }
             }, actions = {
@@ -340,18 +354,24 @@ fun TimelineScreen(
                             }
                         }, enabled = visibleItems.isNotEmpty() && !state.isDeleting
                     ) {
-                        Text(if (allSelected) "取消全选" else "全选")
+                        Text(
+                            if (allSelected) stringResource(R.string.timeline_deselect_all)
+                            else stringResource(R.string.timeline_select_all)
+                        )
                     }
                 } else {
                     TextButton(
                         onClick = viewModel::enterSelectionMode,
                         enabled = visibleItems.isNotEmpty()
                     ) {
-                        Text("选择")
+                        Text(stringResource(R.string.timeline_select))
                     }
                     Box {
                         IconButton(onClick = { showMenu = true }) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = "更多")
+                            Icon(
+                                Icons.Filled.MoreVert,
+                                contentDescription = stringResource(R.string.common_more)
+                            )
                         }
                         DropdownMenu(
                             expanded = showMenu, onDismissRequest = { showMenu = false }) {
@@ -360,7 +380,9 @@ fun TimelineScreen(
                                     Icon(
                                         Icons.Filled.GridView, contentDescription = null
                                     )
-                                }, text = { Text("缩略图模式") }, onClick = {
+                                }, text = {
+                                    Text(stringResource(R.string.timeline_thumbnail_mode))
+                                }, onClick = {
                                     layoutMode = TimelineLayoutMode.THUMBNAILS
                                     showMenu = false
                                 })
@@ -372,7 +394,7 @@ fun TimelineScreen(
                                             contentDescription = null
                                         )
                                     },
-                                    text = { Text("列表模式") },
+                                    text = { Text(stringResource(R.string.timeline_list_mode)) },
                                     onClick = {
                                         layoutMode = TimelineLayoutMode.LIST
                                         showMenu = false
@@ -385,7 +407,7 @@ fun TimelineScreen(
                                     Icons.Filled.Delete, contentDescription = null
                                 )
                             },
-                                text = { Text("清空扫码记录") },
+                                text = { Text(stringResource(R.string.timeline_clear_scans)) },
                                 enabled = state.scans.isNotEmpty(),
                                 onClick = {
                                     showMenu = false
@@ -486,7 +508,8 @@ fun TimelineScreen(
                                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Text(
-                                        "正在读取相册…", style = MaterialTheme.typography.bodySmall
+                                        stringResource(R.string.timeline_reading_album),
+                                        style = MaterialTheme.typography.bodySmall
                                     )
                                 }
                             }
@@ -508,7 +531,10 @@ fun TimelineScreen(
                                             color = MaterialTheme.colorScheme.error
                                         )
                                         IconButton(onClick = viewModel::refresh) {
-                                            Icon(Icons.Filled.Refresh, contentDescription = "重试")
+                                            Icon(
+                                                Icons.Filled.Refresh,
+                                                contentDescription = stringResource(R.string.common_retry)
+                                            )
                                         }
                                     }
                                 }
@@ -609,8 +635,7 @@ fun TimelineScreen(
             ScannedContentClassifier.fromRecord(record)
         }
         ScanResultDialog(
-            content = content, onDismiss = { selectedScan = null }, dismissLabel = "关闭"
-        )
+            content = content, onDismiss = { selectedScan = null })
     }
 
     // 删除前先说明影响范围；Android 11+ 之后系统还会再弹一次删除确认。
@@ -619,22 +644,13 @@ fun TimelineScreen(
         val scanCount = state.selection.scanCount
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("删除所选内容") },
+            title = { Text(stringResource(R.string.timeline_delete_selected_title)) },
             text = {
                 Text(
-                    buildString {
-                        append("将删除 $photoCount 张图片和 $scanCount 条扫码记录。\n\n")
-                        if (photoCount > 0) {
-                            append("图片会从本地相册永久删除")
-                        }
-                        if (photoCount > 0 && scanCount > 0) {
-                            append("，")
-                        }
-                        if (scanCount > 0) {
-                            append("扫码记录会从时光轴移除")
-                        }
-                        append("，无法恢复。")
-                    })
+                    stringResource(
+                        R.string.timeline_delete_message, photoCount, scanCount
+                    )
+                )
             },
             confirmButton = {
                 Button(
@@ -645,11 +661,13 @@ fun TimelineScreen(
                         containerColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text("删除")
+                    Text(stringResource(R.string.common_delete))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("取消") }
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
             })
     }
 
@@ -657,10 +675,12 @@ fun TimelineScreen(
     if (showClearConfirm) {
         AlertDialog(
             onDismissRequest = { showClearConfirm = false },
-            title = { Text("清空扫码记录") },
+            title = { Text(stringResource(R.string.timeline_clear_scans_title)) },
             text = {
                 Text(
-                    "将清空 ${state.scans.size} 条扫码记录。\n\n此操作无法恢复。"
+                    stringResource(
+                        R.string.timeline_clear_scans_message, state.scans.size
+                    )
                 )
             },
             confirmButton = {
@@ -672,11 +692,13 @@ fun TimelineScreen(
                         containerColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text("清空")
+                    Text(stringResource(R.string.timeline_clear))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showClearConfirm = false }) { Text("取消") }
+                TextButton(onClick = { showClearConfirm = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
             })
     }
 }
