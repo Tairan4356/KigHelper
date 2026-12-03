@@ -10,10 +10,174 @@
     <string name="common_next">次へ</string>
     <string name="common_start">はじめる</string>
     <string name="common_previous">前へ</string>
+    <string name="common_delete">削除</string>
+    <string name="common_cancel">キャンセル</string>
+    <string name="common_close">閉じる</string>
+    <string name="common_retry">再試行</string>
+    <string name="common_granted">許可済み</string>
+    <string name="common_not_granted">未許可</string>
 
     <!-- 設定 -->
     <string name="settings_title">設定</string>
     <string name="settings_language_section">言語</string>
+    <string name="settings_appearance_section">外観</string>
+    <string name="settings_color_mode">カラーモード</string>
+    <string name="settings_theme_color">テーマカラー</string>
+    <string name="settings_color_mode_light">ライト</string>
+    <string name="settings_color_mode_dark">ダーク</string>
+    <string name="settings_color_mode_system">システムに従う</string>
+    <string name="settings_color_mode_preset">プリセット</string>
+    <string name="settings_color_mode_custom">カスタム</string>
+    <string name="settings_color_choose">色を選択</string>
+    <string name="settings_display_color_inverted_title">表示エリアの色を反転</string>
+    <string name="settings_display_color_inverted_desc">明るい背景に濃い文字で表示します</string>
+    <string name="settings_display_hint_title">表示エリアのヒントテキスト</string>
+    <string name="settings_display_hint_placeholder">フレーズボタンをタップするとここに表示されます</string>
+    <string name="settings_display_hint_desc">フレーズ未表示時のヒントです。空欄にすると表示されません。</string>
+
+    <!-- フォント -->
+    <string name="font_system_default">システムデフォルト</string>
+    <string name="settings_font_section">フォント</string>
+    <string name="settings_font_management">フォント管理</string>
+    <string name="settings_font_management_title">フォント管理</string>
+    <string name="settings_font_weight">太さ</string>
+    <string name="settings_font_size_display">表示エリアのフォントサイズ</string>
+    <string name="settings_fonts_installed">インストール済みフォント</string>
+    <string name="settings_fonts_online">オンラインフォント</string>
+    <string name="settings_fonts_import">フォントファイルを読み込む</string>
+    <string name="settings_fonts_none_installed">カスタムフォントはインストールされていません</string>
+    <string name="settings_fonts_load_failed">フォントカタログを読み込めませんでした。ネットワークを確認してもう一度お試しください。</string>
+    <string name="settings_fonts_refresh">更新</string>
+    <string name="settings_fonts_install">インストール</string>
+    <string name="settings_fonts_downloading">ダウンロード中: %1$s</string>
+    <string name="settings_fonts_weight_progress">%1$s (%2$d/%3$d)</string>
+    <string name="settings_fonts_delete_title">フォントを削除</string>
+    <string name="settings_fonts_delete_message">「%1$s」を削除しますか？</string>
+    <string name="settings_fonts_delete_in_use_message">「%1$s」は使用中です。削除するとシステムフォントに戻ります。削除しますか？</string>
+    <plurals name="settings_fonts_weights_count">
+        <item quantity="other">%1$d 種類の太さ</item>
+    </plurals>
+    <string name="settings_fonts_in_use">使用中</string>
+    <string name="settings_fonts_online_badge">オンラインフォント</string>
+    <string name="settings_font_import_success">フォントを読み込みました</string>
+    <string name="settings_font_download_success">「%1$s」をダウンロードしました</string>
+    <string name="settings_font_download_failed">ダウンロードに失敗しました: %1$s</string>
+
+    <!-- ナビゲーション設定 -->
+    <string name="settings_navigation_section">ナビゲーションバー</string>
+    <string name="settings_navigation_description">下部または側面のナビゲーションバーに表示するページと順序を設定します。最初に有効なページがホームになります。</string>
+    <string name="settings_navigation_customize">ナビゲーションバーをカスタマイズ</string>
+    <string name="settings_navigation_social_card_title">ソーシャルカード</string>
+    <string name="settings_navigation_social_card_desc">ツールページにソーシャルカードを表示</string>
+    <string name="settings_navigation_drag_hint">ドラッグして並べ替えます。最初に有効なページがホームになります。</string>
+    <string name="settings_navigation_drag_handle">ドラッグして並べ替え</string>
+    <string name="settings_navigation_fixed">常に表示</string>
+    <string name="settings_navigation_hidden">非表示</string>
+    <string name="settings_navigation_home">ホーム</string>
+    <string name="navigation_tab_main">フレーズ</string>
+    <string name="navigation_tab_input">入力</string>
+    <string name="navigation_tab_camera">カメラ</string>
+    <string name="navigation_tab_edit">ツール</string>
+    <string name="navigation_timeline">タイムライン</string>
+    <string name="navigation_settings">設定</string>
+
+    <!-- 権限設定 -->
+    <string name="settings_permission_section">権限</string>
+    <string name="settings_notification_title">通知を表示</string>
+    <string name="settings_notification_desc">アプリがバックグラウンドにある間、通知を表示します</string>
+    <string name="settings_lock_screen_title">ロック画面表示</string>
+    <string name="settings_lock_screen_desc">ロック画面にアプリを表示します</string>
+    <string name="settings_lock_screen_permission">ロック画面表示の権限</string>
+    <string name="settings_permission_overlay_toast">%1$s を見つけて権限を有効にしてください</string>
+    <string name="settings_permission_open_settings_failed">設定を開けませんでした。手動で権限を有効にしてください</string>
+    <string name="settings_permission_note">権限設定は機種によって異なります。必要に応じてロック画面表示、他のアプリの上に重ねて表示、オーバーレイなどの権限を手動で有効にしてください。</string>
+    <string name="permission_notification_hint">通知権限がオフのため、クイック操作が制限される場合があります</string>
+    <string name="permission_overlay_hint">ロック画面表示の権限がオフのため、一部機能が制限される場合があります</string>
+
+    <!-- カメラ設定 -->
+    <string name="settings_camera_section">カメラ</string>
+    <string name="settings_camera_source">撮影に使用</string>
+    <string name="settings_camera_source_builtin">内蔵</string>
+    <string name="settings_camera_source_system">システムカメラ</string>
+    <string name="settings_camera_source_third_party">サードパーティ</string>
+    <string name="settings_camera_none_selected">サードパーティアプリが選択されていません</string>
+    <string name="settings_camera_fallback_desc">アプリを利用できない場合はシステムカメラを使用します</string>
+    <string name="settings_camera_choose">選択</string>
+    <string name="settings_camera_activity_label">Activity 名</string>
+    <string name="settings_camera_activity_placeholder">空欄の場合はアプリのデフォルト起動 Activity を使用します</string>
+    <string name="settings_camera_activity_invalid">Activity が見つかりません。アプリのデフォルト起動 Activity を使用します。</string>
+    <string name="settings_camera_grid_title">グリッド線</string>
+    <string name="settings_camera_grid_desc">ファインダーに三分割線を表示します</string>
+    <string name="settings_camera_live_photo_title">ライブフォト</string>
+    <string name="settings_camera_live_photo_desc">撮影後 2 秒間の動画を保存します</string>
+    <string name="settings_camera_location_title">撮影場所を記録</string>
+    <string name="settings_camera_location_desc">撮影時の地理座標を写真に書き込みます</string>
+    <string name="settings_camera_compat_title">互換モード</string>
+    <string name="settings_camera_compat_desc">撮影に問題がある場合に有効にします</string>
+    <string name="settings_location_permission_denied">位置情報の権限がないため、撮影場所を書き込めません</string>
+    <string name="settings_camera_picker_title">サードパーティアプリを選択</string>
+    <string name="settings_camera_picker_search">アプリを検索</string>
+    <string name="settings_camera_picker_presets">おすすめ</string>
+    <string name="settings_camera_picker_all_apps">すべてのアプリ</string>
+    <string name="settings_camera_picker_not_installed">%1$s（未インストール）</string>
+    <string name="settings_camera_picker_no_launchable">起動可能なアプリが見つかりません</string>
+    <string name="settings_camera_picker_no_match">一致するアプリが見つかりません</string>
+    <string name="camera_preset_meitu">Meitu</string>
+    <string name="camera_preset_xingtu">Xingtu</string>
+    <string name="camera_preset_beautycam">BeautyCam</string>
+    <string name="camera_preset_b612">B612</string>
+    <string name="camera_preset_ulike">Ulike</string>
+
+    <!-- システム設定 -->
+    <string name="settings_system_section">システム</string>
+    <string name="settings_playback_device">再生デバイス</string>
+    <string name="settings_playback_device_desc">音声やオーディオを再生する出力デバイスを選択します</string>
+    <string name="settings_playback_system_default">システムに従う（デフォルト）</string>
+    <string name="settings_playback_test">試聴</string>
+    <string name="settings_playback_test_phrase">現在のデバイスを選択しました</string>
+    <string name="settings_features">機能</string>
+    <string name="settings_haptic_title">触覚フィードバック</string>
+    <string name="settings_haptic_desc">フレーズをタップしたときに振動します</string>
+    <string name="settings_predictive_back_title">予測型戻るアニメーション</string>
+    <string name="settings_predictive_back_desc">Android 14+ では戻るジェスチャーに合わせて画面が動きます</string>
+    <string name="playback_device_speaker">スピーカー</string>
+    <string name="playback_device_earpiece">受話口</string>
+    <string name="playback_device_wired_headset">有線ヘッドセット</string>
+    <string name="playback_device_bluetooth_headset">Bluetooth ヘッドセット</string>
+    <string name="playback_device_bluetooth_call">Bluetooth 通話</string>
+    <string name="playback_device_hdmi">HDMI</string>
+    <string name="playback_device_dock">ドック</string>
+    <string name="playback_device_usb">USB</string>
+    <string name="playback_device_other">その他</string>
+
+    <!-- プリセットカラー -->
+    <string name="preset_color_purple">初号パープル</string>
+    <string name="preset_color_blue">星爆ブルー</string>
+    <string name="preset_color_cyan">初音シアン</string>
+    <string name="preset_color_green">癒しグリーン</string>
+    <string name="preset_color_yellow">超サイヤゴールド</string>
+    <string name="preset_color_orange">逢魔オレンジ</string>
+    <string name="preset_color_red">コメットレッド</string>
+    <string name="preset_color_pink">桜ピンク</string>
+
+    <!-- ツールボックス -->
+    <string name="toolbox_menu">メニュー</string>
+    <string name="toolbox_manage_phrases_title">フレーズ管理</string>
+    <string name="toolbox_manage_phrases_desc">よく使うフレーズの編集</string>
+    <string name="toolbox_voice_title">グローバル音声設定</string>
+    <string name="toolbox_voice_desc">エンジンの調整とプリセット管理</string>
+    <string name="toolbox_settings_title">環境設定</string>
+    <string name="toolbox_settings_desc">フォント、テーマカラー、フィードバックなど</string>
+    <string name="toolbox_about_title">このアプリについて</string>
+    <string name="toolbox_about_desc">バージョン、作者、オープンソースライセンス</string>
+    <string name="toolbox_share_social_card">ソーシャルカードを共有</string>
+    <string name="toolbox_scan">スキャン</string>
+    <string name="toolbox_open_app">アプリを開く</string>
+    <string name="toolbox_open_platform">プラットフォームアプリを開く</string>
+    <string name="toolbox_edit_card_info">カード情報を編集</string>
+    <string name="toolbox_scan_failed">スキャンを開けませんでした。アプリがインストールされていない可能性があります</string>
+    <string name="toolbox_open_failed">アプリを開けませんでした。インストールされていない可能性があります</string>
+
     <!-- 言語選択 -->
     <string name="language_follow_system">システムに従う</string>
     <string name="language_follow_system_current">%1$s</string>
@@ -29,4 +193,131 @@
     <string name="onboarding_welcome_tagline">ドールの神ボイス</string>
     <string name="onboarding_welcome_intro">始める前に、いくつか必要な設定を行いましょう</string>
     <string name="onboarding_language_title">言語</string>
+    <string name="onboarding_completion_title">準備完了</string>
+    <string name="onboarding_completion_body">これらの設定はツールボックスでいつでも変更できます</string>
+    <string name="onboarding_import_title">フレーズを設定</string>
+    <string name="onboarding_import_subtitle">よく使うフレーズを編集して、よりスムーズに意思疎通</string>
+    <string name="onboarding_import_new_user_title">初めての方？</string>
+    <string name="onboarding_import_new_user_desc">フレーズ編集画面で手動で追加できます</string>
+    <string name="onboarding_import_backup_title">フレーズのバックアップがありますか？</string>
+    <string name="onboarding_import_backup_desc">.kigphrase ファイルを読み込んで、保存済みのフレーズを復元します</string>
+    <string name="onboarding_import_success">インポート成功</string>
+    <string name="onboarding_import_failed">インポート失敗</string>
+    <string name="onboarding_import_complete">インポート完了</string>
+    <string name="onboarding_import_importing">インポート中…</string>
+    <string name="onboarding_social_card_title">ソーシャルカード</string>
+    <string name="onboarding_social_card_subtitle">専用のソーシャルカードを作成して、より多くの人に知ってもらいましょう</string>
+    <string name="onboarding_social_card_edit">カードを編集</string>
+    <string name="onboarding_social_card_widget_title">ホーム画面に追加</string>
+    <string name="onboarding_social_card_widget_desc">ホーム画面にソーシャルカードを表示します</string>
+    <string name="onboarding_social_card_widget_add_small">小カードを追加</string>
+    <string name="onboarding_social_card_widget_add_large">大カードを追加</string>
+    <string name="onboarding_social_card_widget_unsupported">この端末はホーム画面ウィジェットに対応していません</string>
+    <string name="onboarding_social_card_widget_pin_failed">ホーム画面に追加できませんでした。長押しして手動で追加してください</string>
+    <string name="onboarding_theme_title">テーマを選択</string>
+    <string name="onboarding_theme_subtitle">アプリの外観をカスタマイズ</string>
+    <string name="onboarding_update_checking">更新を確認中…</string>
+    <string name="onboarding_update_available">新しいバージョンがあります</string>
+    <string name="onboarding_update_now">今すぐ更新</string>
+    <string name="onboarding_update_latest">最新バージョンです</string>
+    <string name="onboarding_update_latest_desc">現在のアプリは最新バージョンです</string>
+
+    <!-- オンボーディング権限 -->
+    <string name="onboarding_permission_title">権限設定</string>
+    <string name="onboarding_permission_subtitle">より良い体験のために以下の権限を許可してください</string>
+    <string name="onboarding_permission_notification_title">通知権限</string>
+    <string name="onboarding_permission_notification_desc">ロック画面のクイック操作には通知権限が必要です</string>
+    <string name="onboarding_permission_notification_denied">通知権限がオフのため、ロック画面のクイック操作が制限される場合があります</string>
+    <string name="onboarding_permission_grant">許可</string>
+    <string name="onboarding_permission_granted">許可済み</string>
+    <string name="onboarding_permission_overlay_title">オーバーレイ権限</string>
+    <string name="onboarding_permission_overlay_desc">ロック画面表示にはオーバーレイ権限が必要です</string>
+    <string name="onboarding_permission_open_settings">設定を開く</string>
+    <string name="onboarding_permission_overlay_toast">%1$s を見つけて権限を有効にしてください</string>
+    <string name="onboarding_permission_open_settings_failed">設定を開けませんでした。手動で権限を有効にしてください</string>
+    <string name="onboarding_permission_lock_screen_title">ロック画面表示</string>
+    <string name="onboarding_permission_lock_screen_error">ロック画面表示に問題があります。権限設定を確認してください</string>
+    <string name="onboarding_permission_lock_screen_enabled">ロック画面表示はオンです</string>
+    <string name="onboarding_permission_lock_screen_desc">ロックを解除せずにロック画面でアプリを使用できます</string>
+    <string name="onboarding_permission_status_ok">正常</string>
+    <string name="onboarding_permission_status_error">異常</string>
+    <string name="onboarding_permission_enable_lock_screen">ロック画面表示を有効にする</string>
+    <string name="onboarding_permission_lock_screen_working">ロック画面表示は正常に動作しています</string>
+    <string name="onboarding_permission_test_title">ロック画面表示テスト</string>
+    <string name="onboarding_permission_test_body">画面をロックして、アプリがロック画面に表示されるか確認してください</string>
+    <string name="onboarding_permission_test_ok">正常に表示される</string>
+    <string name="onboarding_permission_test_fail">正常に表示されない</string>
+    <string name="onboarding_permission_note">機種によって権限設定は異なります。\n必要に応じて手動で関連する権限を有効にしてください。</string>
+    <string name="onboarding_permission_dynamic_island_title">リアルタイム通知設定</string>
+    <string name="onboarding_permission_dynamic_island_desc">有効にするとアプリの状態を表示し、すぐに戻れます</string>
+    <string name="onboarding_permission_dynamic_island_action">設定</string>
+    <string name="onboarding_dynamic_island_feature_xiaomi">スーパーアイランドを有効にする</string>
+    <string name="onboarding_dynamic_island_feature_oppo">フルイドクラウドを有効にする</string>
+    <string name="onboarding_dynamic_island_feature_vivo">アトミック通知を有効にする</string>
+    <string name="onboarding_dynamic_island_feature_huawei">ダイナミックカプセルを有効にする</string>
+    <string name="onboarding_dynamic_island_feature_samsung">スマートポップアップビューを有効にする</string>
+    <string name="onboarding_dynamic_island_feature_generic">リアルタイム通知（ダイナミックアイランド）を有効にする</string>
+    <string name="onboarding_dynamic_island_hint_xiaomi">Xiaomi/Redmi 端末は「スーパーアイランド」に対応しています：\n\n1. 設定 → 通知とコントロールセンター → スーパーアイランド → 有効化\n2. 「%1$s」アプリ → スーパーアイランドの表示を許可\n3. スーパーアイランドはロック画面とホーム画面にフレーズ内容を表示できます\n\n有効にすると、アプリがバックグラウンドにある間、画面上部にスーパーアイランドの通知が表示されます。</string>
+    <string name="onboarding_dynamic_island_hint_oppo">OPPO/Realme/OnePlus 端末は「フルイドクラウド」に対応しています：\n\n1. 設定 → 通知とステータスバー → フルイドクラウド → 有効化\n2. 「%1$s」アプリ → フルイドクラウドの表示を許可\n3. フルイドクラウドはロック画面とホーム画面にフレーズ内容を表示できます\n\n有効にすると、アプリがバックグラウンドにある間、画面上部にフルイドクラウドの通知が表示されます。</string>
+    <string name="onboarding_dynamic_island_hint_vivo">vivo/iQOO 端末は「アトミック通知」に対応しています：\n\n1. 設定 → 通知とステータスバー → アトミック通知 → 有効化\n2. 「%1$s」アプリ → アトミック通知の表示を許可\n3. アトミック通知はロック画面とホーム画面にフレーズ内容を表示できます\n\n有効にすると、アプリがバックグラウンドにある間、画面上部にアトミック通知が表示されます。</string>
+    <string name="onboarding_dynamic_island_hint_huawei">Huawei/Honor 端末は「ダイナミックカプセル」に対応しています：\n\n1. 設定 → 通知とステータスバー → ダイナミックカプセル → 有効化\n2. 「%1$s」アプリ → ダイナミックカプセルの表示を許可\n3. ダイナミックカプセルはロック画面とホーム画面にフレーズ内容を表示できます\n\n有効にすると、アプリがバックグラウンドにある間、画面上部にダイナミックカプセルが表示されます。</string>
+    <string name="onboarding_dynamic_island_hint_samsung">Samsung 端末は「スマートポップアップビュー」に対応しています：\n\n1. 設定 → 通知 → 詳細設定 → スマートポップアップビュー\n2. 「%1$s」アプリ → 表示を許可\n3. スマートポップアップビューはロック画面とホーム画面にフレーズ内容を表示できます\n\n有効にすると、アプリがバックグラウンドにある間、画面上部にポップアップビューが表示されます。</string>
+    <string name="onboarding_dynamic_island_hint_generic">お使いの端末がリアルタイム通知（ダイナミックアイランド）に対応している場合は、通知設定で関連する権限を有効にすると、ロック画面とホーム画面にフレーズ内容を表示できます。</string>
+    <string name="onboarding_lock_screen_hint_xiaomi">Xiaomi/Redmi 端末では以下を確認してください：\n1. 設定 → アプリ → アプリ管理 → %1$s → 権限 → ロック画面に表示\n2. 設定 → アプリ → アプリ管理 → %1$s → 他のアプリの上に重ねて表示\n3. 設定 → ロック画面 → ロック画面壁紙/署名 → オフ（ある場合）\n4. 設定 → バッテリー → アプリのバッテリー節約 → %1$s → 制限なし</string>
+    <string name="onboarding_lock_screen_hint_huawei">Huawei/Honor 端末では以下を確認してください：\n1. 設定 → アプリとサービス → アプリ管理 → %1$s → 権限 → フローティングウィンドウ\n2. 設定 → アプリとサービス → アプリ管理 → %1$s → 通知管理 → 通知を許可\n3. 設定 → バッテリー → アプリ起動管理 → %1$s → 手動管理（すべて有効化）\n4. 設定 → ディスプレイと明るさ → 常時表示ディスプレイ → オフ（ある場合）</string>
+    <string name="onboarding_lock_screen_hint_oppo">OPPO/Realme/OnePlus 端末では以下を確認してください：\n1. 設定 → アプリ管理 → %1$s → フローティングウィンドウ → 許可\n2. 設定 → アプリ管理 → %1$s → 通知管理 → 通知を許可\n3. 設定 → バッテリー → その他 → バッテリー最適化 → %1$s → 最適化しない\n4. 設定 → 通知とステータスバー → フローティング通知 → %1$s → 許可</string>
+    <string name="onboarding_lock_screen_hint_vivo">vivo/iQOO 端末では以下を確認してください：\n1. 設定 → アプリと権限 → 権限管理 → フローティングウィンドウ → %1$s → 許可\n2. 設定 → アプリと権限 → アプリ管理 → %1$s → 通知 → 許可\n3. 設定 → バッテリー → バックグラウンド高消費電力 → %1$s → 許可\n4. 設定 → ロック画面と壁紙 → ロック画面設定 → スマートロック画面 → オフ（ある場合）</string>
+    <string name="onboarding_lock_screen_hint_samsung">Samsung 端末では以下を確認してください：\n1. 設定 → アプリ → %1$s → すべての権限 → フローティングウィンドウ → 許可\n2. 設定 → アプリ → %1$s → バッテリー → 無制限\n3. 設定 → 通知 → 詳細設定 → 通知を許可\n4. 設定 → ロック画面 → Always On Display → オフ（ある場合）</string>
+    <string name="onboarding_lock_screen_hint_meizu">Meizu 端末では以下を確認してください：\n1. 設定 → アプリ管理 → %1$s → 権限管理 → フローティングウィンドウ → 許可\n2. 設定 → アプリ管理 → %1$s → 通知 → 許可\n3. 設定 → 電力管理 → 自動起動管理 → %1$s → 許可\n4. 設定 → ディスプレイ → 常時表示ディスプレイ → オフ（ある場合）</string>
+    <string name="onboarding_lock_screen_hint_sony">Sony 端末では以下を確認してください：\n1. 設定 → アプリ → %1$s → 詳細 → 他のアプリの上に重ねて表示\n2. 設定 → アプリ → %1$s → 通知 → 許可\n3. 設定 → バッテリー → バッテリー最適化 → %1$s → 最適化しない</string>
+    <string name="onboarding_lock_screen_hint_nokia">Nokia 端末では以下を確認してください：\n1. 設定 → アプリ → %1$s → 他のアプリの上に重ねて表示 → 許可\n2. 設定 → アプリ → %1$s → 通知 → 許可\n3. 設定 → バッテリー → バッテリー最適化 → %1$s → 最適化しない</string>
+    <string name="onboarding_lock_screen_hint_motorola">Motorola/Lenovo 端末では以下を確認してください：\n1. 設定 → アプリ → %1$s → 他のアプリの上に重ねて表示 → 許可\n2. 設定 → アプリ → %1$s → バッテリー → 制限なし\n3. 設定 → アプリ → %1$s → 通知 → 許可</string>
+    <string name="onboarding_lock_screen_hint_generic">以下の権限が許可されていることを確認してください：\n1. 他のアプリの上に重ねて表示（オーバーレイ権限）\n2. ロック画面に表示（ロック画面表示権限）\n3. 通知を許可\n4. バッテリー最適化を「最適化しない/制限なし」に設定\n5. 自動起動を許可</string>
+
+    <!-- このアプリについて / 更新 -->
+    <string name="about_title">このアプリについて</string>
+    <string name="about_app_icon_description">アプリアイコン</string>
+    <string name="about_version">バージョン: %1$s</string>
+    <string name="about_description">Kigurumi と声を出せない人のためのコミュニケーション支援アプリ</string>
+    <string name="about_qq_group">ベータ版フィードバックグループ</string>
+    <string name="about_bilibili">作者の Bilibili</string>
+    <string name="about_github">GitHub リポジトリ</string>
+    <string name="about_license_title">オープンソースライセンス</string>
+    <string name="about_license_body">本プログラムは GNU General Public License v3.0 (GPL v3) に従います。</string>
+    <string name="update_available_title">新しいバージョンがあります: v%1$s</string>
+    <string name="update_action">更新</string>
+    <string name="update_later">後で</string>
+
+    <!-- 通知 -->
+    <string name="notification_channel_name">バックグラウンド補助</string>
+    <string name="notification_channel_description">アプリがバックグラウンドにある間、すぐに戻れるように通知を表示します</string>
+    <string name="notification_running">%1$s はバックグラウンドで実行中です</string>
+    <string name="notification_standby">待機中</string>
+    <string name="notification_playing_media">メディアを再生中</string>
+    <string name="notification_return_home">タップしてアプリに戻る</string>
+    <string name="notification_replay">再生</string>
+
+    <!-- 新規インストール時のデフォルト内容 -->
+    <string name="default_group_name">デフォルト</string>
+    <string name="default_group_common">よく使う</string>
+    <string name="default_phrase_hello_label">こんにちは</string>
+    <string name="default_phrase_hello_speech">こんにちは</string>
+    <string name="default_phrase_thanks_label">ありがとう</string>
+    <string name="default_phrase_thanks_speech">ありがとうございます</string>
+    <string name="default_phrase_character_label">私のキャラ</string>
+    <string name="default_phrase_character_speech">今日のコスプレは……</string>
+    <string name="default_phrase_cannot_speak_label">話せません</string>
+    <string name="default_phrase_cannot_speak_speech">今は話せません。文字でコミュニケーションをお願いします。</string>
+    <string name="default_phrase_water_label">水</string>
+    <string name="default_phrase_water_speech">お水をいただけますか</string>
+    <string name="default_phrase_rest_label">休憩</string>
+    <string name="default_phrase_rest_speech">少し休みたいです</string>
+    <string name="default_phrase_stamp_label">一緒に撮影</string>
+    <string name="default_phrase_stamp_speech">一緒に写真を撮ってもいいですか？</string>
+    <string name="default_phrase_expand_label">つながる</string>
+    <string name="default_phrase_expand_speech">つながってもいいですか？</string>
+    <string name="default_hint_text">フレーズボタンをタップするとここに表示されます</string>
+    <string name="voice_default_profile_name">ナチュラルデフォルト</string>
+    <string name="voice_clear_profile_name">クリアな読み上げ</string>
+    <string name="voice_lively_profile_name">明るく元気</string>
 </resources>

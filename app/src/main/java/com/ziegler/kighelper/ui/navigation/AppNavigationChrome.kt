@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import com.ziegler.kighelper.R
@@ -105,13 +106,13 @@ internal fun AppNavigationRail(
                         HorizontalDivider(modifier = Modifier.width(48.dp))
                         AppNavigationRailItem(
                             icon = Icons.Filled.PhotoLibrary,
-                            label = "时光轴",
+                            label = stringResource(R.string.navigation_timeline),
                             selected = false,
                             onClick = onOpenTimeline
                         )
                         AppNavigationRailItem(
                             icon = Icons.Filled.Settings,
-                            label = "设置",
+                            label = stringResource(R.string.navigation_settings),
                             selected = false,
                             onClick = onOpenSettings
                         )
@@ -142,9 +143,10 @@ private fun AppNavigationRailItem(
     item: TopLevelDestination, selected: Boolean, onClick: () -> Unit
 ) {
     // 单个 rail item 只负责把 destination 元数据映射成 Material3 导航项。
+    val label = stringResource(item.labelRes)
     NavigationRailItem(
-        icon = { Icon(item.icon, contentDescription = item.label) },
-        label = { Text(item.label) },
+        icon = { Icon(item.icon, contentDescription = label) },
+        label = { Text(label) },
         selected = selected,
         onClick = onClick
     )
@@ -170,9 +172,10 @@ internal fun AppBottomBar(
     ) {
         NavigationBar {
             destinations.forEach { item ->
+                val label = stringResource(item.labelRes)
                 NavigationBarItem(
-                    icon = { Icon(item.icon, contentDescription = item.label) },
-                    label = { Text(item.label) },
+                    icon = { Icon(item.icon, contentDescription = label) },
+                    label = { Text(label) },
                     selected = currentRoute == item.route,
                     onClick = { onDestinationClick(item.route) })
             }
@@ -180,16 +183,24 @@ internal fun AppBottomBar(
                 NavigationBarItem(
                     icon = {
                     Icon(
-                        Icons.Filled.PhotoLibrary, contentDescription = "时光轴"
+                        Icons.Filled.PhotoLibrary,
+                        contentDescription = stringResource(R.string.navigation_timeline)
                     )
-                }, label = { Text("时光轴") }, selected = false, onClick = onOpenTimeline
+                },
+                    label = { Text(stringResource(R.string.navigation_timeline)) },
+                    selected = false,
+                    onClick = onOpenTimeline
                 )
                 NavigationBarItem(
                     icon = {
                     Icon(
-                        Icons.Filled.Settings, contentDescription = "设置"
+                        Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.navigation_settings)
                     )
-                }, label = { Text("设置") }, selected = false, onClick = onOpenSettings
+                },
+                    label = { Text(stringResource(R.string.navigation_settings)) },
+                    selected = false,
+                    onClick = onOpenSettings
                 )
             }
         }

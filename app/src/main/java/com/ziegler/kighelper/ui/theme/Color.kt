@@ -1,6 +1,7 @@
 package com.ziegler.kighelper.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import com.ziegler.kighelper.R
 
 val Purple80 = Color(0xFFD0BCFF)
 val PurpleGrey80 = Color(0xFFCCC2DC)
@@ -22,7 +23,13 @@ val PresetColors = listOf(
     Color(0xFFE91E63), // 粉色
 )
 
-val PresetColorNames = listOf(
-    "初号紫", "星爆蓝", "初音青", "治愈绿",
-    "超赛金", "逢魔橙", "彗星红", "樱落粉"
+val PresetColorNameRes = listOf(
+    R.string.preset_color_purple,
+    R.string.preset_color_blue,
+    R.string.preset_color_cyan,
+    R.string.preset_color_green,
+    R.string.preset_color_yellow,
+    R.string.preset_color_orange,
+    R.string.preset_color_red,
+    R.string.preset_color_pink
 )

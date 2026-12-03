@@ -13,13 +13,18 @@ import kotlinx.coroutines.launch
 /**
  * 分组管理 ViewModel，负责分组的加载、增删改查和排序
  */
-class GroupViewModel(private val repository: PhraseRepository) : ViewModel() {
+class GroupViewModel(
+    private val repository: PhraseRepository, private val defaultGroupName: String
+) : ViewModel() {
     private val _groupList = MutableStateFlow<List<PhraseGroup>>(emptyList())
     val groupList: StateFlow<List<PhraseGroup>> = _groupList.asStateFlow()
 
     init {
         loadGroups()
     }
+
+    /** 引导完成后重新读取默认/导入的分组。 */
+    fun reload() = loadGroups()
 
     private fun loadGroups() {
         viewModelScope.launch {
@@ -40,7 +45,11 @@ class GroupViewModel(private val repository: PhraseRepository) : ViewModel() {
     }
 
     fun addGroupDirectly(group: PhraseGroup) {
-        if (_groupList.value.any { it.id == group.id || it.name.equals(group.name, ignoreCase = true) }) return
+        if (_groupList.value.any {
+                it.id == group.id || it.name.equals(
+                    group.name, ignoreCase = true
+                )
+            }) return
         _groupList.value = _groupList.value + group
         persistCurrentGroups()
     }
@@ -135,7 +144,7 @@ class GroupViewModel(private val repository: PhraseRepository) : ViewModel() {
         } else {
             listOf(
                 PhraseGroup(
-                    id = PhraseGroup.DEFAULT_ID, name = PhraseGroup.DEFAULT_NAME, order = 0
+                    id = PhraseGroup.DEFAULT_ID, name = defaultGroupName, order = 0
                 )
             ) + groups
         }

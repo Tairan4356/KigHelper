@@ -1,10 +1,15 @@
 package com.ziegler.kighelper.ui
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.Phrase
 import com.ziegler.kighelper.data.PhraseGroup
 import com.ziegler.kighelper.data.PhraseRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
 
@@ -14,17 +19,31 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    phraseRepository: PhraseRepository
+    private val phraseRepository: PhraseRepository, @ApplicationContext appContext: Context
 ) : ViewModel() {
 
     private val phraseViewModel = PhraseViewModel(phraseRepository)
-    private val groupViewModel = GroupViewModel(phraseRepository)
+    private val groupViewModel = GroupViewModel(
+        phraseRepository, appContext.getString(R.string.default_group_name)
+    )
     private val displayViewModel = DisplayViewModel()
 
     val phraseList get() = phraseViewModel.phraseList
     val groupList get() = groupViewModel.groupList
     val isPhrasesLoading get() = phraseViewModel.isPhrasesLoading
     val displayState get() = displayViewModel.displayState
+
+    /**
+     * 首次引导完成时调用：按用户最终选择的语言生成默认内容并刷新页面。
+     * 已存在的用户数据不会被覆盖。
+     */
+    fun ensureLocalizedDefaults() {
+        viewModelScope.launch {
+            phraseRepository.ensureDefaults()
+            phraseViewModel.reload()
+            groupViewModel.reload()
+        }
+    }
 
     fun addPhrase(
         label: String,

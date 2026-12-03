@@ -1,4 +1,4 @@
-<resources>
+﻿<resources>
     <string name="app_name">娃語</string>
     <string name="widget_social_card_description">在桌面上展示你的社交卡片（4x2）</string>
     <string name="widget_social_card_description_large">在桌面上展示你的社交卡片（4x4）</string>
@@ -10,10 +10,173 @@
     <string name="common_next">下一步</string>
     <string name="common_start">開始使用</string>
     <string name="common_previous">上一步</string>
+    <string name="common_delete">刪除</string>
+    <string name="common_cancel">取消</string>
+    <string name="common_close">關閉</string>
+    <string name="common_retry">重試</string>
+    <string name="common_granted">已授予</string>
+    <string name="common_not_granted">未授予</string>
 
     <!-- 設定 -->
     <string name="settings_title">偏好設定</string>
     <string name="settings_language_section">語言</string>
+    <string name="settings_appearance_section">外觀</string>
+    <string name="settings_color_mode">顏色模式</string>
+    <string name="settings_theme_color">主題顏色</string>
+    <string name="settings_color_mode_light">淺色</string>
+    <string name="settings_color_mode_dark">深色</string>
+    <string name="settings_color_mode_system">跟隨系統</string>
+    <string name="settings_color_mode_preset">預設顏色</string>
+    <string name="settings_color_mode_custom">自訂</string>
+    <string name="settings_color_choose">選擇顏色</string>
+    <string name="settings_display_color_inverted_title">反轉文字顯示區顏色</string>
+    <string name="settings_display_color_inverted_desc">文字顯示區背景為淺色，文字顏色為深色</string>
+    <string name="settings_display_hint_title">顯示區提示詞</string>
+    <string name="settings_display_hint_placeholder">點擊下方按鈕文字在此顯示</string>
+    <string name="settings_display_hint_desc">未顯示短語時的提示詞，留空則不顯示</string>
+
+    <!-- 字型 -->
+    <string name="font_system_default">系統預設</string>
+    <string name="settings_font_section">字型</string>
+    <string name="settings_font_management">字型管理</string>
+    <string name="settings_font_management_title">字型管理</string>
+    <string name="settings_font_weight">字重</string>
+    <string name="settings_font_size_display">文字顯示區字型大小</string>
+    <string name="settings_fonts_installed">已安裝字型</string>
+    <string name="settings_fonts_online">線上字型</string>
+    <string name="settings_fonts_import">匯入字型檔案</string>
+    <string name="settings_fonts_none_installed">尚無已安裝的自訂字型</string>
+    <string name="settings_fonts_load_failed">無法載入字型目錄，請檢查網路後重試</string>
+    <string name="settings_fonts_refresh">重新整理</string>
+    <string name="settings_fonts_install">安裝</string>
+    <string name="settings_fonts_downloading">正在下載: %1$s</string>
+    <string name="settings_fonts_weight_progress">%1$s (%2$d/%3$d)</string>
+    <string name="settings_fonts_delete_title">刪除字型</string>
+    <string name="settings_fonts_delete_message">確定要刪除「%1$s」嗎？</string>
+    <string name="settings_fonts_delete_in_use_message">「%1$s」正在使用中，刪除後將變回系統預設字型。確定要刪除嗎？</string>
+    <plurals name="settings_fonts_weights_count">
+        <item quantity="other">%1$d 種字重</item>
+    </plurals>
+    <string name="settings_fonts_in_use">使用中</string>
+    <string name="settings_fonts_online_badge">線上字型</string>
+    <string name="settings_font_import_success">字型匯入成功</string>
+    <string name="settings_font_download_success">「%1$s」下載完成</string>
+    <string name="settings_font_download_failed">下載失敗: %1$s</string>
+
+    <!-- 導覽列設定 -->
+    <string name="settings_navigation_section">導覽列</string>
+    <string name="settings_navigation_description">自訂底部或側邊導覽列顯示的頁面與順序，第一個啟用的頁面將作為首頁。</string>
+    <string name="settings_navigation_customize">自訂導覽列</string>
+    <string name="settings_navigation_social_card_title">擴列卡片</string>
+    <string name="settings_navigation_social_card_desc">在工具頁顯示擴列卡片</string>
+    <string name="settings_navigation_drag_hint">拖曳排序，第一個啟用的頁面將作為首頁。</string>
+    <string name="settings_navigation_drag_handle">拖曳排序</string>
+    <string name="settings_navigation_fixed">固定顯示</string>
+    <string name="settings_navigation_hidden">已隱藏</string>
+    <string name="settings_navigation_home">首頁</string>
+    <string name="navigation_tab_main">快捷</string>
+    <string name="navigation_tab_input">輸入</string>
+    <string name="navigation_tab_camera">相機</string>
+    <string name="navigation_tab_edit">工具</string>
+    <string name="navigation_timeline">時光軸</string>
+    <string name="navigation_settings">設定</string>
+
+    <!-- 權限設定 -->
+    <string name="settings_permission_section">權限</string>
+    <string name="settings_notification_title">通知顯示</string>
+    <string name="settings_notification_desc">應用程式置於背景時顯示通知</string>
+    <string name="settings_lock_screen_title">鎖定螢幕顯示</string>
+    <string name="settings_lock_screen_desc">在鎖定螢幕介面顯示應用程式</string>
+    <string name="settings_lock_screen_permission">鎖定螢幕顯示權限</string>
+    <string name="settings_permission_overlay_toast">請找到並開啟 %1$s 的權限</string>
+    <string name="settings_permission_open_settings_failed">無法跳轉設定，請手動開啟權限</string>
+    <string name="settings_permission_note">不同機型的系統權限設定存在差異，請根據實際情況手動開啟鎖定螢幕顯示、應用程式上層或懸浮視窗等相關權限。</string>
+    <string name="permission_notification_hint">通知權限未開啟，快捷控制可能受限</string>
+    <string name="permission_overlay_hint">鎖定螢幕顯示權限未開啟，部分功能可能受限</string>
+
+    <!-- 相機設定 -->
+    <string name="settings_camera_section">相機</string>
+    <string name="settings_camera_source">拍照使用</string>
+    <string name="settings_camera_source_builtin">內建</string>
+    <string name="settings_camera_source_system">系統相機</string>
+    <string name="settings_camera_source_third_party">第三方</string>
+    <string name="settings_camera_none_selected">未選擇第三方應用程式</string>
+    <string name="settings_camera_fallback_desc">應用程式不可用時會使用系統相機</string>
+    <string name="settings_camera_choose">選擇</string>
+    <string name="settings_camera_activity_label">Activity 名稱</string>
+    <string name="settings_camera_activity_placeholder">留空使用應用程式預設啟動 Activity</string>
+    <string name="settings_camera_activity_invalid">Activity 不存在，將使用應用程式預設啟動 Activity</string>
+    <string name="settings_camera_grid_title">參考線</string>
+    <string name="settings_camera_grid_desc">在取景框中顯示三分構圖線</string>
+    <string name="settings_camera_live_photo_title">實況照片</string>
+    <string name="settings_camera_live_photo_desc">儲存拍照後 2 秒動態畫面</string>
+    <string name="settings_camera_location_title">記錄拍攝地點</string>
+    <string name="settings_camera_location_desc">寫入拍照時的地理座標</string>
+    <string name="settings_camera_compat_title">相容模式</string>
+    <string name="settings_camera_compat_desc">拍照異常時開啟此模式</string>
+    <string name="settings_location_permission_denied">未授予定位權限，無法寫入拍攝地點</string>
+    <string name="settings_camera_picker_title">選擇第三方應用程式</string>
+    <string name="settings_camera_picker_search">搜尋應用程式</string>
+    <string name="settings_camera_picker_presets">推薦預設</string>
+    <string name="settings_camera_picker_all_apps">全部應用程式</string>
+    <string name="settings_camera_picker_not_installed">%1$s（未安裝）</string>
+    <string name="settings_camera_picker_no_launchable">未找到可啟動的應用程式</string>
+    <string name="settings_camera_picker_no_match">未找到符合的應用程式</string>
+    <string name="camera_preset_meitu">美圖秀秀</string>
+    <string name="camera_preset_xingtu">醒圖</string>
+    <string name="camera_preset_beautycam">美顏相機</string>
+    <string name="camera_preset_b612">B612 咔嘰</string>
+    <string name="camera_preset_ulike">輕顏</string>
+
+    <!-- 系統設定 -->
+    <string name="settings_system_section">系統</string>
+    <string name="settings_playback_device">播放裝置</string>
+    <string name="settings_playback_device_desc">選擇應用程式播放語音或音訊時使用的輸出裝置</string>
+    <string name="settings_playback_system_default">跟隨系統（預設）</string>
+    <string name="settings_playback_test">試聽</string>
+    <string name="settings_playback_test_phrase">已選擇目前裝置</string>
+    <string name="settings_features">功能</string>
+    <string name="settings_haptic_title">觸感回饋</string>
+    <string name="settings_haptic_desc">點擊短語時震動</string>
+    <string name="settings_predictive_back_title">預見式返回動畫</string>
+    <string name="settings_predictive_back_desc">Android 14+ 手勢返回時頁面跟隨手勢動畫</string>
+    <string name="playback_device_speaker">揚聲器</string>
+    <string name="playback_device_earpiece">聽筒</string>
+    <string name="playback_device_wired_headset">有線耳機</string>
+    <string name="playback_device_bluetooth_headset">藍牙耳機</string>
+    <string name="playback_device_bluetooth_call">藍牙通話</string>
+    <string name="playback_device_hdmi">HDMI</string>
+    <string name="playback_device_dock">底座</string>
+    <string name="playback_device_usb">USB</string>
+    <string name="playback_device_other">其他</string>
+
+    <!-- 預設主題色 -->
+    <string name="preset_color_purple">初號紫</string>
+    <string name="preset_color_blue">星爆藍</string>
+    <string name="preset_color_cyan">初音青</string>
+    <string name="preset_color_green">治癒綠</string>
+    <string name="preset_color_yellow">超賽金</string>
+    <string name="preset_color_orange">逢魔橙</string>
+    <string name="preset_color_red">彗星紅</string>
+    <string name="preset_color_pink">櫻落粉</string>
+
+    <!-- 工具箱 -->
+    <string name="toolbox_menu">選單</string>
+    <string name="toolbox_manage_phrases_title">管理短語</string>
+    <string name="toolbox_manage_phrases_desc">編輯快捷短語</string>
+    <string name="toolbox_voice_title">全域音色設定</string>
+    <string name="toolbox_voice_desc">調整引擎</string>
+    <string name="toolbox_settings_title">偏好設定</string>
+    <string name="toolbox_settings_desc">顯示字型、主題配色等</string>
+    <string name="toolbox_about_title">關於</string>
+    <string name="toolbox_about_desc">版本、作者和開源授權</string>
+    <string name="toolbox_share_social_card">分享擴列卡片</string>
+    <string name="toolbox_scan">掃碼</string>
+    <string name="toolbox_open_app">開啟應用程式</string>
+    <string name="toolbox_open_platform">開啟平台應用程式</string>
+    <string name="toolbox_edit_card_info">編輯卡片資訊</string>
+    <string name="toolbox_scan_failed">無法開啟掃碼，可能未安裝該應用程式</string>
+    <string name="toolbox_open_failed">無法開啟應用程式，可能未安裝</string>
 
     <!-- 語言選擇 -->
     <string name="language_follow_system">跟隨系統</string>
@@ -30,4 +193,131 @@
     <string name="onboarding_welcome_tagline">娃娃的神之嘴</string>
     <string name="onboarding_welcome_intro">在開始之前，讓我們先進行一些必要的設定</string>
     <string name="onboarding_language_title">語言</string>
+    <string name="onboarding_completion_title">準備就緒</string>
+    <string name="onboarding_completion_body">你可以隨時在工具箱中修改這些設定</string>
+    <string name="onboarding_import_title">設定短語</string>
+    <string name="onboarding_import_subtitle">編輯快捷短語，讓溝通更有效率</string>
+    <string name="onboarding_import_new_user_title">新使用者？</string>
+    <string name="onboarding_import_new_user_desc">進入短語編輯頁面，手動新增短語</string>
+    <string name="onboarding_import_backup_title">有短語備份？</string>
+    <string name="onboarding_import_backup_desc">匯入 .kigphrase 檔案，還原先前儲存的短語</string>
+    <string name="onboarding_import_success">匯入成功</string>
+    <string name="onboarding_import_failed">匯入失敗</string>
+    <string name="onboarding_import_complete">匯入完成</string>
+    <string name="onboarding_import_importing">正在匯入…</string>
+    <string name="onboarding_social_card_title">擴列卡片</string>
+    <string name="onboarding_social_card_subtitle">建立你的專屬社交名片，讓更多人認識你</string>
+    <string name="onboarding_social_card_edit">編輯卡片</string>
+    <string name="onboarding_social_card_widget_title">新增至主畫面</string>
+    <string name="onboarding_social_card_widget_desc">將擴列卡片新增至主畫面展示</string>
+    <string name="onboarding_social_card_widget_add_small">新增小卡片</string>
+    <string name="onboarding_social_card_widget_add_large">新增大卡片</string>
+    <string name="onboarding_social_card_widget_unsupported">目前裝置不支援桌面小工具</string>
+    <string name="onboarding_social_card_widget_pin_failed">無法新增至桌面，請手動長按桌面新增小工具</string>
+    <string name="onboarding_theme_title">選擇主題</string>
+    <string name="onboarding_theme_subtitle">自訂應用程式的外觀風格</string>
+    <string name="onboarding_update_checking">正在檢查更新…</string>
+    <string name="onboarding_update_available">發現新版本</string>
+    <string name="onboarding_update_now">立即更新</string>
+    <string name="onboarding_update_latest">已是最新版本</string>
+    <string name="onboarding_update_latest_desc">目前應用程式已是最新版本</string>
+
+    <!-- 引導頁權限 -->
+    <string name="onboarding_permission_title">權限設定</string>
+    <string name="onboarding_permission_subtitle">為了獲得更好的體驗，請授予以下權限</string>
+    <string name="onboarding_permission_notification_title">通知權限</string>
+    <string name="onboarding_permission_notification_desc">鎖定螢幕快捷控制需要通知權限</string>
+    <string name="onboarding_permission_notification_denied">通知權限未開啟，鎖定螢幕快捷控制可能受限</string>
+    <string name="onboarding_permission_grant">授予</string>
+    <string name="onboarding_permission_granted">已授予</string>
+    <string name="onboarding_permission_overlay_title">懸浮視窗權限</string>
+    <string name="onboarding_permission_overlay_desc">鎖定螢幕顯示需要懸浮視窗權限</string>
+    <string name="onboarding_permission_open_settings">前往設定</string>
+    <string name="onboarding_permission_overlay_toast">請找到並開啟 %1$s 的權限</string>
+    <string name="onboarding_permission_open_settings_failed">無法跳轉設定，請手動開啟權限</string>
+    <string name="onboarding_permission_lock_screen_title">鎖定螢幕顯示</string>
+    <string name="onboarding_permission_lock_screen_error">鎖定螢幕顯示異常，請檢查權限設定</string>
+    <string name="onboarding_permission_lock_screen_enabled">鎖定螢幕顯示已開啟</string>
+    <string name="onboarding_permission_lock_screen_desc">開啟後可在鎖定螢幕使用應用程式，無需解鎖手機</string>
+    <string name="onboarding_permission_status_ok">正常</string>
+    <string name="onboarding_permission_status_error">異常</string>
+    <string name="onboarding_permission_enable_lock_screen">啟用鎖定螢幕顯示</string>
+    <string name="onboarding_permission_lock_screen_working">鎖定螢幕顯示功能正常</string>
+    <string name="onboarding_permission_test_title">鎖定螢幕顯示測試</string>
+    <string name="onboarding_permission_test_body">請鎖定螢幕後查看應用程式是否正常顯示在鎖定螢幕上</string>
+    <string name="onboarding_permission_test_ok">正常顯示</string>
+    <string name="onboarding_permission_test_fail">未正常顯示</string>
+    <string name="onboarding_permission_note">不同機型的系統權限設定存在差異\n請根據實際情況手動開啟相關權限</string>
+    <string name="onboarding_permission_dynamic_island_title">即時通知設定</string>
+    <string name="onboarding_permission_dynamic_island_desc">開啟後可顯示應用程式狀態，快速返回應用程式</string>
+    <string name="onboarding_permission_dynamic_island_action">設定</string>
+    <string name="onboarding_dynamic_island_feature_xiaomi">開啟超級島</string>
+    <string name="onboarding_dynamic_island_feature_oppo">開啟流體雲</string>
+    <string name="onboarding_dynamic_island_feature_vivo">開啟原子通知</string>
+    <string name="onboarding_dynamic_island_feature_huawei">開啟靈動膠囊</string>
+    <string name="onboarding_dynamic_island_feature_samsung">開啟智慧彈出檢視</string>
+    <string name="onboarding_dynamic_island_feature_generic">開啟即時通知（靈動島）</string>
+    <string name="onboarding_dynamic_island_hint_xiaomi">小米/紅米手機支援「超級島」功能：\n\n1. 設定 → 通知與控制中心 → 超級島 → 開啟\n2. 找到「%1$s」應用程式 → 允許顯示超級島\n3. 超級島可在鎖定螢幕和桌面顯示短語內容\n\n開啟後，應用程式置於背景時會在螢幕頂部顯示超級島提示。</string>
+    <string name="onboarding_dynamic_island_hint_oppo">OPPO/Realme/OnePlus手機支援「流體雲」功能：\n\n1. 設定 → 通知與狀態列 → 流體雲 → 開啟\n2. 找到「%1$s」應用程式 → 允許顯示流體雲\n3. 流體雲可在鎖定螢幕和桌面顯示短語內容\n\n開啟後，應用程式置於背景時會在螢幕頂部顯示流體雲提示。</string>
+    <string name="onboarding_dynamic_island_hint_vivo">vivo/iQOO手機支援「原子通知」功能：\n\n1. 設定 → 通知與狀態列 → 原子通知 → 開啟\n2. 找到「%1$s」應用程式 → 允許顯示原子通知\n3. 原子通知可在鎖定螢幕和桌面顯示短語內容\n\n開啟後，應用程式置於背景時會在螢幕頂部顯示原子通知提示。</string>
+    <string name="onboarding_dynamic_island_hint_huawei">華為/榮耀手機支援「靈動膠囊」功能：\n\n1. 設定 → 通知和狀態列 → 靈動膠囊 → 開啟\n2. 找到「%1$s」應用程式 → 允許顯示靈動膠囊\n3. 靈動膠囊可在鎖定螢幕和桌面顯示短語內容\n\n開啟後，應用程式置於背景時會在螢幕頂部顯示靈動膠囊提示。</string>
+    <string name="onboarding_dynamic_island_hint_samsung">三星手機支援「智慧彈出檢視」功能：\n\n1. 設定 → 通知 → 進階設定 → 智慧彈出檢視\n2. 找到「%1$s」應用程式 → 允許顯示\n3. 智慧彈出檢視可在鎖定螢幕和桌面顯示短語內容\n\n開啟後，應用程式置於背景時會在螢幕頂部顯示彈出檢視提示。</string>
+    <string name="onboarding_dynamic_island_hint_generic">如果您的手機支援即時通知（靈動島）功能，可以在通知設定中開啟相關權限，以便在鎖定螢幕和桌面顯示短語內容提示。</string>
+    <string name="onboarding_lock_screen_hint_xiaomi">小米/紅米手機請檢查：\n1. 設定 → 應用程式設定 → 應用程式管理 → %1$s → 權限管理 → 顯示在鎖定螢幕上\n2. 設定 → 應用程式設定 → 應用程式管理 → %1$s → 顯示在其他應用程式上層\n3. 設定 → 鎖定螢幕 → 鎖定螢幕畫報/鎖定螢幕簽名 → 關閉（如有）\n4. 設定 → 省電與電池 → 應用程式智慧省電 → %1$s → 無限制</string>
+    <string name="onboarding_lock_screen_hint_huawei">華為/榮耀手機請檢查：\n1. 設定 → 應用程式和服務 → 應用程式管理 → %1$s → 權限 → 懸浮視窗\n2. 設定 → 應用程式和服務 → 應用程式管理 → %1$s → 通知管理 → 允許通知\n3. 設定 → 電池 → 應用程式啟動管理 → %1$s → 手動管理（全部開啟）\n4. 設定 → 顯示和亮度 → 息屏顯示 → 關閉（如有）</string>
+    <string name="onboarding_lock_screen_hint_oppo">OPPO/Realme/OnePlus手機請檢查：\n1. 設定 → 應用程式管理 → %1$s → 懸浮視窗 → 允許\n2. 設定 → 應用程式管理 → %1$s → 通知管理 → 允許通知\n3. 設定 → 電池 → 更多 → 電池最佳化 → %1$s → 不最佳化\n4. 設定 → 通知與狀態列 → 懸浮通知 → %1$s → 允許</string>
+    <string name="onboarding_lock_screen_hint_vivo">vivo/iQOO手機請檢查：\n1. 設定 → 應用程式與權限 → 權限管理 → 懸浮視窗 → %1$s → 允許\n2. 設定 → 應用程式與權限 → 應用程式管理 → %1$s → 通知 → 允許\n3. 設定 → 電池 → 背景高耗電 → %1$s → 允許\n4. 設定 → 鎖定螢幕與桌布 → 鎖定螢幕設定 → 關閉智慧鎖定螢幕（如有）</string>
+    <string name="onboarding_lock_screen_hint_samsung">三星手機請檢查：\n1. 設定 → 應用程式 → %1$s → 查看所有應用程式權限 → 懸浮視窗 → 允許\n2. 設定 → 應用程式 → %1$s → 電池 → 不受限制\n3. 設定 → 通知 → 進階設定 → 允許通知\n4. 設定 → 鎖定螢幕 → 關閉Always On Display（如有）</string>
+    <string name="onboarding_lock_screen_hint_meizu">魅族手機請檢查：\n1. 設定 → 應用程式管理 → %1$s → 權限管理 → 懸浮視窗 → 允許\n2. 設定 → 應用程式管理 → %1$s → 通知 → 允許\n3. 設定 → 電量管理 → 自啟動管理 → %1$s → 允許\n4. 設定 → 顯示 → 息屏顯示 → 關閉（如有）</string>
+    <string name="onboarding_lock_screen_hint_sony">Sony手機請檢查：\n1. 設定 → 應用程式 → %1$s → 進階 → 顯示在其他應用程式上層\n2. 設定 → 應用程式 → %1$s → 通知 → 允許\n3. 設定 → 電池 → 電池最佳化 → %1$s → 不最佳化</string>
+    <string name="onboarding_lock_screen_hint_nokia">Nokia手機請檢查：\n1. 設定 → 應用程式 → %1$s → 顯示在其他應用程式上層 → 允許\n2. 設定 → 應用程式 → %1$s → 通知 → 允許\n3. 設定 → 電池 → 電池最佳化 → %1$s → 不最佳化</string>
+    <string name="onboarding_lock_screen_hint_motorola">Motorola/Lenovo手機請檢查：\n1. 設定 → 應用程式 → %1$s → 顯示在其他應用程式上層 → 允許\n2. 設定 → 應用程式 → %1$s → 電池 → 不受限\n3. 設定 → 應用程式 → %1$s → 通知 → 允許</string>
+    <string name="onboarding_lock_screen_hint_generic">請確保已授予以下權限：\n1. 顯示在其他應用程式上層（懸浮視窗權限）\n2. 顯示在鎖定螢幕上（鎖定螢幕顯示權限）\n3. 允許通知\n4. 電池最佳化設為不最佳化/不受限制\n5. 允許自啟動</string>
+
+    <!-- 關於與更新 -->
+    <string name="about_title">關於</string>
+    <string name="about_app_icon_description">應用程式圖示</string>
+    <string name="about_version">版本：%1$s</string>
+    <string name="about_description">一款為 Kigurumi 和無聲人群設計的輔助溝通 APP</string>
+    <string name="about_qq_group">內測回饋群</string>
+    <string name="about_bilibili">作者 B 站</string>
+    <string name="about_github">GitHub 儲存庫</string>
+    <string name="about_license_title">開源授權</string>
+    <string name="about_license_body">本程式遵循 GNU General Public License v3.0 (GPL v3) 開源授權。</string>
+    <string name="update_available_title">發現新版本 v%1$s</string>
+    <string name="update_action">更新</string>
+    <string name="update_later">暫不</string>
+
+    <!-- 通知 -->
+    <string name="notification_channel_name">背景輔助模式</string>
+    <string name="notification_channel_description">應用程式在背景時常駐通知，便於快速返回</string>
+    <string name="notification_running">%1$s 正在背景執行</string>
+    <string name="notification_standby">待機中</string>
+    <string name="notification_playing_media">播放媒體中</string>
+    <string name="notification_return_home">點擊返回主介面</string>
+    <string name="notification_replay">重播</string>
+
+    <!-- 新安裝預設內容 -->
+    <string name="default_group_name">預設分組</string>
+    <string name="default_group_common">常用</string>
+    <string name="default_phrase_hello_label">你好</string>
+    <string name="default_phrase_hello_speech">你好</string>
+    <string name="default_phrase_thanks_label">謝謝</string>
+    <string name="default_phrase_thanks_speech">謝謝你</string>
+    <string name="default_phrase_character_label">我的角色</string>
+    <string name="default_phrase_character_speech">我今天出的角色是……</string>
+    <string name="default_phrase_cannot_speak_label">不能說話</string>
+    <string name="default_phrase_cannot_speak_speech">我現在不能說話，可以打字溝通</string>
+    <string name="default_phrase_water_label">喝水</string>
+    <string name="default_phrase_water_speech">我想喝點水</string>
+    <string name="default_phrase_rest_label">休息</string>
+    <string name="default_phrase_rest_speech">我想休息一下</string>
+    <string name="default_phrase_stamp_label">集郵</string>
+    <string name="default_phrase_stamp_speech">可以集郵嗎？</string>
+    <string name="default_phrase_expand_label">擴列</string>
+    <string name="default_phrase_expand_speech">可以擴列嗎？</string>
+    <string name="default_hint_text">點擊下方按鈕文字在此顯示</string>
+    <string name="voice_default_profile_name">預設自然聲線</string>
+    <string name="voice_clear_profile_name">清晰播報</string>
+    <string name="voice_lively_profile_name">元氣活潑</string>
 </resources>

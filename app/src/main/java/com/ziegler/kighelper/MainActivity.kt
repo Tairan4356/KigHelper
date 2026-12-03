@@ -170,7 +170,9 @@ class MainActivity : ComponentActivity() {
                             }
                         audioPlayerManager.stop()
                         ttsManager.speakTo(
-                            "已选择当前设备", voiceViewModel.activeProfile, deviceInfo
+                            getString(R.string.settings_playback_test_phrase),
+                            voiceViewModel.activeProfile,
+                            deviceInfo
                         )
                     },
                     onSynthesizeOnly = { text, profile ->

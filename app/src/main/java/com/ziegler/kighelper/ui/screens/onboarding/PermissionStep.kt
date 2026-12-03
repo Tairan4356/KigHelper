@@ -10,13 +10,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.InfiniteTransition
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -60,6 +54,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.utils.WindowConfig
 
 @Composable
@@ -69,6 +64,16 @@ fun PermissionStep(
     val context = LocalContext.current
     val activity = context as? Activity
     val lifecycleOwner = LocalLifecycleOwner.current
+    val appName = stringResource(R.string.app_name)
+    val notificationDeniedText = stringResource(
+        R.string.onboarding_permission_notification_denied
+    )
+    val overlayToastText = stringResource(
+        R.string.onboarding_permission_overlay_toast, appName
+    )
+    val openSettingsFailedText = stringResource(
+        R.string.onboarding_permission_open_settings_failed
+    )
 
     var notificationGranted by remember {
         mutableStateOf(
@@ -106,8 +111,9 @@ fun PermissionStep(
         if (isGranted && isDynamicIslandSupported()) {
             showDynamicIslandDialog = true
         } else if (!isGranted) {
-            Toast.makeText(context, "通知权限未开启，锁屏快捷控制可能受限", Toast.LENGTH_SHORT)
-                .show()
+            Toast.makeText(
+                context, notificationDeniedText, Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -129,7 +135,7 @@ fun PermissionStep(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "权限设置",
+            text = stringResource(R.string.onboarding_permission_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
@@ -138,7 +144,7 @@ fun PermissionStep(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "为了获得更好的体验，请授予以下权限",
+            text = stringResource(R.string.onboarding_permission_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -160,12 +166,12 @@ fun PermissionStep(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "通知权限",
+                        text = stringResource(R.string.onboarding_permission_notification_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "锁屏快捷控制需要通知权限",
+                        text = stringResource(R.string.onboarding_permission_notification_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -173,7 +179,7 @@ fun PermissionStep(
                 if (notificationGranted) {
                     Icon(
                         imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = "已授予",
+                        contentDescription = stringResource(R.string.onboarding_permission_granted),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
@@ -184,7 +190,7 @@ fun PermissionStep(
                                 notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             }
                         }) {
-                        Text("授予")
+                        Text(stringResource(R.string.onboarding_permission_grant))
                     }
                 }
             }
@@ -215,14 +221,14 @@ fun PermissionStep(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "开启后可显示应用状态，快速返回应用",
+                            text = stringResource(R.string.onboarding_permission_dynamic_island_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                     TextButton(
                         onClick = { showDynamicIslandDialog = true }) {
-                        Text("设置")
+                        Text(stringResource(R.string.onboarding_permission_dynamic_island_action))
                     }
                 }
             }
@@ -244,12 +250,12 @@ fun PermissionStep(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "悬浮窗权限",
+                        text = stringResource(R.string.onboarding_permission_overlay_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "锁屏显示需要悬浮窗权限",
+                        text = stringResource(R.string.onboarding_permission_overlay_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -257,7 +263,7 @@ fun PermissionStep(
                 if (overlayGranted) {
                     Icon(
                         imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = "已授予",
+                        contentDescription = stringResource(R.string.onboarding_permission_granted),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
@@ -270,19 +276,16 @@ fun PermissionStep(
                                         context
                                     )
                                 )
-                                val appName =
-                                    context.applicationInfo.loadLabel(context.packageManager)
-                                        .toString()
                                 Toast.makeText(
-                                    context, "请找到并开启 $appName 的权限", Toast.LENGTH_LONG
+                                    context, overlayToastText, Toast.LENGTH_LONG
                                 ).show()
                             } catch (_: Exception) {
                                 Toast.makeText(
-                                    context, "无法跳转设置，请手动开启权限", Toast.LENGTH_SHORT
+                                    context, openSettingsFailedText, Toast.LENGTH_SHORT
                                 ).show()
                             }
                         }) {
-                        Text("去设置")
+                        Text(stringResource(R.string.onboarding_permission_open_settings))
                     }
                 }
             }
@@ -315,17 +318,17 @@ fun PermissionStep(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "锁屏显示",
+                                text = stringResource(R.string.onboarding_permission_lock_screen_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 text = if (lockScreenTested && !lockScreenWorking) {
-                                    "锁屏显示异常，请检查权限设置"
+                                    stringResource(R.string.onboarding_permission_lock_screen_error)
                                 } else if (lockScreenTested) {
-                                    "锁屏显示已开启"
+                                    stringResource(R.string.onboarding_permission_lock_screen_enabled)
                                 } else {
-                                    "开启后可在锁屏使用应用，无需解锁手机"
+                                    stringResource(R.string.onboarding_permission_lock_screen_desc)
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -334,14 +337,14 @@ fun PermissionStep(
                         if (lockScreenTested && lockScreenWorking) {
                             Icon(
                                 imageVector = Icons.Filled.CheckCircle,
-                                contentDescription = "正常",
+                                contentDescription = stringResource(R.string.onboarding_permission_status_ok),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(24.dp)
                             )
                         } else if (lockScreenTested) {
                             Icon(
                                 imageVector = Icons.Filled.Warning,
-                                contentDescription = "异常",
+                                contentDescription = stringResource(R.string.onboarding_permission_status_error),
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(24.dp)
                             )
@@ -373,11 +376,11 @@ fun PermissionStep(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.size(8.dp))
-                            Text("启用锁屏显示")
+                            Text(stringResource(R.string.onboarding_permission_enable_lock_screen))
                         }
                     } else if (lockScreenWorking) {
                         Text(
-                            text = "锁屏显示功能正常",
+                            text = stringResource(R.string.onboarding_permission_lock_screen_working),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
@@ -393,7 +396,7 @@ fun PermissionStep(
                                     lockScreenWorking = false
                                 }, modifier = Modifier.weight(1f)
                             ) {
-                                Text("重试")
+                                Text(stringResource(R.string.common_retry))
                             }
                             Button(
                                 onClick = {
@@ -404,12 +407,13 @@ fun PermissionStep(
                                         )
                                         context.startActivity(intent)
                                     } catch (_: Exception) {
-                                        Toast.makeText(context, "无法跳转设置", Toast.LENGTH_SHORT)
-                                            .show()
+                                        Toast.makeText(
+                                            context, openSettingsFailedText, Toast.LENGTH_SHORT
+                                        ).show()
                                     }
                                 }, modifier = Modifier.weight(1f)
                             ) {
-                                Text("去设置")
+                                Text(stringResource(R.string.onboarding_permission_open_settings))
                             }
                         }
                     }
@@ -420,7 +424,7 @@ fun PermissionStep(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "不同机型的系统权限设置存在差异\n请根据实际情况手动开启相关权限",
+            text = stringResource(R.string.onboarding_permission_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -430,9 +434,9 @@ fun PermissionStep(
     if (showLockScreenDialog) {
         AlertDialog(
             onDismissRequest = { showLockScreenDialog = false },
-            title = { Text("锁屏显示测试") },
+            title = { Text(stringResource(R.string.onboarding_permission_test_title)) },
             text = {
-                Text("请锁屏后查看应用是否正常显示在锁屏上")
+                Text(stringResource(R.string.onboarding_permission_test_body))
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -440,7 +444,7 @@ fun PermissionStep(
                     lockScreenWorking = true
                     showLockScreenDialog = false
                 }) {
-                    Text("正常显示")
+                    Text(stringResource(R.string.onboarding_permission_test_ok))
                 }
             },
             dismissButton = {
@@ -449,7 +453,7 @@ fun PermissionStep(
                     lockScreenWorking = false
                     showLockScreenDialog = false
                 }) {
-                    Text("未正常显示")
+                    Text(stringResource(R.string.onboarding_permission_test_fail))
                 }
             })
     }
@@ -457,13 +461,13 @@ fun PermissionStep(
     if (showDynamicIslandDialog) {
         AlertDialog(
             onDismissRequest = { showDynamicIslandDialog = false },
-            title = { Text("实时通知设置") },
+            title = { Text(stringResource(R.string.onboarding_permission_dynamic_island_title)) },
             text = {
                 Text(getDynamicIslandHint())
             },
             confirmButton = {
                 TextButton(onClick = { showDynamicIslandDialog = false }) {
-                    Text("关闭")
+                    Text(stringResource(R.string.common_close))
                 }
             })
     }
@@ -481,56 +485,104 @@ private fun isDynamicIslandSupported(): Boolean {
     }
 }
 
+@Composable
 private fun getDynamicIslandFeatureName(): String {
     val manufacturer = Build.MANUFACTURER.lowercase()
     return when {
-        manufacturer.contains("xiaomi") || manufacturer.contains("redmi") || manufacturer.contains("poco") -> "开启超级岛"
-        manufacturer.contains("oppo") || manufacturer.contains("realme") || manufacturer.contains("oneplus") -> "开启流体云"
-        manufacturer.contains("vivo") || manufacturer.contains("iqoo") -> "开启原子通知"
-        manufacturer.contains("huawei") || manufacturer.contains("honor") -> "开启灵动胶囊"
-        manufacturer.contains("samsung") || manufacturer.contains("galaxy") -> "开启智能弹出视图"
-        else -> "开启实时通知（灵动岛）"
+        manufacturer.contains("xiaomi") || manufacturer.contains("redmi") || manufacturer.contains("poco") -> stringResource(
+            R.string.onboarding_dynamic_island_feature_xiaomi
+        )
+
+        manufacturer.contains("oppo") || manufacturer.contains("realme") || manufacturer.contains("oneplus") -> stringResource(
+            R.string.onboarding_dynamic_island_feature_oppo
+        )
+
+        manufacturer.contains("vivo") || manufacturer.contains("iqoo") -> stringResource(
+            R.string.onboarding_dynamic_island_feature_vivo
+        )
+
+        manufacturer.contains("huawei") || manufacturer.contains("honor") -> stringResource(
+            R.string.onboarding_dynamic_island_feature_huawei
+        )
+
+        manufacturer.contains("samsung") || manufacturer.contains("galaxy") -> stringResource(
+            R.string.onboarding_dynamic_island_feature_samsung
+        )
+
+        else -> stringResource(R.string.onboarding_dynamic_island_feature_generic)
     }
 }
 
+@Composable
 private fun getDynamicIslandHint(): String {
     val manufacturer = Build.MANUFACTURER.lowercase()
+    val appName = stringResource(R.string.app_name)
     return when {
-        manufacturer.contains("xiaomi") || manufacturer.contains("redmi") || manufacturer.contains("poco") -> "小米/红米手机支持「超级岛」功能：\n\n1. 设置 → 通知与控制中心 → 超级岛 → 开启\n2. 找到「娃语」应用 → 允许显示超级岛\n3. 超级岛可在锁屏和桌面显示短语内容\n\n开启后，应用置于后台时会在屏幕顶部显示超级岛提示。"
+        manufacturer.contains("xiaomi") || manufacturer.contains("redmi") || manufacturer.contains("poco") -> stringResource(
+            R.string.onboarding_dynamic_island_hint_xiaomi, appName
+        )
 
-        manufacturer.contains("oppo") || manufacturer.contains("realme") || manufacturer.contains("oneplus") -> "OPPO/Realme/一加手机支持「流体云」功能：\n\n1. 设置 → 通知与状态栏 → 流体云 → 开启\n2. 找到「娃语」应用 → 允许显示流体云\n3. 流体云可在锁屏和桌面显示短语内容\n\n开启后，应用置于后台时会在屏幕顶部显示流体云提示。"
+        manufacturer.contains("oppo") || manufacturer.contains("realme") || manufacturer.contains("oneplus") -> stringResource(
+            R.string.onboarding_dynamic_island_hint_oppo, appName
+        )
 
-        manufacturer.contains("vivo") || manufacturer.contains("iqoo") -> "vivo/iQOO手机支持「原子通知」功能：\n\n1. 设置 → 通知与状态栏 → 原子通知 → 开启\n2. 找到「娃语」应用 → 允许显示原子通知\n3. 原子通知可在锁屏和桌面显示短语内容\n\n开启后，应用置于后台时会在屏幕顶部显示原子通知提示。"
+        manufacturer.contains("vivo") || manufacturer.contains("iqoo") -> stringResource(
+            R.string.onboarding_dynamic_island_hint_vivo, appName
+        )
 
-        manufacturer.contains("huawei") || manufacturer.contains("honor") -> "华为/荣耀手机支持「灵动胶囊」功能：\n\n1. 设置 → 通知和状态栏 → 灵动胶囊 → 开启\n2. 找到「娃语」应用 → 允许显示灵动胶囊\n3. 灵动胶囊可在锁屏和桌面显示短语内容\n\n开启后，应用置于后台时会在屏幕顶部显示灵动胶囊提示。"
+        manufacturer.contains("huawei") || manufacturer.contains("honor") -> stringResource(
+            R.string.onboarding_dynamic_island_hint_huawei, appName
+        )
 
-        manufacturer.contains("samsung") || manufacturer.contains("galaxy") -> "三星手机支持「智能弹出视图」功能：\n\n1. 设置 → 通知 → 高级设置 → 智能弹出视图\n2. 找到「娃语」应用 → 允许显示\n3. 智能弹出视图可在锁屏和桌面显示短语内容\n\n开启后，应用置于后台时会在屏幕顶部显示弹出视图提示。"
+        manufacturer.contains("samsung") || manufacturer.contains("galaxy") -> stringResource(
+            R.string.onboarding_dynamic_island_hint_samsung, appName
+        )
 
-        else -> "如果您的手机支持实时通知（灵动岛）功能，可以在通知设置中开启相关权限，以便在锁屏和桌面显示短语内容提示。"
+        else -> stringResource(R.string.onboarding_dynamic_island_hint_generic, appName)
     }
 }
 
+@Composable
 private fun getLockScreenPermissionHint(): String {
     val manufacturer = Build.MANUFACTURER.lowercase()
+    val appName = stringResource(R.string.app_name)
     return when {
-        manufacturer.contains("xiaomi") || manufacturer.contains("redmi") || manufacturer.contains("poco") -> "小米/红米手机请检查：\n1. 设置 → 应用设置 → 应用管理 → 娃语 → 权限管理 → 显示在锁屏上\n2. 设置 → 应用设置 → 应用管理 → 娃语 → 显示在其他应用上层\n3. 设置 → 锁屏 → 锁屏画报/锁屏签名 → 关闭（如有）\n4. 设置 → 省电与电池 → 应用智能省电 → 娃语 → 无限制"
+        manufacturer.contains("xiaomi") || manufacturer.contains("redmi") || manufacturer.contains("poco") -> stringResource(
+            R.string.onboarding_lock_screen_hint_xiaomi, appName
+        )
 
-        manufacturer.contains("huawei") || manufacturer.contains("honor") -> "华为/荣耀手机请检查：\n1. 设置 → 应用和服务 → 应用管理 → 娃语 → 权限 → 悬浮窗\n2. 设置 → 应用和服务 → 应用管理 → 娃语 → 通知管理 → 允许通知\n3. 设置 → 电池 → 应用启动管理 → 娃语 → 手动管理（全部开启）\n4. 设置 → 显示和亮度 → 息屏显示 → 关闭（如有）"
+        manufacturer.contains("huawei") || manufacturer.contains("honor") -> stringResource(
+            R.string.onboarding_lock_screen_hint_huawei, appName
+        )
 
-        manufacturer.contains("oppo") || manufacturer.contains("realme") || manufacturer.contains("oneplus") -> "OPPO/Realme/一加手机请检查：\n1. 设置 → 应用管理 → 娃语 → 悬浮窗 → 允许\n2. 设置 → 应用管理 → 娃语 → 通知管理 → 允许通知\n3. 设置 → 电池 → 更多 → 电池优化 → 娃语 → 不优化\n4. 设置 → 通知与状态栏 → 悬浮通知 → 娃语 → 允许"
+        manufacturer.contains("oppo") || manufacturer.contains("realme") || manufacturer.contains("oneplus") -> stringResource(
+            R.string.onboarding_lock_screen_hint_oppo, appName
+        )
 
-        manufacturer.contains("vivo") || manufacturer.contains("iqoo") -> "vivo/iQOO手机请检查：\n1. 设置 → 应用与权限 → 权限管理 → 悬浮窗 → 娃语 → 允许\n2. 设置 → 应用与权限 → 应用管理 → 娃语 → 通知 → 允许\n3. 设置 → 电池 → 后台高耗电 → 娃语 → 允许\n4. 设置 → 锁屏与壁纸 → 锁屏设置 → 关闭智能锁屏（如有）"
+        manufacturer.contains("vivo") || manufacturer.contains("iqoo") -> stringResource(
+            R.string.onboarding_lock_screen_hint_vivo, appName
+        )
 
-        manufacturer.contains("samsung") || manufacturer.contains("galaxy") -> "三星手机请检查：\n1. 设置 → 应用程序 → 娃语 → 查看所有应用权限 → 悬浮窗 → 允许\n2. 设置 → 应用程序 → 娃语 → 电池 → 不受限制\n3. 设置 → 通知 → 高级设置 → 允许通知\n4. 设置 → 锁屏 → 关闭Always On Display（如有）"
+        manufacturer.contains("samsung") || manufacturer.contains("galaxy") -> stringResource(
+            R.string.onboarding_lock_screen_hint_samsung, appName
+        )
 
-        manufacturer.contains("meizu") -> "魅族手机请检查：\n1. 设置 → 应用管理 → 娃语 → 权限管理 → 悬浮窗 → 允许\n2. 设置 → 应用管理 → 娃语 → 通知 → 允许\n3. 设置 → 电量管理 → 自启动管理 → 娃语 → 允许\n4. 设置 → 显示 → 息屏显示 → 关闭（如有）"
+        manufacturer.contains("meizu") -> stringResource(
+            R.string.onboarding_lock_screen_hint_meizu, appName
+        )
 
-        manufacturer.contains("sony") -> "索尼手机请检查：\n1. 设置 → 应用程序 → 娃语 → 高级 → 显示在其他应用上层\n2. 设置 → 应用程序 → 娃语 → 通知 → 允许\n3. 设置 → 电池 → 电池优化 → 娃语 → 不优化"
+        manufacturer.contains("sony") -> stringResource(
+            R.string.onboarding_lock_screen_hint_sony, appName
+        )
 
-        manufacturer.contains("nokia") || manufacturer.contains("hmd") -> "诺基亚手机请检查：\n1. 设置 → 应用程序 → 娃语 → 显示在其他应用上层 → 允许\n2. 设置 → 应用程序 → 娃语 → 通知 → 允许\n3. 设置 → 电池 → 电池优化 → 娃语 → 不优化"
+        manufacturer.contains("nokia") || manufacturer.contains("hmd") -> stringResource(
+            R.string.onboarding_lock_screen_hint_nokia, appName
+        )
 
-        manufacturer.contains("motorola") || manufacturer.contains("lenovo") -> "摩托罗拉/联想手机请检查：\n1. 设置 → 应用程序 → 娃语 → 显示在其他应用上层 → 允许\n2. 设置 → 应用程序 → 娃语 → 电池 → 不受限\n3. 设置 → 应用程序 → 娃语 → 通知 → 允许"
+        manufacturer.contains("motorola") || manufacturer.contains("lenovo") -> stringResource(
+            R.string.onboarding_lock_screen_hint_motorola, appName
+        )
 
-        else -> "请确保已授予以下权限：\n1. 显示在其他应用上层（悬浮窗权限）\n2. 显示在锁屏上（锁屏显示权限）\n3. 允许通知\n4. 电池优化设为不优化/不受限制\n5. 允许自启动"
+        else -> stringResource(R.string.onboarding_lock_screen_hint_generic, appName)
     }
 }

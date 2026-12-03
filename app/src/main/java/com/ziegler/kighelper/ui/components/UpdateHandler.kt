@@ -1,7 +1,7 @@
 package com.ziegler.kighelper.ui.components
 
-import android.content.Intent
 import android.content.Context
+import android.content.Intent
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -12,10 +12,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.utils.UpdateConfig
 import com.ziegler.kighelper.utils.UpdateManager
 import kotlinx.coroutines.launch
@@ -35,7 +37,7 @@ fun UpdateHandler(
         viewModel.updateInfo?.let { info ->
             AlertDialog(
                 onDismissRequest = { viewModel.dismissUpdate() },
-                title = { Text("发现新版本 v${info.versionName}") },
+                title = { Text(stringResource(R.string.update_available_title, info.versionName)) },
                 text = { Text(info.updateContent) },
                 confirmButton = {
                     Button(onClick = {
@@ -43,12 +45,12 @@ fun UpdateHandler(
                         context.startActivity(intent)
                         viewModel.dismissUpdate()
                     }) {
-                        Text("更新")
+                        Text(stringResource(R.string.update_action))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { viewModel.dismissUpdate() }) {
-                        Text("暂不")
+                        Text(stringResource(R.string.update_later))
                     }
                 })
         }

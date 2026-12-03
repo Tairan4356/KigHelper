@@ -34,10 +34,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.ui.SocialCardViewModel
 import com.ziegler.kighelper.ui.components.SocialCard
 import com.ziegler.kighelper.widget.SocialCardWidgetReceiver
@@ -58,11 +60,19 @@ fun SocialCardStep(
 
     val context = LocalContext.current
     val appWidgetManager = remember(context) { AppWidgetManager.getInstance(context) }
+    val widgetUnsupportedText = stringResource(
+        R.string.onboarding_social_card_widget_unsupported
+    )
+    val widgetPinFailedText = stringResource(
+        R.string.onboarding_social_card_widget_pin_failed
+    )
 
     fun pinWidgetToHomeScreen(receiver: Class<out AppWidgetProvider>, requestCode: Int) {
         val provider = ComponentName(context, receiver)
         if (!appWidgetManager.isRequestPinAppWidgetSupported()) {
-            Toast.makeText(context, "当前设备不支持桌面小组件", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context, widgetUnsupportedText, Toast.LENGTH_SHORT
+            ).show()
             return
         }
         // 用户完成摆放时通知应用的回调（操作失败时不会回调）
@@ -74,7 +84,9 @@ fun SocialCardStep(
         )
         val pinned = appWidgetManager.requestPinAppWidget(provider, null, successCallback)
         if (!pinned) {
-            Toast.makeText(context, "无法添加到桌面，请手动长按桌面添加小组件", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context, widgetPinFailedText, Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -96,7 +108,7 @@ fun SocialCardStep(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "扩列卡片",
+            text = stringResource(R.string.onboarding_social_card_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
@@ -105,7 +117,7 @@ fun SocialCardStep(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "创建你的专属社交名片，让更多人认识你",
+            text = stringResource(R.string.onboarding_social_card_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -124,8 +136,7 @@ fun SocialCardStep(
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
-            onClick = onNavigateToEdit,
-            modifier = Modifier.fillMaxWidth()
+            onClick = onNavigateToEdit, modifier = Modifier.fillMaxWidth()
         ) {
             Icon(
                 imageVector = Icons.Filled.Edit,
@@ -133,14 +144,13 @@ fun SocialCardStep(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.size(8.dp))
-            Text("编辑卡片")
+            Text(stringResource(R.string.onboarding_social_card_edit))
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
+            modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant
             )
         ) {
@@ -158,14 +168,14 @@ fun SocialCardStep(
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                     Text(
-                        text = "添加到主屏幕",
+                        text = stringResource(R.string.onboarding_social_card_widget_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "将扩列卡片添加到主屏幕展示",
+                    text = stringResource(R.string.onboarding_social_card_widget_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -177,24 +187,20 @@ fun SocialCardStep(
                     OutlinedButton(
                         onClick = {
                             pinWidgetToHomeScreen(
-                                SocialCardWidgetReceiver::class.java,
-                                REQUEST_CODE_PIN_4X2
+                                SocialCardWidgetReceiver::class.java, REQUEST_CODE_PIN_4X2
                             )
-                        },
-                        modifier = Modifier.weight(1f)
+                        }, modifier = Modifier.weight(1f)
                     ) {
-                        Text("添加小卡片")
+                        Text(stringResource(R.string.onboarding_social_card_widget_add_small))
                     }
                     OutlinedButton(
                         onClick = {
                             pinWidgetToHomeScreen(
-                                SocialCardWidgetReceiverLarge::class.java,
-                                REQUEST_CODE_PIN_4X4
+                                SocialCardWidgetReceiverLarge::class.java, REQUEST_CODE_PIN_4X4
                             )
-                        },
-                        modifier = Modifier.weight(1f)
+                        }, modifier = Modifier.weight(1f)
                     ) {
-                        Text("添加大卡片")
+                        Text(stringResource(R.string.onboarding_social_card_widget_add_large))
                     }
                 }
             }

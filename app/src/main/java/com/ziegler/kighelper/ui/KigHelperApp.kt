@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -47,6 +48,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.Phrase
 import com.ziegler.kighelper.data.VoiceProfile
 import com.ziegler.kighelper.data.camera.CameraProvider
@@ -296,6 +298,8 @@ fun KigHelperApp(
                             socialCardViewModel = socialCardViewModel,
                             onComplete = { route ->
                                 onboardingViewModel.completeOnboarding()
+                                viewModel.ensureLocalizedDefaults()
+                                voiceViewModel.ensureLocalizedDefaults()
                                 navController.navigate(route ?: homeRoute) {
                                     popUpTo(AppRoutes.ONBOARDING) { inclusive = true }
                                 }
@@ -358,7 +362,8 @@ fun KigHelperApp(
                             fontSize = settings.fontSize,
                             hapticFeedback = settings.hapticFeedback,
                             displayColorInverted = settings.displayColorInverted,
-                            hintText = settings.displayHintText,
+                            hintText = settings.displayHintText
+                                ?: stringResource(R.string.default_hint_text),
                             sharedTransitionScope = this@SharedTransitionLayout
                         )
                     }

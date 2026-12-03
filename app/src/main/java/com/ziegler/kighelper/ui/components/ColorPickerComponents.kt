@@ -3,6 +3,7 @@ package com.ziegler.kighelper.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,8 +36,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.ziegler.kighelper.ui.theme.PresetColorNames
+import com.ziegler.kighelper.R
+import com.ziegler.kighelper.ui.theme.PresetColorNameRes
 import com.ziegler.kighelper.ui.theme.PresetColors
 
 @Composable
@@ -54,7 +59,7 @@ fun PresetColorGrid(
                     if (index < PresetColors.size) {
                         PresetColorItem(
                             color = PresetColors[index],
-                            name = PresetColorNames[index],
+                            name = stringResource(PresetColorNameRes[index]),
                             selected = selectedIndex == index,
                             onClick = { onColorSelected(index) },
                             modifier = Modifier.weight(1f),
@@ -136,7 +141,7 @@ fun CustomColorSelector(
         )
         Spacer(modifier = Modifier.width(12.dp))
         Button(onClick = onClick) {
-            Text("选择颜色")
+            Text(stringResource(R.string.settings_color_choose))
         }
     }
 }
@@ -157,74 +162,79 @@ fun ColorPickerDialog(
         )
     }
 
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("选择颜色") }, text = {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape)
-                    .background(Color(selectedColor.toInt()))
-                    .border(2.dp, MaterialTheme.colorScheme.outline, CircleShape)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_color_choose)) },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("#", style = MaterialTheme.typography.bodyLarge)
-                Spacer(modifier = Modifier.width(4.dp))
-                OutlinedTextField(
-                    value = hexInput,
-                    onValueChange = { input ->
-                        val filtered =
-                            input.filter { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
-                        if (filtered.length <= 6) {
-                            hexInput = filtered
-                            if (filtered.length == 6) {
-                                val colorLong = filtered.toLong(16) or 0xFF000000
-                                selectedColor = colorLong
-                            }
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge
+                Box(
+                    modifier = Modifier
+                        .size(80.dp)
+                        .clip(CircleShape)
+                        .background(Color(selectedColor.toInt()))
+                        .border(2.dp, MaterialTheme.colorScheme.outline, CircleShape)
                 )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-            ColorChannelSlider(
-                label = "R", value = red, color = Color.Red, onValueChange = { newRed ->
-                    selectedColor =
-                        0xFF000000 or (newRed.toLong() shl 16) or (green.toLong() shl 8) or blue.toLong()
-                    hexInput = String.format("%06X", selectedColor.toInt() and 0xFFFFFF)
-                })
-            ColorChannelSlider(
-                label = "G", value = green, color = Color.Green, onValueChange = { newGreen ->
-                    selectedColor =
-                        0xFF000000 or (red.toLong() shl 16) or (newGreen.toLong() shl 8) or blue.toLong()
-                    hexInput = String.format("%06X", selectedColor.toInt() and 0xFFFFFF)
-                })
-            ColorChannelSlider(
-                label = "B", value = blue, color = Color.Blue, onValueChange = { newBlue ->
-                    selectedColor =
-                        0xFF000000 or (red.toLong() shl 16) or (green.toLong() shl 8) or newBlue.toLong()
-                    hexInput = String.format("%06X", selectedColor.toInt() and 0xFFFFFF)
-                })
-        }
-    }, confirmButton = {
-        Button(onClick = { onColorSelected(selectedColor) }) {
-            Text("确定")
-        }
-    }, dismissButton = {
-        OutlinedButton(onClick = onDismiss) {
-            Text("取消")
-        }
-    })
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("#", style = MaterialTheme.typography.bodyLarge)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    OutlinedTextField(
+                        value = hexInput,
+                        onValueChange = { input ->
+                            val filtered =
+                                input.filter { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
+                            if (filtered.length <= 6) {
+                                hexInput = filtered
+                                if (filtered.length == 6) {
+                                    val colorLong = filtered.toLong(16) or 0xFF000000
+                                    selectedColor = colorLong
+                                }
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+
+                ColorChannelSlider(
+                    label = "R", value = red, color = Color.Red, onValueChange = { newRed ->
+                        selectedColor =
+                            0xFF000000 or (newRed.toLong() shl 16) or (green.toLong() shl 8) or blue.toLong()
+                        hexInput = String.format("%06X", selectedColor.toInt() and 0xFFFFFF)
+                    })
+                ColorChannelSlider(
+                    label = "G", value = green, color = Color.Green, onValueChange = { newGreen ->
+                        selectedColor =
+                            0xFF000000 or (red.toLong() shl 16) or (newGreen.toLong() shl 8) or blue.toLong()
+                        hexInput = String.format("%06X", selectedColor.toInt() and 0xFFFFFF)
+                    })
+                ColorChannelSlider(
+                    label = "B", value = blue, color = Color.Blue, onValueChange = { newBlue ->
+                        selectedColor =
+                            0xFF000000 or (red.toLong() shl 16) or (green.toLong() shl 8) or newBlue.toLong()
+                        hexInput = String.format("%06X", selectedColor.toInt() and 0xFFFFFF)
+                    })
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onColorSelected(selectedColor) }) {
+                Text(stringResource(R.string.common_done))
+            }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        })
 }
 
 @Composable
@@ -244,12 +254,10 @@ private fun ColorChannelSlider(
             color = color,
             modifier = Modifier.width(20.dp)
         )
-        Slider(
+        Slider(state = rememberSliderState(
             value = value.toFloat(),
-            onValueChange = { onValueChange(it.toInt()) },
-            valueRange = 0f..255f,
-            modifier = Modifier.weight(1f)
-        )
+            steps = 0, trackRange = 0f..255f
+        ), onValueChange = { onValueChange(it.toInt()) }, modifier = Modifier.weight(1f), enabled = true, onValueChangeFinished = null, colors = SliderDefaults.colors(), interactionSource = remember<androidx.compose.foundation.interaction.MutableInteractionSource> { MutableInteractionSource() })
         Text(
             "$value", style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(32.dp)
         )

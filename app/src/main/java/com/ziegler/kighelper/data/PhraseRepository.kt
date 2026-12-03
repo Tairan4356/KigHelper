@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.core.content.edit
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +26,9 @@ interface PhraseRepository {
     suspend fun savePhrases(phrases: List<Phrase>)
     suspend fun getGroups(): List<PhraseGroup>
     suspend fun saveGroups(groups: List<PhraseGroup>)
+
+    /** 首次引导完成后按当前应用语言补齐默认短语/分组；已有数据不覆盖。 */
+    suspend fun ensureDefaults()
     suspend fun resetPhrases()
     suspend fun saveLastUsedPhrase(phrase: Phrase)
     suspend fun getLastUsedPhrase(): Phrase?
@@ -50,6 +54,10 @@ class SharedPreferencesPhraseRepository(
     private val _groupsFlow = MutableSharedFlow<List<PhraseGroup>>(replay = 1)
 
     init {
+        // 首次引导完成前不生成默认内容，避免用户在选择语言前就按系统语言落盘。
+        if (OnboardingState.isCompleted(appContext)) {
+            ensureDefaultsInternal()
+        }
         // 初始加载一次数据，使 Flow 拥有初值
         _phrasesFlow.tryEmit(getPhrasesSync())
         _groupsFlow.tryEmit(getGroupsSync())
@@ -63,13 +71,44 @@ class SharedPreferencesPhraseRepository(
     }
 
     private fun getPhrasesSync(): List<Phrase> {
-        val json = prefs.getString(PHRASES_KEY, null) ?: return Phrase.DEFAULT_PHRASES
+        val json = prefs.getString(PHRASES_KEY, null) ?: return emptyList()
         return runCatching {
-            gson.fromJson<List<Phrase>>(json, phraseListType) ?: Phrase.DEFAULT_PHRASES
+            gson.fromJson<List<Phrase>>(json, phraseListType) ?: localizedDefaultPhrases()
         }.getOrElse { error ->
             Log.w(TAG, "短语数据解析失败，已回退到默认短语", error)
-            Phrase.DEFAULT_PHRASES
+            localizedDefaultPhrases()
         }
+    }
+
+    private fun localizedDefaultPhrases(): List<Phrase> {
+        return DefaultContent.phrases(AppLocaleStore.currentLocalizedContext(appContext))
+    }
+
+    private fun localizedDefaultGroups(): List<PhraseGroup> {
+        return DefaultContent.groups(AppLocaleStore.currentLocalizedContext(appContext))
+    }
+
+    /** 仅在对应 key 缺失时生成默认内容，已有用户数据完全不覆盖。 */
+    private fun ensureDefaultsInternal() {
+        val phrasesMissing = prefs.getString(PHRASES_KEY, null) == null
+        val groupsMissing = prefs.getString(GROUPS_KEY, null) == null
+        if (!phrasesMissing && !groupsMissing) return
+
+        val localizedContext = AppLocaleStore.currentLocalizedContext(appContext)
+        prefs.edit(commit = true) {
+            if (phrasesMissing) {
+                putString(PHRASES_KEY, gson.toJson(DefaultContent.phrases(localizedContext)))
+            }
+            if (groupsMissing) {
+                putString(GROUPS_KEY, gson.toJson(DefaultContent.groups(localizedContext)))
+            }
+        }
+    }
+
+    override suspend fun ensureDefaults() = withContext(ioDispatcher) {
+        ensureDefaultsInternal()
+        _phrasesFlow.emit(getPhrasesSync())
+        _groupsFlow.emit(getGroupsSync())
     }
 
     /**
@@ -86,12 +125,12 @@ class SharedPreferencesPhraseRepository(
     }
 
     private fun getGroupsSync(): List<PhraseGroup> {
-        val json = prefs.getString(GROUPS_KEY, null) ?: return PhraseGroup.DEFAULT_GROUPS
+        val json = prefs.getString(GROUPS_KEY, null) ?: return emptyList()
         return runCatching {
-            gson.fromJson<List<PhraseGroup>>(json, groupListType) ?: PhraseGroup.DEFAULT_GROUPS
+            gson.fromJson<List<PhraseGroup>>(json, groupListType) ?: localizedDefaultGroups()
         }.getOrElse { error ->
             Log.w(TAG, "分组数据解析失败，已回退到默认分组", error)
-            PhraseGroup.DEFAULT_GROUPS
+            localizedDefaultGroups()
         }
     }
 
@@ -102,12 +141,15 @@ class SharedPreferencesPhraseRepository(
     }
 
     override suspend fun resetPhrases() = withContext(ioDispatcher) {
+        val localizedContext = AppLocaleStore.currentLocalizedContext(appContext)
+        val phrases = DefaultContent.phrases(localizedContext)
+        val groups = DefaultContent.groups(localizedContext)
         prefs.edit(commit = true) {
-            remove(PHRASES_KEY)
-            remove(GROUPS_KEY)
+            putString(PHRASES_KEY, gson.toJson(phrases))
+            putString(GROUPS_KEY, gson.toJson(groups))
         }
-        _phrasesFlow.emit(Phrase.DEFAULT_PHRASES)
-        _groupsFlow.emit(PhraseGroup.DEFAULT_GROUPS)
+        _phrasesFlow.emit(phrases)
+        _groupsFlow.emit(groups)
     }
 
     /**

@@ -40,8 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.AppSettings
 import com.ziegler.kighelper.ui.SettingsViewModel
 import com.ziegler.kighelper.ui.navigation.AppRoutes
@@ -59,9 +61,12 @@ internal fun SettingsNavigationSection(
     var showDialog by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
 
-    SettingSection(title = "导航栏", icon = Icons.Filled.DashboardCustomize) {
+    SettingSection(
+        title = stringResource(R.string.settings_navigation_section),
+        icon = Icons.Filled.DashboardCustomize
+    ) {
         Text(
-            "自定义底部或侧边导航栏显示的页面与顺序，第一个启用的页面将作为首页。",
+            stringResource(R.string.settings_navigation_description),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -75,12 +80,12 @@ internal fun SettingsNavigationSection(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.size(8.dp))
-            Text("自定义导航栏")
+            Text(stringResource(R.string.settings_navigation_customize))
         }
         Spacer(modifier = Modifier.size(16.dp))
         SettingSwitch(
-            title = "扩列卡片",
-            subtitle = "在工具页显示扩列卡片",
+            title = stringResource(R.string.settings_navigation_social_card_title),
+            subtitle = stringResource(R.string.settings_navigation_social_card_desc),
             checked = settings.socialCardVisible,
             onCheckedChange = viewModel::updateSocialCardVisible
         )
@@ -154,10 +159,13 @@ private fun NavigationCustomizationDialog(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
-                Text("自定义导航栏", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    stringResource(R.string.settings_navigation_customize),
+                    style = MaterialTheme.typography.titleLarge
+                )
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(
-                    "拖动排序，第一个启用的页面将作为首页。",
+                    stringResource(R.string.settings_navigation_drag_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -208,7 +216,7 @@ private fun NavigationCustomizationDialog(
                             localOrder.toList() != initialOrder || settings.disabledNavigationRoutes != initialDisabledRoutes
                         onComplete(navigationChanged)
                     }) {
-                        Text("完成")
+                        Text(stringResource(R.string.common_done))
                     }
                 }
             }
@@ -247,7 +255,7 @@ private fun NavigationPageRow(
         ) {
             Icon(
                 imageVector = Icons.Filled.DragIndicator,
-                contentDescription = "拖拽排序",
+                contentDescription = stringResource(R.string.settings_navigation_drag_handle),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .size(24.dp)
@@ -265,7 +273,7 @@ private fun NavigationPageRow(
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = destination.label,
+                        text = stringResource(destination.labelRes),
                         style = MaterialTheme.typography.bodyLarge,
                         color = if (enabled) MaterialTheme.colorScheme.onSurface
                         else MaterialTheme.colorScheme.onSurfaceVariant
@@ -277,13 +285,13 @@ private fun NavigationPageRow(
                 }
                 if (!canDisable) {
                     Text(
-                        "固定显示",
+                        stringResource(R.string.settings_navigation_fixed),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
                 } else if (!enabled) {
                     Text(
-                        "已隐藏",
+                        stringResource(R.string.settings_navigation_hidden),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -304,7 +312,7 @@ private fun HomeBadge() {
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
     ) {
         Text(
-            text = "首页",
+            text = stringResource(R.string.settings_navigation_home),
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )

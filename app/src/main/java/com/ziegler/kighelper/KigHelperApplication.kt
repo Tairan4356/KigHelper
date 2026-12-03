@@ -2,6 +2,8 @@ package com.ziegler.kighelper
 
 import android.app.Application
 import android.content.Context
+import android.os.Build
+import androidx.camera.camera2.Camera2Config
 import androidx.camera.core.CameraXConfig
 import coil.ImageLoader
 import coil.ImageLoaderFactory
@@ -26,5 +28,11 @@ class KigHelperApplication : Application(), ImageLoaderFactory, CameraXConfig.Pr
         return ImageLoader.Builder(this).components { add(ImageDecoderDecoder.Factory()) }.build()
     }
 
-    override fun getCameraXConfig(): CameraXConfig = HiddenCameraConfig.create(this)
+    override fun getCameraXConfig(): CameraXConfig {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            HiddenCameraConfig.create(this)
+        } else {
+            Camera2Config.defaultConfig()
+        }
+    }
 }

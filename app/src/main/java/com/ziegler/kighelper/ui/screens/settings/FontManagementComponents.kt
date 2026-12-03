@@ -44,9 +44,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.FontCatalogItem
 import com.ziegler.kighelper.ui.FontDownloadState
 import com.ziegler.kighelper.utils.InstalledFont
@@ -74,7 +77,7 @@ fun OnlineFontSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "在线字体",
+                stringResource(R.string.settings_fonts_online),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Medium
             )
@@ -84,14 +87,17 @@ fun OnlineFontSection(
                         modifier = Modifier.size(20.dp), strokeWidth = 2.dp
                     )
                 } else {
-                    Icon(Icons.Default.Refresh, contentDescription = "刷新")
+                    Icon(
+                        Icons.Default.Refresh,
+                        contentDescription = stringResource(R.string.settings_fonts_refresh)
+                    )
                 }
             }
         }
 
         if (fonts.isNullOrEmpty() && !isLoading) {
             Text(
-                "无法加载字体目录，请检查网络后重试",
+                stringResource(R.string.settings_fonts_load_failed),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
@@ -120,12 +126,17 @@ private fun DownloadProgressCard(state: FontDownloadState) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "正在下载: ${state.currentFont}",
+                    stringResource(R.string.settings_fonts_downloading, state.currentFont),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    "${state.currentWeight} (${state.completedWeights}/${state.totalWeights})",
+                    stringResource(
+                        R.string.settings_fonts_weight_progress,
+                        state.currentWeight,
+                        state.completedWeights,
+                        state.totalWeights
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -199,7 +210,10 @@ private fun OnlineFontCard(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("已安装", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.settings_fonts_installed),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 } else {
                     TextButton(
@@ -211,7 +225,7 @@ private fun OnlineFontCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("安装")
+                        Text(stringResource(R.string.settings_fonts_install))
                     }
                 }
             }
@@ -221,8 +235,14 @@ private fun OnlineFontCard(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("删除字体") },
-            text = { Text("确定要删除「${font.displayName}」吗？") },
+            title = { Text(stringResource(R.string.settings_fonts_delete_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.settings_fonts_delete_message, font.displayName
+                    )
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -232,12 +252,12 @@ private fun OnlineFontCard(
                         contentColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text("删除")
+                    Text(stringResource(R.string.common_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("取消")
+                    Text(stringResource(R.string.common_cancel))
                 }
             })
     }
@@ -262,7 +282,7 @@ fun InstalledFontsSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "已安装字体",
+                stringResource(R.string.settings_fonts_installed),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Medium
             )
@@ -273,13 +293,13 @@ fun InstalledFontsSection(
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("导入字体文件")
+                Text(stringResource(R.string.settings_fonts_import))
             }
         }
 
         if (fonts.isEmpty()) {
             Text(
-                "暂无已安装的自定义字体",
+                stringResource(R.string.settings_fonts_none_installed),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -317,7 +337,7 @@ private fun InstalledFontItem(
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(
                             Icons.Default.Download,
-                            contentDescription = "在线字体",
+                            contentDescription = stringResource(R.string.settings_fonts_online_badge),
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.tertiary
                         )
@@ -329,14 +349,18 @@ private fun InstalledFontItem(
                 ) {
                     if (font.weights.size > 1) {
                         Text(
-                            "${font.weights.size} 种字重",
+                            pluralStringResource(
+                                R.plurals.settings_fonts_weights_count,
+                                font.weights.size,
+                                font.weights.size
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (isSelected) {
                         Text(
-                            "使用中",
+                            stringResource(R.string.settings_fonts_in_use),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -353,7 +377,7 @@ private fun InstalledFontItem(
             }) {
                 Icon(
                     Icons.Default.Delete,
-                    contentDescription = "删除",
+                    contentDescription = stringResource(R.string.common_delete),
                     tint = MaterialTheme.colorScheme.error
                 )
             }
@@ -363,8 +387,14 @@ private fun InstalledFontItem(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("删除字体") },
-            text = { Text("「${font.displayName}」正在使用中，删除后将变回系统默认字体。确定要删除吗？") },
+            title = { Text(stringResource(R.string.settings_fonts_delete_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.settings_fonts_delete_in_use_message, font.displayName
+                    )
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -374,12 +404,12 @@ private fun InstalledFontItem(
                         contentColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text("删除")
+                    Text(stringResource(R.string.common_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("取消")
+                    Text(stringResource(R.string.common_cancel))
                 }
             })
     }
@@ -411,94 +441,99 @@ fun FontManagementDialog(
     var selectedTab by remember { mutableIntStateOf(0) }
     val snackbarMessage = downloadState.snackbarMessage
 
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("字体管理") }, text = {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_font_management_title)) },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth()
             ) {
-                FilterChip(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    label = { Text("已安装") },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.Folder,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                FilterChip(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    label = { Text("在线字体") },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.CloudDownload,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            when (selectedTab) {
-                0 -> InstalledFontsSection(
-                    fonts = installedFonts,
-                    selectedFont = selectedFont,
-                    onDeleteFont = onDeleteInstalled,
-                    onImportFont = onImportFont
-                )
-
-                1 -> OnlineFontSection(
-                    fonts = fontCatalog,
-                    isLoading = isLoadingCatalog,
-                    downloadState = downloadState,
-                    installedFontIds = installedFonts.mapNotNull { it.catalogFontId }.toSet(),
-                    onDownload = onDownload,
-                    onDelete = onDeleteOnline,
-                    onRefresh = onRefreshCatalog
-                )
-            }
-
-            if (downloadState.isDownloading) {
-                DownloadProgressCard(downloadState)
-            }
-
-            if (snackbarMessage != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(), colors = CardDefaults.elevatedCardColors(
-                        containerColor = if (snackbarMessage.contains("失败") || snackbarMessage.contains(
-                                "错误"
-                            )
-                        ) MaterialTheme.colorScheme.errorContainer
-                        else MaterialTheme.colorScheme.primaryContainer
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = snackbarMessage,
-                        modifier = Modifier.padding(12.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (snackbarMessage.contains("失败") || snackbarMessage.contains(
-                                "错误"
+                    FilterChip(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        label = { Text(stringResource(R.string.settings_fonts_installed)) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Folder,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
                             )
-                        ) MaterialTheme.colorScheme.onErrorContainer
-                        else MaterialTheme.colorScheme.onPrimaryContainer
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilterChip(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        label = { Text(stringResource(R.string.settings_fonts_online)) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.CloudDownload,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
                     )
                 }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                when (selectedTab) {
+                    0 -> InstalledFontsSection(
+                        fonts = installedFonts,
+                        selectedFont = selectedFont,
+                        onDeleteFont = onDeleteInstalled,
+                        onImportFont = onImportFont
+                    )
+
+                    1 -> OnlineFontSection(
+                        fonts = fontCatalog,
+                        isLoading = isLoadingCatalog,
+                        downloadState = downloadState,
+                        installedFontIds = installedFonts.mapNotNull { it.catalogFontId }.toSet(),
+                        onDownload = onDownload,
+                        onDelete = onDeleteOnline,
+                        onRefresh = onRefreshCatalog
+                    )
+                }
+
+                if (downloadState.isDownloading) {
+                    DownloadProgressCard(downloadState)
+                }
+
+                if (snackbarMessage != null) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.elevatedCardColors(
+                            containerColor = if (downloadState.snackbarIsError) {
+                                MaterialTheme.colorScheme.errorContainer
+                            } else {
+                                MaterialTheme.colorScheme.primaryContainer
+                            }
+                        )
+                    ) {
+                        Text(
+                            text = snackbarMessage,
+                            modifier = Modifier.padding(12.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (downloadState.snackbarIsError) {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            } else {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            }
+                        )
+                    }
+                }
             }
-        }
-    }, confirmButton = {
-        TextButton(onClick = onDismiss) {
-            Text("关闭")
-        }
-    })
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_close))
+            }
+        })
 }

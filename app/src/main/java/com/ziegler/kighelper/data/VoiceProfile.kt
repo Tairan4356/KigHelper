@@ -42,8 +42,6 @@ data class VoiceProfile(
     val engineOrDefault: VoiceEngineType
         get() = engine ?: VoiceEngineType.SYSTEM_TTS
 
-    private fun Float.percent(): String = "${(this * 100).roundToInt()}%"
-
     private fun Float.formatRate(): String = "${(this * 100).roundToInt()}%"
 
     companion object {
@@ -52,37 +50,15 @@ data class VoiceProfile(
         private const val MIN_PITCH = 0.82f
         private const val MAX_PITCH = 1.18f
 
-        fun defaultProfile() = VoiceProfile(
+        fun defaultProfile(name: String = "Natural default") = VoiceProfile(
             id = DEFAULT_PROFILE_ID,
-            name = "默认自然声线",
+            name = name,
             engine = VoiceEngineType.SYSTEM_TTS,
             age = 0.45f,
             speechRate = 1.0f,
             pitch = 1.0f,
             warmth = 0.55f,
             expressiveness = 0.45f
-        )
-
-        fun builtInProfiles() = listOf(
-            defaultProfile(), VoiceProfile(
-                id = "builtin_clear",
-                name = "清晰播报",
-                engine = VoiceEngineType.SYSTEM_TTS,
-                age = 0.5f,
-                speechRate = 0.96f,
-                pitch = 1.0f,
-                warmth = 0.45f,
-                expressiveness = 0.35f
-            ), VoiceProfile(
-                id = "builtin_lively",
-                name = "元气活泼",
-                engine = VoiceEngineType.SYSTEM_TTS,
-                age = 0.32f,
-                speechRate = 1.08f,
-                pitch = 1.04f,
-                warmth = 0.62f,
-                expressiveness = 0.75f
-            )
         )
     }
 }

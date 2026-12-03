@@ -15,8 +15,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.AppSettings
 import com.ziegler.kighelper.data.camera.CameraAppInfo
 import com.ziegler.kighelper.data.camera.CameraProvider
@@ -35,16 +37,20 @@ internal fun SettingsCameraSection(
     onShowCameraPicker: () -> Unit,
     onWriteLocationChange: (Boolean) -> Unit
 ) {
-    SettingSection(title = "相机", icon = Icons.Filled.PhotoCamera) {
+    SettingSection(
+        title = stringResource(R.string.settings_camera_section), icon = Icons.Filled.PhotoCamera
+    ) {
         Text(
-            "拍照使用",
+            stringResource(R.string.settings_camera_source),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(bottom = 8.dp)
         )
         SettingConnectedButtonGroup(
-            options = listOf("内置", "系统相机", "第三方"),
-            selectedIndex = settings.cameraProvider.ordinal,
-            onSelected = { index ->
+            options = listOf(
+                stringResource(R.string.settings_camera_source_builtin),
+                stringResource(R.string.settings_camera_source_system),
+                stringResource(R.string.settings_camera_source_third_party)
+            ), selectedIndex = settings.cameraProvider.ordinal, onSelected = { index ->
                 val provider = CameraProvider.entries.getOrElse(index) {
                     CameraProvider.BUILT_IN
                 }
@@ -68,7 +74,8 @@ internal fun SettingsCameraSection(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = selectedCamera?.label ?: "未选择第三方应用",
+                        text = selectedCamera?.label
+                            ?: stringResource(R.string.settings_camera_none_selected),
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (selectedCamera == null) {
                             MaterialTheme.colorScheme.error
@@ -77,7 +84,8 @@ internal fun SettingsCameraSection(
                         }
                     )
                     Text(
-                        text = selectedCamera?.packageName ?: "应用不可用时会使用系统相机",
+                        text = selectedCamera?.packageName
+                            ?: stringResource(R.string.settings_camera_fallback_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -85,7 +93,7 @@ internal fun SettingsCameraSection(
                     )
                 }
                 TextButton(onClick = onShowCameraPicker) {
-                    Text("选择")
+                    Text(stringResource(R.string.settings_camera_choose))
                 }
             }
             if (settings.thirdPartyCameraPackage != null) {
@@ -98,14 +106,14 @@ internal fun SettingsCameraSection(
                             value.ifBlank { null })
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Activity 名称") },
-                    placeholder = { Text("留空使用应用默认启动 Activity") },
+                    label = { Text(stringResource(R.string.settings_camera_activity_label)) },
+                    placeholder = { Text(stringResource(R.string.settings_camera_activity_placeholder)) },
                     singleLine = true,
                     isError = activityInvalid
                 )
                 if (activityInvalid) {
                     Text(
-                        "Activity 不存在，将使用应用默认启动 Activity",
+                        stringResource(R.string.settings_camera_activity_invalid),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(top = 4.dp)
@@ -117,29 +125,29 @@ internal fun SettingsCameraSection(
         if (settings.cameraProvider == CameraProvider.BUILT_IN) {
             Spacer(modifier = Modifier.height(16.dp))
             SettingSwitch(
-                title = "参考线",
-                subtitle = "在取景框中显示三分构图线",
+                title = stringResource(R.string.settings_camera_grid_title),
+                subtitle = stringResource(R.string.settings_camera_grid_desc),
                 checked = settings.cameraGridEnabled,
                 onCheckedChange = viewModel::updateCameraGridEnabled
             )
             Spacer(modifier = Modifier.height(8.dp))
             SettingSwitch(
-                title = "实况照片",
-                subtitle = "保存拍照后 2 秒动态画面",
+                title = stringResource(R.string.settings_camera_live_photo_title),
+                subtitle = stringResource(R.string.settings_camera_live_photo_desc),
                 checked = settings.livePhotoEnabled,
                 onCheckedChange = viewModel::updateLivePhotoEnabled
             )
             Spacer(modifier = Modifier.height(8.dp))
             SettingSwitch(
-                title = "记录拍摄地点",
-                subtitle = "写入拍照时的地理坐标",
+                title = stringResource(R.string.settings_camera_location_title),
+                subtitle = stringResource(R.string.settings_camera_location_desc),
                 checked = settings.writePhotoLocation,
                 onCheckedChange = onWriteLocationChange
             )
             Spacer(modifier = Modifier.height(8.dp))
             SettingSwitch(
-                title = "兼容模式",
-                subtitle = "拍照异常时开启此模式",
+                title = stringResource(R.string.settings_camera_compat_title),
+                subtitle = stringResource(R.string.settings_camera_compat_desc),
                 checked = settings.cameraCompatibilityMode,
                 onCheckedChange = viewModel::updateCameraCompatibilityMode
             )

@@ -22,10 +22,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.ui.SettingsViewModel
 import com.ziegler.kighelper.ui.components.ColorPickerDialog
 import com.ziegler.kighelper.ui.components.CustomColorSelector
@@ -35,8 +37,7 @@ import com.ziegler.kighelper.ui.screens.settings.DarkModeOptions
 
 @Composable
 fun ThemeStep(
-    settingsViewModel: SettingsViewModel,
-    modifier: Modifier = Modifier
+    settingsViewModel: SettingsViewModel, modifier: Modifier = Modifier
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     var showColorPicker by remember { mutableStateOf(false) }
@@ -59,7 +60,7 @@ fun ThemeStep(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "选择主题",
+            text = stringResource(R.string.onboarding_theme_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
@@ -68,7 +69,7 @@ fun ThemeStep(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "自定义应用的外观风格",
+            text = stringResource(R.string.onboarding_theme_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -77,7 +78,7 @@ fun ThemeStep(
         Spacer(modifier = Modifier.height(32.dp))
 
         Text(
-            text = "颜色模式",
+            text = stringResource(R.string.settings_color_mode),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier
                 .fillMaxWidth()
@@ -93,7 +94,7 @@ fun ThemeStep(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "主题颜色",
+            text = stringResource(R.string.settings_theme_color),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier
                 .fillMaxWidth()
@@ -117,20 +118,14 @@ fun ThemeStep(
         if (settings.colorMode == 2) {
             Spacer(modifier = Modifier.height(12.dp))
             CustomColorSelector(
-                customColor = settings.customColor,
-                onClick = { showColorPicker = true }
-            )
+                customColor = settings.customColor, onClick = { showColorPicker = true })
         }
 
         if (showColorPicker) {
-            ColorPickerDialog(
-                initialColor = settings.customColor,
-                onColorSelected = { color ->
-                    settingsViewModel.updateCustomColor(color)
-                    showColorPicker = false
-                },
-                onDismiss = { showColorPicker = false }
-            )
+            ColorPickerDialog(initialColor = settings.customColor, onColorSelected = { color ->
+                settingsViewModel.updateCustomColor(color)
+                showColorPicker = false
+            }, onDismiss = { showColorPicker = false })
         }
     }
 }

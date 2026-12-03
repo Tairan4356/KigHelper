@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.ziegler.kighelper.MainActivity
 import com.ziegler.kighelper.R
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -22,7 +23,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class NotificationHelper @Inject constructor(
-    @androidx.annotation.MainThread private val context: Context
+    context: Context
 ) {
     private val appContext = context.applicationContext
 
@@ -108,14 +109,22 @@ class NotificationHelper @Inject constructor(
 
     private fun createNotificationChannel(): NotificationChannel {
         return NotificationChannel(
-            CHANNEL_ID, "后台辅助模式", NotificationManager.IMPORTANCE_HIGH
+            CHANNEL_ID,
+            localizedString(R.string.notification_channel_name),
+            NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "应用在后台时常驻通知，便于快速返回"
+            description = localizedString(R.string.notification_channel_description)
             setSound(null, null)
             enableVibration(false)
             enableLights(false)
             lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
         }
+    }
+
+    /** 通知可能不在 Activity 中创建，需要按当前应用语言单独取资源。 */
+    private fun localizedString(resId: Int, vararg args: Any): String {
+        val localizedContext = AppLocaleStore.currentLocalizedContext(appContext)
+        return localizedContext.getString(resId, *args)
     }
 
     private fun createLaunchPendingIntent(context: Context): PendingIntent {
@@ -137,13 +146,15 @@ class NotificationHelper @Inject constructor(
         phraseSpeech: String? = null,
         phraseMediaPath: String? = null
     ): Notification {
-        val appName = context.applicationInfo.loadLabel(context.packageManager).toString()
-        val title = phraseLabel ?: "$appName 正在后台运行"
-        val chipText = phraseLabel ?: "待机中"
+        val appName = localizedString(R.string.app_name)
+        val title = phraseLabel ?: localizedString(R.string.notification_running, appName)
+        val chipText = phraseLabel ?: localizedString(R.string.notification_standby)
         // 内容文本显示完整短语，如果太长则截断
         val contentText = when {
-            phraseSpeech.isNullOrEmpty() && !phraseMediaPath.isNullOrEmpty() -> "播放媒体中"
-            phraseSpeech.isNullOrEmpty() -> "点击返回主界面"
+            phraseSpeech.isNullOrEmpty() && !phraseMediaPath.isNullOrEmpty() -> localizedString(R.string.notification_playing_media)
+
+            phraseSpeech.isNullOrEmpty() -> localizedString(R.string.notification_return_home)
+
             else -> phraseSpeech
         }
 
@@ -168,7 +179,8 @@ class NotificationHelper @Inject constructor(
             .setAutoCancel(false).setWhen(System.currentTimeMillis())  // 设置时间戳用于状态芯片显示
             .setShowWhen(false)  // 不显示时间，使用自定义芯片文本
             .setStyle(
-                NotificationCompat.BigTextStyle().bigText(phraseSpeech ?: "点击返回主界面")
+                NotificationCompat.BigTextStyle()
+                    .bigText(phraseSpeech ?: localizedString(R.string.notification_return_home))
                     .setBigContentTitle(title)
             ).apply {
                 // 添加 Live Updates 支持 - 让通知显示在 Live Updates 区域 (Android 14+)
@@ -184,7 +196,7 @@ class NotificationHelper @Inject constructor(
         if (!phraseSpeech.isNullOrEmpty() || !phraseMediaPath.isNullOrEmpty()) {
             val replayIntent = createReplayPendingIntent(context, phraseSpeech, phraseMediaPath)
             builder.addAction(
-                R.drawable.ic_bubble, "重播", replayIntent
+                R.drawable.ic_bubble, localizedString(R.string.notification_replay), replayIntent
             )
         }
 

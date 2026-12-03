@@ -10,10 +10,174 @@
     <string name="common_next">Next</string>
     <string name="common_start">Get started</string>
     <string name="common_previous">Previous</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_close">Close</string>
+    <string name="common_retry">Retry</string>
+    <string name="common_granted">Granted</string>
+    <string name="common_not_granted">Not granted</string>
 
     <!-- Settings -->
     <string name="settings_title">Preferences</string>
     <string name="settings_language_section">Language</string>
+    <string name="settings_appearance_section">Appearance</string>
+    <string name="settings_color_mode">Color mode</string>
+    <string name="settings_theme_color">Theme color</string>
+    <string name="settings_color_mode_light">Light</string>
+    <string name="settings_color_mode_dark">Dark</string>
+    <string name="settings_color_mode_system">System</string>
+    <string name="settings_color_mode_preset">Presets</string>
+    <string name="settings_color_mode_custom">Custom</string>
+    <string name="settings_color_choose">Choose color</string>
+    <string name="settings_display_color_inverted_title">Invert display area colors</string>
+    <string name="settings_display_color_inverted_desc">Light display background with dark text</string>
+    <string name="settings_display_hint_title">Display hint text</string>
+    <string name="settings_display_hint_placeholder">Tap a phrase button to show text here</string>
+    <string name="settings_display_hint_desc">Shown when no phrase is displayed. Leave blank to hide it.</string>
+
+    <!-- Fonts -->
+    <string name="font_system_default">System default</string>
+    <string name="settings_font_section">Font</string>
+    <string name="settings_font_management">Manage fonts</string>
+    <string name="settings_font_management_title">Font management</string>
+    <string name="settings_font_weight">Weight</string>
+    <string name="settings_font_size_display">Display area font size</string>
+    <string name="settings_fonts_installed">Installed</string>
+    <string name="settings_fonts_online">Online</string>
+    <string name="settings_fonts_import">Import font file</string>
+    <string name="settings_fonts_none_installed">No custom fonts installed</string>
+    <string name="settings_fonts_load_failed">Could not load the font catalog. Check your network and try again.</string>
+    <string name="settings_fonts_refresh">Refresh</string>
+    <string name="settings_fonts_install">Install</string>
+    <string name="settings_fonts_downloading">Downloading: %1$s</string>
+    <string name="settings_fonts_weight_progress">%1$s (%2$d/%3$d)</string>
+    <string name="settings_fonts_delete_title">Delete font</string>
+    <string name="settings_fonts_delete_message">Delete “%1$s”?</string>
+    <string name="settings_fonts_delete_in_use_message">“%1$s” is in use. Deleting it will switch back to the system font. Delete it?</string>
+    <plurals name="settings_fonts_weights_count">
+        <item quantity="one">%1$d weight</item>
+        <item quantity="other">%1$d weights</item>
+    </plurals>
+    <string name="settings_fonts_in_use">In use</string>
+    <string name="settings_fonts_online_badge">Online font</string>
+    <string name="settings_font_import_success">Font imported</string>
+    <string name="settings_font_download_success">“%1$s” downloaded</string>
+    <string name="settings_font_download_failed">Download failed: %1$s</string>
+
+    <!-- Navigation settings -->
+    <string name="settings_navigation_section">Navigation bar</string>
+    <string name="settings_navigation_description">Choose which pages appear in the bottom or side navigation and their order. The first enabled page becomes the home page.</string>
+    <string name="settings_navigation_customize">Customize navigation bar</string>
+    <string name="settings_navigation_social_card_title">Social card</string>
+    <string name="settings_navigation_social_card_desc">Show the social card on the toolbox page</string>
+    <string name="settings_navigation_drag_hint">Drag to reorder. The first enabled page becomes the home page.</string>
+    <string name="settings_navigation_drag_handle">Drag to reorder</string>
+    <string name="settings_navigation_fixed">Always shown</string>
+    <string name="settings_navigation_hidden">Hidden</string>
+    <string name="settings_navigation_home">Home</string>
+    <string name="navigation_tab_main">Phrases</string>
+    <string name="navigation_tab_input">Type</string>
+    <string name="navigation_tab_camera">Camera</string>
+    <string name="navigation_tab_edit">Toolbox</string>
+    <string name="navigation_timeline">Timeline</string>
+    <string name="navigation_settings">Settings</string>
+
+    <!-- Permissions settings -->
+    <string name="settings_permission_section">Permissions</string>
+    <string name="settings_notification_title">Show notification</string>
+    <string name="settings_notification_desc">Show a notification while the app is in the background</string>
+    <string name="settings_lock_screen_title">Lock screen display</string>
+    <string name="settings_lock_screen_desc">Show the app on the lock screen</string>
+    <string name="settings_lock_screen_permission">Lock screen display permission</string>
+    <string name="settings_permission_overlay_toast">Find %1$s and enable the permission</string>
+    <string name="settings_permission_open_settings_failed">Could not open settings. Please enable the permission manually.</string>
+    <string name="settings_permission_note">Permission settings vary by device. Enable lock screen display, display over other apps, or overlay permissions manually as needed.</string>
+    <string name="permission_notification_hint">Notification permission is off; quick controls may be limited</string>
+    <string name="permission_overlay_hint">Lock screen display permission is off; some features may be limited</string>
+
+    <!-- Camera settings -->
+    <string name="settings_camera_section">Camera</string>
+    <string name="settings_camera_source">Camera for photos</string>
+    <string name="settings_camera_source_builtin">Built-in</string>
+    <string name="settings_camera_source_system">System</string>
+    <string name="settings_camera_source_third_party">Third-party</string>
+    <string name="settings_camera_none_selected">No third-party app selected</string>
+    <string name="settings_camera_fallback_desc">Uses the system camera if the app is unavailable</string>
+    <string name="settings_camera_choose">Choose</string>
+    <string name="settings_camera_activity_label">Activity name</string>
+    <string name="settings_camera_activity_placeholder">Leave blank to use the app\'s default launch activity</string>
+    <string name="settings_camera_activity_invalid">Activity not found. The app\'s default launch activity will be used.</string>
+    <string name="settings_camera_grid_title">Grid lines</string>
+    <string name="settings_camera_grid_desc">Show rule-of-thirds lines in the viewfinder</string>
+    <string name="settings_camera_live_photo_title">Live photo</string>
+    <string name="settings_camera_live_photo_desc">Save a 2-second motion clip with each photo</string>
+    <string name="settings_camera_location_title">Record photo location</string>
+    <string name="settings_camera_location_desc">Write the geographic coordinates into the photo</string>
+    <string name="settings_camera_compat_title">Compatibility mode</string>
+    <string name="settings_camera_compat_desc">Enable if photos fail to capture</string>
+    <string name="settings_location_permission_denied">Location permission not granted; cannot record photo location</string>
+    <string name="settings_camera_picker_title">Choose a third-party app</string>
+    <string name="settings_camera_picker_search">Search apps</string>
+    <string name="settings_camera_picker_presets">Suggested</string>
+    <string name="settings_camera_picker_all_apps">All apps</string>
+    <string name="settings_camera_picker_not_installed">%1$s (not installed)</string>
+    <string name="settings_camera_picker_no_launchable">No launchable apps found</string>
+    <string name="settings_camera_picker_no_match">No matching apps found</string>
+    <string name="camera_preset_meitu">Meitu</string>
+    <string name="camera_preset_xingtu">Xingtu</string>
+    <string name="camera_preset_beautycam">BeautyCam</string>
+    <string name="camera_preset_b612">B612</string>
+    <string name="camera_preset_ulike">Ulike</string>
+
+    <!-- System settings -->
+    <string name="settings_system_section">System</string>
+    <string name="settings_playback_device">Playback device</string>
+    <string name="settings_playback_device_desc">Choose the output device for voice and audio playback</string>
+    <string name="settings_playback_system_default">Follow system (default)</string>
+    <string name="settings_playback_test">Preview</string>
+    <string name="settings_playback_test_phrase">Current device selected</string>
+    <string name="settings_features">Features</string>
+    <string name="settings_haptic_title">Haptic feedback</string>
+    <string name="settings_haptic_desc">Vibrate when a phrase is tapped</string>
+    <string name="settings_predictive_back_title">Predictive back animation</string>
+    <string name="settings_predictive_back_desc">On Android 14+, pages follow the back gesture</string>
+    <string name="playback_device_speaker">Speaker</string>
+    <string name="playback_device_earpiece">Earpiece</string>
+    <string name="playback_device_wired_headset">Wired headset</string>
+    <string name="playback_device_bluetooth_headset">Bluetooth headset</string>
+    <string name="playback_device_bluetooth_call">Bluetooth call</string>
+    <string name="playback_device_hdmi">HDMI</string>
+    <string name="playback_device_dock">Dock</string>
+    <string name="playback_device_usb">USB</string>
+    <string name="playback_device_other">Other</string>
+
+    <!-- Preset colors -->
+    <string name="preset_color_purple">Unit</string>
+    <string name="preset_color_blue">Starburst</string>
+    <string name="preset_color_cyan">Miku</string>
+    <string name="preset_color_green">Healing</string>
+    <string name="preset_color_yellow">Super</string>
+    <string name="preset_color_orange">Ohma</string>
+    <string name="preset_color_red">Comet</string>
+    <string name="preset_color_pink">Sakura</string>
+
+    <!-- Toolbox -->
+    <string name="toolbox_menu">Menu</string>
+    <string name="toolbox_manage_phrases_title">Manage phrases</string>
+    <string name="toolbox_manage_phrases_desc">Edit quick phrases</string>
+    <string name="toolbox_voice_title">Global voice settings</string>
+    <string name="toolbox_voice_desc">Adjust the engine</string>
+    <string name="toolbox_settings_title">Preferences</string>
+    <string name="toolbox_settings_desc">Fonts, theme colors and more</string>
+    <string name="toolbox_about_title">About</string>
+    <string name="toolbox_about_desc">Version, author, and open-source licenses</string>
+    <string name="toolbox_share_social_card">Share social card</string>
+    <string name="toolbox_scan">Scan</string>
+    <string name="toolbox_open_app">Open app</string>
+    <string name="toolbox_open_platform">Open platform app</string>
+    <string name="toolbox_edit_card_info">Edit card info</string>
+    <string name="toolbox_scan_failed">Could not open the scanner. The app may not be installed.</string>
+    <string name="toolbox_open_failed">Could not open the app. It may not be installed.</string>
 
     <!-- Language selection -->
     <string name="language_follow_system">Follow system</string>
@@ -30,4 +194,131 @@
     <string name="onboarding_welcome_tagline">Voice of the Doll Divine</string>
     <string name="onboarding_welcome_intro">Before we begin, let us take care of a few settings.</string>
     <string name="onboarding_language_title">Language</string>
+    <string name="onboarding_completion_title">Ready to go</string>
+    <string name="onboarding_completion_body">You can change these settings anytime in the toolbox</string>
+    <string name="onboarding_import_title">Set up phrases</string>
+    <string name="onboarding_import_subtitle">Edit quick phrases to communicate more easily</string>
+    <string name="onboarding_import_new_user_title">New here?</string>
+    <string name="onboarding_import_new_user_desc">Open the phrase editor and add phrases manually</string>
+    <string name="onboarding_import_backup_title">Have a phrase backup?</string>
+    <string name="onboarding_import_backup_desc">Import a .kigphrase file to restore your saved phrases</string>
+    <string name="onboarding_import_success">Import complete</string>
+    <string name="onboarding_import_failed">Import failed</string>
+    <string name="onboarding_import_complete">Import complete</string>
+    <string name="onboarding_import_importing">Importing…</string>
+    <string name="onboarding_social_card_title">Social card</string>
+    <string name="onboarding_social_card_subtitle">Create your own social card so more people can meet you</string>
+    <string name="onboarding_social_card_edit">Edit card</string>
+    <string name="onboarding_social_card_widget_title">Add to home screen</string>
+    <string name="onboarding_social_card_widget_desc">Show your social card on the home screen</string>
+    <string name="onboarding_social_card_widget_add_small">Add small card</string>
+    <string name="onboarding_social_card_widget_add_large">Add large card</string>
+    <string name="onboarding_social_card_widget_unsupported">This device does not support home screen widgets</string>
+    <string name="onboarding_social_card_widget_pin_failed">Could not add the widget. Long-press the home screen to add it manually.</string>
+    <string name="onboarding_theme_title">Choose a theme</string>
+    <string name="onboarding_theme_subtitle">Customize the look of the app</string>
+    <string name="onboarding_update_checking">Checking for updates…</string>
+    <string name="onboarding_update_available">New version available</string>
+    <string name="onboarding_update_now">Update now</string>
+    <string name="onboarding_update_latest">You\'re up to date</string>
+    <string name="onboarding_update_latest_desc">This is the latest version of the app</string>
+
+    <!-- Onboarding permissions -->
+    <string name="onboarding_permission_title">Permissions</string>
+    <string name="onboarding_permission_subtitle">Grant the following permissions for a better experience</string>
+    <string name="onboarding_permission_notification_title">Notification permission</string>
+    <string name="onboarding_permission_notification_desc">Lock screen quick controls need notification permission</string>
+    <string name="onboarding_permission_notification_denied">Notification permission is off; lock screen quick controls may be limited</string>
+    <string name="onboarding_permission_grant">Grant</string>
+    <string name="onboarding_permission_granted">Granted</string>
+    <string name="onboarding_permission_overlay_title">Overlay permission</string>
+    <string name="onboarding_permission_overlay_desc">Lock screen display needs overlay permission</string>
+    <string name="onboarding_permission_open_settings">Open settings</string>
+    <string name="onboarding_permission_overlay_toast">Find %1$s and enable the permission</string>
+    <string name="onboarding_permission_open_settings_failed">Could not open settings. Please enable the permission manually.</string>
+    <string name="onboarding_permission_lock_screen_title">Lock screen display</string>
+    <string name="onboarding_permission_lock_screen_error">Lock screen display is not working. Check permission settings.</string>
+    <string name="onboarding_permission_lock_screen_enabled">Lock screen display is on</string>
+    <string name="onboarding_permission_lock_screen_desc">Use the app on the lock screen without unlocking your phone</string>
+    <string name="onboarding_permission_status_ok">Working</string>
+    <string name="onboarding_permission_status_error">Not working</string>
+    <string name="onboarding_permission_enable_lock_screen">Enable lock screen display</string>
+    <string name="onboarding_permission_lock_screen_working">Lock screen display is working</string>
+    <string name="onboarding_permission_test_title">Lock screen display test</string>
+    <string name="onboarding_permission_test_body">Lock your screen and check whether the app appears on the lock screen</string>
+    <string name="onboarding_permission_test_ok">Displays correctly</string>
+    <string name="onboarding_permission_test_fail">Does not display correctly</string>
+    <string name="onboarding_permission_note">Permission settings vary by device.\nEnable the relevant permissions manually as needed.</string>
+    <string name="onboarding_permission_dynamic_island_title">Live notification settings</string>
+    <string name="onboarding_permission_dynamic_island_desc">Show app status and return to the app quickly</string>
+    <string name="onboarding_permission_dynamic_island_action">Set up</string>
+    <string name="onboarding_dynamic_island_feature_xiaomi">Enable Super Island</string>
+    <string name="onboarding_dynamic_island_feature_oppo">Enable Fluid Cloud</string>
+    <string name="onboarding_dynamic_island_feature_vivo">Enable Atomic Notification</string>
+    <string name="onboarding_dynamic_island_feature_huawei">Enable Dynamic Capsule</string>
+    <string name="onboarding_dynamic_island_feature_samsung">Enable Smart Pop-up View</string>
+    <string name="onboarding_dynamic_island_feature_generic">Enable live notifications (Dynamic Island)</string>
+    <string name="onboarding_dynamic_island_hint_xiaomi">Xiaomi/Redmi phones support Super Island:\n\n1. Settings → Notifications &amp; Control center → Super Island → Enable\n2. Find %1$s → Allow Super Island\n3. Super Island can show phrase content on the lock screen and home screen\n\nOnce enabled, a Super Island prompt appears at the top of the screen while the app is in the background.</string>
+    <string name="onboarding_dynamic_island_hint_oppo">OPPO/Realme/OnePlus phones support Fluid Cloud:\n\n1. Settings → Notifications &amp; status bar → Fluid Cloud → Enable\n2. Find %1$s → Allow Fluid Cloud\n3. Fluid Cloud can show phrase content on the lock screen and home screen\n\nOnce enabled, a Fluid Cloud prompt appears at the top of the screen while the app is in the background.</string>
+    <string name="onboarding_dynamic_island_hint_vivo">vivo/iQOO phones support Atomic Notification:\n\n1. Settings → Notifications &amp; status bar → Atomic Notification → Enable\n2. Find %1$s → Allow Atomic Notification\n3. Atomic Notification can show phrase content on the lock screen and home screen\n\nOnce enabled, an Atomic Notification prompt appears at the top of the screen while the app is in the background.</string>
+    <string name="onboarding_dynamic_island_hint_huawei">Huawei/Honor phones support Dynamic Capsule:\n\n1. Settings → Notifications &amp; status bar → Dynamic Capsule → Enable\n2. Find %1$s → Allow Dynamic Capsule\n3. Dynamic Capsule can show phrase content on the lock screen and home screen\n\nOnce enabled, a Dynamic Capsule prompt appears at the top of the screen while the app is in the background.</string>
+    <string name="onboarding_dynamic_island_hint_samsung">Samsung phones support Smart Pop-up View:\n\n1. Settings → Notifications → Advanced settings → Smart pop-up view\n2. Find %1$s → Allow display\n3. Smart Pop-up View can show phrase content on the lock screen and home screen\n\nOnce enabled, a pop-up view prompt appears at the top of the screen while the app is in the background.</string>
+    <string name="onboarding_dynamic_island_hint_generic">If your phone supports live notifications (Dynamic Island), enable the relevant permission in notification settings so phrase content can appear on the lock screen and home screen.</string>
+    <string name="onboarding_lock_screen_hint_xiaomi">Xiaomi/Redmi phones: check the following:\n1. Settings → Apps → Manage apps → %1$s → Permissions → Show on lock screen\n2. Settings → Apps → Manage apps → %1$s → Display over other apps\n3. Settings → Lock screen → Lock screen wallpaper/signature → Off (if available)\n4. Settings → Battery → App battery saver → %1$s → No restrictions</string>
+    <string name="onboarding_lock_screen_hint_huawei">Huawei/Honor phones: check the following:\n1. Settings → Apps and services → Apps → %1$s → Permissions → Floating window\n2. Settings → Apps and services → Apps → %1$s → Notifications → Allow notifications\n3. Settings → Battery → App launch → %1$s → Manage manually (enable all)\n4. Settings → Display &amp; brightness → Always On Display → Off (if available)</string>
+    <string name="onboarding_lock_screen_hint_oppo">OPPO/Realme/OnePlus phones: check the following:\n1. Settings → App management → %1$s → Floating window → Allow\n2. Settings → App management → %1$s → Notifications → Allow notifications\n3. Settings → Battery → More → Battery optimization → %1$s → Don\'t optimize\n4. Settings → Notifications &amp; status bar → Floating notifications → %1$s → Allow</string>
+    <string name="onboarding_lock_screen_hint_vivo">vivo/iQOO phones: check the following:\n1. Settings → Apps &amp; permissions → Permission manager → Floating window → %1$s → Allow\n2. Settings → Apps &amp; permissions → App management → %1$s → Notifications → Allow\n3. Settings → Battery → High background power usage → %1$s → Allow\n4. Settings → Lock screen &amp; wallpaper → Lock screen settings → Smart lock screen → Off (if available)</string>
+    <string name="onboarding_lock_screen_hint_samsung">Samsung phones: check the following:\n1. Settings → Apps → %1$s → All permissions → Floating window → Allow\n2. Settings → Apps → %1$s → Battery → Unrestricted\n3. Settings → Notifications → Advanced settings → Allow notifications\n4. Settings → Lock screen → Always On Display → Off (if available)</string>
+    <string name="onboarding_lock_screen_hint_meizu">Meizu phones: check the following:\n1. Settings → App management → %1$s → Permissions → Floating window → Allow\n2. Settings → App management → %1$s → Notifications → Allow\n3. Settings → Power management → Auto-start management → %1$s → Allow\n4. Settings → Display → Always On Display → Off (if available)</string>
+    <string name="onboarding_lock_screen_hint_sony">Sony phones: check the following:\n1. Settings → Apps → %1$s → Advanced → Display over other apps\n2. Settings → Apps → %1$s → Notifications → Allow\n3. Settings → Battery → Battery optimization → %1$s → Don\'t optimize</string>
+    <string name="onboarding_lock_screen_hint_nokia">Nokia phones: check the following:\n1. Settings → Apps → %1$s → Display over other apps → Allow\n2. Settings → Apps → %1$s → Notifications → Allow\n3. Settings → Battery → Battery optimization → %1$s → Don\'t optimize</string>
+    <string name="onboarding_lock_screen_hint_motorola">Motorola/Lenovo phones: check the following:\n1. Settings → Apps → %1$s → Display over other apps → Allow\n2. Settings → Apps → %1$s → Battery → Unrestricted\n3. Settings → Apps → %1$s → Notifications → Allow</string>
+    <string name="onboarding_lock_screen_hint_generic">Make sure the following permissions are granted:\n1. Display over other apps (overlay permission)\n2. Show on lock screen (lock screen display permission)\n3. Allow notifications\n4. Set battery optimization to unrestricted\n5. Allow auto-start</string>
+
+    <!-- About and updates -->
+    <string name="about_title">About</string>
+    <string name="about_app_icon_description">App icon</string>
+    <string name="about_version">Version: %1$s</string>
+    <string name="about_description">A communication aid app designed for Kigurumi and people who cannot speak</string>
+    <string name="about_qq_group">Beta feedback group</string>
+    <string name="about_bilibili">Author on Bilibili</string>
+    <string name="about_github">GitHub repository</string>
+    <string name="about_license_title">Open-source license</string>
+    <string name="about_license_body">This program is licensed under the GNU General Public License v3.0 (GPL v3).</string>
+    <string name="update_available_title">New version available: v%1$s</string>
+    <string name="update_action">Update</string>
+    <string name="update_later">Not now</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">Background helper</string>
+    <string name="notification_channel_description">Keeps a notification while the app is in the background so you can return quickly</string>
+    <string name="notification_running">%1$s is running in the background</string>
+    <string name="notification_standby">Standby</string>
+    <string name="notification_playing_media">Playing media</string>
+    <string name="notification_return_home">Tap to return to the app</string>
+    <string name="notification_replay">Replay</string>
+
+    <!-- Default content for new installs -->
+    <string name="default_group_name">Default</string>
+    <string name="default_group_common">Common</string>
+    <string name="default_phrase_hello_label">Hello</string>
+    <string name="default_phrase_hello_speech">Hello</string>
+    <string name="default_phrase_thanks_label">Thanks</string>
+    <string name="default_phrase_thanks_speech">Thank you</string>
+    <string name="default_phrase_character_label">My character</string>
+    <string name="default_phrase_character_speech">Today I am cosplaying…</string>
+    <string name="default_phrase_cannot_speak_label">Can\'t speak</string>
+    <string name="default_phrase_cannot_speak_speech">I can\'t speak right now. Please type to communicate.</string>
+    <string name="default_phrase_water_label">Water</string>
+    <string name="default_phrase_water_speech">I would like some water</string>
+    <string name="default_phrase_rest_label">Rest</string>
+    <string name="default_phrase_rest_speech">I would like to rest for a while</string>
+    <string name="default_phrase_stamp_label">Photo together</string>
+    <string name="default_phrase_stamp_speech">Can we take a photo together?</string>
+    <string name="default_phrase_expand_label">Connect</string>
+    <string name="default_phrase_expand_speech">Can we connect?</string>
+    <string name="default_hint_text">Tap a phrase button to show text here</string>
+    <string name="voice_default_profile_name">Natural default</string>
+    <string name="voice_clear_profile_name">Clear announcement</string>
+    <string name="voice_lively_profile_name">Bright and lively</string>
 </resources>

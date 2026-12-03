@@ -19,11 +19,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.PLAYBACK_DEVICE_SYSTEM_DEFAULT_ID
 import com.ziegler.kighelper.data.PlaybackDevice
-
-/** "跟随系统（默认）" 选项在下拉列表中的展示文本。 */
-private const val SYSTEM_DEFAULT_LABEL = "跟随系统（默认）"
 
 /**
  * 播放设备下拉选择器。
@@ -45,10 +44,13 @@ fun PlaybackDeviceSelector(
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val systemDefaultLabel = stringResource(R.string.settings_playback_system_default)
+    val deviceLabels = devices.associate { device ->
+        device.id to buildPlaybackDeviceLabel(device)
+    }
     val selectedLabel = when (selectedDeviceId) {
-        PLAYBACK_DEVICE_SYSTEM_DEFAULT_ID -> SYSTEM_DEFAULT_LABEL
-        else -> devices.firstOrNull { it.id == selectedDeviceId }?.displayName
-            ?: SYSTEM_DEFAULT_LABEL
+        PLAYBACK_DEVICE_SYSTEM_DEFAULT_ID -> systemDefaultLabel
+        else -> deviceLabels[selectedDeviceId] ?: systemDefaultLabel
     }
 
     Row(
@@ -71,13 +73,13 @@ fun PlaybackDeviceSelector(
             ExposedDropdownMenu(
                 expanded = expanded, onDismissRequest = { expanded = false }) {
                 SettingDropdownMenuItem(
-                    text = SYSTEM_DEFAULT_LABEL, onClick = {
+                    text = systemDefaultLabel, onClick = {
                         onDeviceSelected(PLAYBACK_DEVICE_SYSTEM_DEFAULT_ID)
                         expanded = false
                     })
                 devices.forEach { device ->
                     SettingDropdownMenuItem(
-                        text = device.displayName, onClick = {
+                        text = deviceLabels[device.id] ?: device.name, onClick = {
                             onDeviceSelected(device.id)
                             expanded = false
                         })
@@ -85,7 +87,20 @@ fun PlaybackDeviceSelector(
             }
         }
         IconButton(onClick = { onTestDevice(selectedDeviceId) }) {
-            Icon(Icons.Default.PlayArrow, contentDescription = "试听")
+            Icon(
+                Icons.Default.PlayArrow,
+                contentDescription = stringResource(R.string.settings_playback_test)
+            )
         }
+    }
+}
+
+@Composable
+private fun buildPlaybackDeviceLabel(device: PlaybackDevice): String {
+    val typeLabel = stringResource(device.type.labelRes)
+    return if (device.name.isNotBlank()) {
+        "$typeLabel · ${device.name}"
+    } else {
+        typeLabel
     }
 }

@@ -25,10 +25,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun CompletionStep(
@@ -42,7 +45,7 @@ fun CompletionStep(
     )
 
     LaunchedEffect(Unit) {
-        delay(200)
+        delay(200.milliseconds)
         visible = true
     }
 
@@ -66,7 +69,7 @@ fun CompletionStep(
         Spacer(modifier = Modifier.height(32.dp))
 
         Text(
-            text = "准备就绪",
+            text = stringResource(R.string.onboarding_completion_title),
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -76,7 +79,7 @@ fun CompletionStep(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "你可以随时在工具箱中\n修改这些设置",
+            text = stringResource(R.string.onboarding_completion_body),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

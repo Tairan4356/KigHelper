@@ -2,6 +2,8 @@ package com.ziegler.kighelper.ui.screens.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.ziegler.kighelper.R
 
 /**
  * 深色模式连接按钮组。状态全部上提，仅负责渲染与回调上抛。
@@ -19,7 +21,11 @@ fun DarkModeOptions(
         else -> 2
     }
     SettingConnectedButtonGroup(
-        options = listOf("浅色", "深色", "跟随系统"),
+        options = listOf(
+            stringResource(R.string.settings_color_mode_light),
+            stringResource(R.string.settings_color_mode_dark),
+            stringResource(R.string.settings_color_mode_system)
+        ),
         selectedIndex = selectedIndex,
         onSelected = { index ->
             val mode = when (index) {

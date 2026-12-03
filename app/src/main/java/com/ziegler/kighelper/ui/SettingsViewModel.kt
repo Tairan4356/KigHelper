@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.AppSettings
 import com.ziegler.kighelper.data.FontCatalog
 import com.ziegler.kighelper.data.FontCatalogItem
@@ -14,6 +15,7 @@ import com.ziegler.kighelper.data.SettingsRepository
 import com.ziegler.kighelper.data.camera.CameraAppInfo
 import com.ziegler.kighelper.data.camera.CameraAppResolver
 import com.ziegler.kighelper.data.camera.CameraProvider
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.utils.FontManager
 import com.ziegler.kighelper.utils.InstalledFont
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,7 +36,8 @@ data class FontDownloadState(
     val totalWeights: Int = 0,
     val completedWeights: Int = 0,
     val error: String? = null,
-    val snackbarMessage: String? = null
+    val snackbarMessage: String? = null,
+    val snackbarIsError: Boolean = false
 )
 
 @HiltViewModel
@@ -67,6 +70,11 @@ class SettingsViewModel @Inject constructor(
 
     init {
         loadFontCatalog()
+    }
+
+    /** ViewModel 不持有 Activity，文案按当前应用语言单独取资源。 */
+    private fun localizedString(resId: Int, vararg args: Any): String {
+        return AppLocaleStore.currentLocalizedContext(application).getString(resId, *args)
     }
 
     fun refreshCameraApps() {
@@ -137,7 +145,10 @@ class SettingsViewModel @Inject constructor(
                         isDownloading = false,
                         completedWeights = it.totalWeights,
                         progress = 1f,
-                        snackbarMessage = "「${font.displayName}」下载完成"
+                        snackbarMessage = localizedString(
+                            R.string.settings_font_download_success, font.displayName
+                        ),
+                        snackbarIsError = false
                     )
                 }
                 refreshInstalledFonts()
@@ -148,7 +159,11 @@ class SettingsViewModel @Inject constructor(
                     it.copy(
                         isDownloading = false,
                         error = error.message ?: "Download failed",
-                        snackbarMessage = "下载失败: ${error.message}"
+                        snackbarMessage = localizedString(
+                            R.string.settings_font_download_failed,
+                            error.message ?: "Download failed"
+                        ),
+                        snackbarIsError = true
                     )
                 }
             }

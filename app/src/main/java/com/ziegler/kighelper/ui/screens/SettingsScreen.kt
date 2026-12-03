@@ -110,6 +110,10 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val locationPermissionDeniedText = stringResource(
+        R.string.settings_location_permission_denied
+    )
+    val fontImportSuccessText = stringResource(R.string.settings_font_import_success)
 
     // 进入时直接定位到设置，其他入口仍保持从顶部开始。
     LaunchedEffect(initialSection) {
@@ -167,7 +171,7 @@ fun SettingsScreen(
                 openAppSettings()
             } else {
                 Toast.makeText(
-                    context, "未授予定位权限，无法写入拍摄地点", Toast.LENGTH_SHORT
+                    context, locationPermissionDeniedText, Toast.LENGTH_SHORT
                 ).show()
             }
         }
@@ -220,7 +224,7 @@ fun SettingsScreen(
             )
             viewModel.importFont(it)
             scope.launch {
-                snackbarHostState.showSnackbar("字体导入成功")
+                snackbarHostState.showSnackbar(fontImportSuccessText)
             }
         }
     }

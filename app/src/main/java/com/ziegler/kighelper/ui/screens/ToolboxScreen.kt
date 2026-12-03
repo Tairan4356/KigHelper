@@ -46,8 +46,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.SocialCardProfile
 import com.ziegler.kighelper.ui.components.SocialCard
 import com.ziegler.kighelper.ui.components.SocialCardEntry
@@ -120,7 +122,7 @@ fun ToolboxScreen(
 
         item {
             Text(
-                text = "菜单",
+                text = stringResource(R.string.toolbox_menu),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
@@ -129,8 +131,8 @@ fun ToolboxScreen(
 
         item {
             ToolboxMenuItem(
-                title = "管理短语",
-                subtitle = "添加、编辑、删除和排序快捷短语",
+                title = stringResource(R.string.toolbox_manage_phrases_title),
+                subtitle = stringResource(R.string.toolbox_manage_phrases_desc),
                 icon = Icons.Filled.Edit,
                 onClick = onNavigateToPhraseManager
             )
@@ -138,8 +140,8 @@ fun ToolboxScreen(
 
         item {
             ToolboxMenuItem(
-                title = "全局音色设置",
-                subtitle = "调整引擎、语速、音高和管理预设",
+                title = stringResource(R.string.toolbox_voice_title),
+                subtitle = stringResource(R.string.toolbox_voice_desc),
                 icon = Icons.Filled.SettingsVoice,
                 onClick = onNavigateToVoiceSettings
             )
@@ -147,8 +149,8 @@ fun ToolboxScreen(
 
         item {
             ToolboxMenuItem(
-                title = "偏好设置",
-                subtitle = "显示字体、主题配色、反馈信息等",
+                title = stringResource(R.string.toolbox_settings_title),
+                subtitle = stringResource(R.string.toolbox_settings_desc),
                 icon = Icons.Filled.Tune,
                 onClick = onNavigateToSettings
             )
@@ -156,8 +158,8 @@ fun ToolboxScreen(
 
         item {
             ToolboxMenuItem(
-                title = "关于",
-                subtitle = "版本、作者和开源协议",
+                title = stringResource(R.string.toolbox_about_title),
+                subtitle = stringResource(R.string.toolbox_about_desc),
                 icon = Icons.Filled.Info,
                 onClick = onNavigateToAbout
             )
@@ -184,6 +186,8 @@ private fun SocialCardActions(
     selectedEntry: SocialCardEntry?, onEdit: () -> Unit, onShareAggregate: () -> Unit
 ) {
     val context = LocalContext.current
+    val scanFailedText = stringResource(R.string.toolbox_scan_failed)
+    val openFailedText = stringResource(R.string.toolbox_open_failed)
     val selectedContact = (selectedEntry as? SocialCardEntry.Platform)?.contact
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -213,7 +217,10 @@ private fun SocialCardActions(
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "分享扩列卡片", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = stringResource(R.string.toolbox_share_social_card),
+                        style = MaterialTheme.typography.titleMedium
+                    )
                 }
             }
         } else if (selectedContact != null) {
@@ -234,32 +241,30 @@ private fun SocialCardActions(
                 ) {
                     // 左侧：扫码区域
                     if (canScan) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .clickable(enabled = canLaunchMain) {
-                                    if (!SocialPlatformLauncher.launchScan(
-                                            context, selectedContact
-                                        )
-                                    ) {
-                                        Toast.makeText(
-                                            context,
-                                            "无法打开扫码，可能未安装该应用",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
+                        Row(modifier = Modifier
+                            .fillMaxHeight()
+                            .clickable(enabled = canLaunchMain) {
+                                if (!SocialPlatformLauncher.launchScan(
+                                        context, selectedContact
+                                    )
+                                ) {
+                                    Toast.makeText(
+                                        context, scanFailedText, Toast.LENGTH_SHORT
+                                    ).show()
                                 }
-                                .padding(horizontal = 16.dp),
+                            }
+                            .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center) {
                             Icon(
                                 imageVector = Icons.Default.QrCodeScanner,
-                                contentDescription = "扫码",
+                                contentDescription = stringResource(R.string.toolbox_scan),
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "扫码", style = MaterialTheme.typography.titleMedium
+                                text = stringResource(R.string.toolbox_scan),
+                                style = MaterialTheme.typography.titleMedium
                             )
                         }
 
@@ -282,7 +287,7 @@ private fun SocialCardActions(
                             .clickable(enabled = canLaunchMain) {
                                 if (!SocialPlatformLauncher.launchMain(context, selectedContact)) {
                                     Toast.makeText(
-                                        context, "无法打开应用，可能未安装", Toast.LENGTH_SHORT
+                                        context, openFailedText, Toast.LENGTH_SHORT
                                     ).show()
                                 }
                             }
@@ -291,13 +296,14 @@ private fun SocialCardActions(
                         horizontalArrangement = Arrangement.Center) {
                         Icon(
                             imageVector = Icons.Default.RocketLaunch,
-                            contentDescription = "打开平台应用",
+                            contentDescription = stringResource(R.string.toolbox_open_platform),
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = selectedContact.displayName.ifBlank { "打开应用" },
-                            style = MaterialTheme.typography.titleMedium
+                            text = selectedContact.displayName.ifBlank {
+                                stringResource(R.string.toolbox_open_app)
+                            }, style = MaterialTheme.typography.titleMedium
                         )
                     }
                 }
@@ -313,7 +319,7 @@ private fun SocialCardActions(
         ) {
             Icon(
                 imageVector = Icons.Filled.Edit,
-                contentDescription = "编辑卡片信息",
+                contentDescription = stringResource(R.string.toolbox_edit_card_info),
                 modifier = Modifier.size(22.dp)
             )
         }

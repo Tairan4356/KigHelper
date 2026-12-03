@@ -12,7 +12,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.AppSettings
 import com.ziegler.kighelper.ui.SettingsViewModel
 import com.ziegler.kighelper.ui.theme.FontType
@@ -27,7 +29,9 @@ internal fun SettingsFontSection(
     viewModel: SettingsViewModel,
     onShowFontManagement: () -> Unit
 ) {
-    SettingSection(title = "字体", icon = Icons.Filled.TextFormat) {
+    SettingSection(
+        title = stringResource(R.string.settings_font_section), icon = Icons.Filled.TextFormat
+    ) {
         FontTypeSelector(
             selectedType = settings.fontType,
             selectedCustomFont = settings.selectedCustomFont,
@@ -52,7 +56,7 @@ internal fun SettingsFontSection(
                 Icons.Filled.TextFormat, contentDescription = null, modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text("字体管理")
+            Text(stringResource(R.string.settings_font_management))
         }
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -61,7 +65,7 @@ internal fun SettingsFontSection(
             val weights = builtinFont.availableWeights
             if (weights.size > 1) {
                 SettingSlider(
-                    title = "字重", value = weights.indexOf(
+                    title = stringResource(R.string.settings_font_weight), value = weights.indexOf(
                         snapToNearestWeight(settings.fontWeight, weights)
                     ).toFloat(), onValueChange = { index ->
                         viewModel.updateFontWeight(weights[index.roundToInt()])
@@ -74,7 +78,7 @@ internal fun SettingsFontSection(
             if (customFont != null && customFont.weights.size > 1) {
                 val weightValues = customFont.weights.map { it.weight }
                 SettingSlider(
-                    title = "字重",
+                    title = stringResource(R.string.settings_font_weight),
                     value = weightValues.indexOf(
                         snapToNearestWeight(settings.fontWeight, weightValues)
                     ).toFloat(),
@@ -89,7 +93,7 @@ internal fun SettingsFontSection(
 
         Spacer(modifier = Modifier.height(16.dp))
         SettingSlider(
-            title = "文字显示区字体大小",
+            title = stringResource(R.string.settings_font_size_display),
             value = settings.fontSize,
             onValueChange = viewModel::updateFontSize,
             valueRange = 0.8f..2.0f,

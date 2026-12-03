@@ -31,7 +31,8 @@ data class AppSettings(
     val displayColorInverted: Boolean = false,
     val playbackDeviceId: Int = PLAYBACK_DEVICE_SYSTEM_DEFAULT_ID,
     val selectedCustomFont: String? = null,
-    val displayHintText: String = "点击下面按钮文字在此显示",
+    /** 显示区自定义提示词；null 表示使用 UI 本地化默认值，空字符串表示不显示。 */
+    val displayHintText: String? = null,
     val predictiveBackEnabled: Boolean = true,
 
     /** 界面语言；null 表示跟随系统。 */
@@ -131,9 +132,7 @@ class SettingsRepository @Inject constructor(
                 Keys.PLAYBACK_DEVICE_ID, PLAYBACK_DEVICE_SYSTEM_DEFAULT_ID
             ),
             selectedCustomFont = prefs.getString(Keys.SELECTED_CUSTOM_FONT, null),
-            displayHintText = prefs.getString(
-                Keys.DISPLAY_HINT_TEXT, "点击下面按钮文字在此显示"
-            ) ?: "",
+            displayHintText = prefs.getString(Keys.DISPLAY_HINT_TEXT, null),
             predictiveBackEnabled = prefs.getBoolean(
                 Keys.PREDICTIVE_BACK_ENABLED, true
             ),

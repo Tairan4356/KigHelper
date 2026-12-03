@@ -1,16 +1,18 @@
 package com.ziegler.kighelper.ui.theme
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.utils.FontManager
 import java.io.File
 
 enum class FontType(
-    val displayName: String, val availableWeights: List<Int>
+    @StringRes val displayNameRes: Int, val availableWeights: List<Int>
 ) {
-    SYSTEM("系统默认", listOf(400))
+    SYSTEM(R.string.font_system_default, listOf(400))
 }
 
 fun resolveFontFamily(

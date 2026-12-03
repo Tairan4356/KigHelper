@@ -1,6 +1,7 @@
 package com.ziegler.kighelper.ui.navigation
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
@@ -9,6 +10,7 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.AppSettings
 import com.ziegler.kighelper.data.NAVIGATION_ROUTE_CAMERA
 import com.ziegler.kighelper.data.NAVIGATION_ROUTE_EDIT
@@ -67,14 +69,14 @@ object AppRoutes {
 }
 
 data class TopLevelDestination(
-    val route: String, val label: String, val icon: ImageVector
+    val route: String, @param:StringRes val labelRes: Int, val icon: ImageVector
 )
 
 val topLevelDestinations = listOf(
-    TopLevelDestination(AppRoutes.MAIN, "快捷", Icons.Filled.Home),
-    TopLevelDestination(AppRoutes.INPUT, "输入", Icons.Filled.Keyboard),
-    TopLevelDestination(AppRoutes.CAMERA, "相机", Icons.Filled.PhotoCamera),
-    TopLevelDestination(AppRoutes.EDIT, "工具", Icons.Filled.Build)
+    TopLevelDestination(AppRoutes.MAIN, R.string.navigation_tab_main, Icons.Filled.Home),
+    TopLevelDestination(AppRoutes.INPUT, R.string.navigation_tab_input, Icons.Filled.Keyboard),
+    TopLevelDestination(AppRoutes.CAMERA, R.string.navigation_tab_camera, Icons.Filled.PhotoCamera),
+    TopLevelDestination(AppRoutes.EDIT, R.string.navigation_tab_edit, Icons.Filled.Build)
 )
 
 val topLevelRoutes = topLevelDestinations.map { it.route }.toSet()

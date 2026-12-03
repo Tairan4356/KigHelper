@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChangeCircle
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -28,17 +26,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.ui.OnboardingViewModel
 
 @Composable
 fun UpdateCheckStep(
-    viewModel: OnboardingViewModel,
-    modifier: Modifier = Modifier
+    viewModel: OnboardingViewModel, modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val updateInfo by viewModel.updateInfo.collectAsStateWithLifecycle()
@@ -53,9 +52,7 @@ fun UpdateCheckStep(
         verticalArrangement = Arrangement.Top
     ) {
         AnimatedVisibility(
-            visible = isChecking,
-            enter = fadeIn(),
-            exit = fadeOut()
+            visible = isChecking, enter = fadeIn(), exit = fadeOut()
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -67,7 +64,7 @@ fun UpdateCheckStep(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "正在检查更新...",
+                    text = stringResource(R.string.onboarding_update_checking),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -76,9 +73,7 @@ fun UpdateCheckStep(
         }
 
         AnimatedVisibility(
-            visible = !isChecking && updateInfo != null,
-            enter = fadeIn(),
-            exit = fadeOut()
+            visible = !isChecking && updateInfo != null, enter = fadeIn(), exit = fadeOut()
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -93,7 +88,7 @@ fun UpdateCheckStep(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "发现新版本",
+                    text = stringResource(R.string.onboarding_update_available),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -123,18 +118,15 @@ fun UpdateCheckStep(
                         onClick = {
                             val intent = Intent(Intent.ACTION_VIEW, info.downloadUrl.toUri())
                             context.startActivity(intent)
-                        }
-                    ) {
-                        Text("立即更新")
+                        }) {
+                        Text(stringResource(R.string.onboarding_update_now))
                     }
                 }
             }
         }
 
         AnimatedVisibility(
-            visible = !isChecking && updateInfo == null,
-            enter = fadeIn(),
-            exit = fadeOut()
+            visible = !isChecking && updateInfo == null, enter = fadeIn(), exit = fadeOut()
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -149,7 +141,7 @@ fun UpdateCheckStep(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "已是最新版本",
+                    text = stringResource(R.string.onboarding_update_latest),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -158,7 +150,7 @@ fun UpdateCheckStep(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "当前应用已是最新版本",
+                    text = stringResource(R.string.onboarding_update_latest_desc),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

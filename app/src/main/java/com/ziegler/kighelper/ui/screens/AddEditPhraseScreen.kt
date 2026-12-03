@@ -43,7 +43,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.Phrase
 import com.ziegler.kighelper.data.PhraseGroup
 import com.ziegler.kighelper.ui.screens.addedit.AudioImportSection
@@ -169,8 +171,8 @@ fun AddEditPhraseScreen(
     val sortedGroups = remember(groupSnapshot) {
         groupSnapshot.distinctBy { it.id }.sortedBy { it.order }
     }
-    val selectedGroupName =
-        sortedGroups.firstOrNull { it.id == selectedGroupId }?.name ?: PhraseGroup.DEFAULT_NAME
+    val selectedGroupName = sortedGroups.firstOrNull { it.id == selectedGroupId }?.name
+        ?: stringResource(R.string.default_group_name)
 
     LaunchedEffect(sortedGroups, selectedGroupId) {
         if (sortedGroups.isNotEmpty() && sortedGroups.none { it.id == selectedGroupId }) {
@@ -260,9 +262,9 @@ fun AddEditPhraseScreen(
                     sortedGroups.forEach { group ->
                         DropdownMenuItem(
                             text = { Text(group.name) }, onClick = {
-                                selectedGroupId = group.id
-                                groupMenuExpanded = false
-                            }, contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                            selectedGroupId = group.id
+                            groupMenuExpanded = false
+                        }, contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
                         )
                     }
                 }

@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.ziegler.kighelper.ui.theme.FontType
 import com.ziegler.kighelper.utils.InstalledFont
 
@@ -28,12 +29,14 @@ fun FontTypeSelector(
     var expanded by remember { mutableStateOf(false) }
 
     val builtinCount = FontType.entries.size
+    val systemFontLabel = stringResource(FontType.SYSTEM.displayNameRes)
     val displayText = if (selectedType < builtinCount) {
-        FontType.entries.getOrNull(selectedType)?.displayName ?: FontType.SYSTEM.displayName
+        FontType.entries.getOrNull(selectedType)?.let { stringResource(it.displayNameRes) }
+            ?: systemFontLabel
     } else {
         selectedCustomFont?.let { fontName ->
             installedFonts.firstOrNull { it.baseName == fontName }?.displayName ?: fontName
-        } ?: FontType.SYSTEM.displayName
+        } ?: systemFontLabel
     }
 
     ExposedDropdownMenuBox(
@@ -52,7 +55,7 @@ fun FontTypeSelector(
             expanded = expanded, onDismissRequest = { expanded = false }) {
             FontType.entries.forEachIndexed { index, fontType ->
                 SettingDropdownMenuItem(
-                    text = fontType.displayName, onClick = {
+                    text = stringResource(fontType.displayNameRes), onClick = {
                         onTypeSelected(index, null)
                         expanded = false
                     })

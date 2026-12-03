@@ -13,8 +13,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.Phrase
 import com.ziegler.kighelper.data.PhraseGroup
 
@@ -173,15 +175,18 @@ class MainScreenState(
     // 分组后的短语列表
     @Composable
     fun getGroupedSections(): List<Pair<PhraseGroup, List<Phrase>>> {
-        return remember(phrases, groups) {
-            computeGroupedSections()
+        val defaultGroupName = stringResource(R.string.default_group_name)
+        return remember(phrases, groups, defaultGroupName) {
+            computeGroupedSections(defaultGroupName)
         }
     }
 
-    private fun computeGroupedSections(): List<Pair<PhraseGroup, List<Phrase>>> {
+    private fun computeGroupedSections(
+        defaultGroupName: String
+    ): List<Pair<PhraseGroup, List<Phrase>>> {
         val defaultGroupId = PhraseGroup.DEFAULT_ID
         val defaultGroup = groups.firstOrNull { it.id == defaultGroupId } ?: PhraseGroup(
-            defaultGroupId, PhraseGroup.DEFAULT_NAME
+            defaultGroupId, defaultGroupName
         )
 
         val distinctGroups = groups.distinctBy { it.id }.filter { it.id != defaultGroupId }

@@ -33,6 +33,9 @@ class PhraseViewModel(private val repository: PhraseRepository) : ViewModel() {
         loadPhrases()
     }
 
+    /** 引导完成后重新读取默认/导入的短语。 */
+    fun reload() = loadPhrases()
+
     private fun loadPhrases() {
         viewModelScope.launch {
             _isPhrasesLoading.value = true

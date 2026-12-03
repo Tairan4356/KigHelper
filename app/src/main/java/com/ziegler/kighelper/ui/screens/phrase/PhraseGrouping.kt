@@ -10,13 +10,15 @@ import com.ziegler.kighelper.data.PhraseGroup
  * @param groups 原始分组列表
  * @return 包含默认分组的分组列表
  */
-internal fun ensureDefaultGroup(groups: List<PhraseGroup>): List<PhraseGroup> {
+internal fun ensureDefaultGroup(
+    groups: List<PhraseGroup>, defaultGroupName: String
+): List<PhraseGroup> {
     return if (groups.any { it.id == PhraseGroup.DEFAULT_ID }) {
         groups
     } else {
         listOf(
             PhraseGroup(
-                id = PhraseGroup.DEFAULT_ID, name = PhraseGroup.DEFAULT_NAME, order = 0
+                id = PhraseGroup.DEFAULT_ID, name = defaultGroupName, order = 0
             )
         ) + groups
     }
@@ -35,8 +37,10 @@ internal fun Phrase.effectiveGroupId(knownGroupIds: Set<String>): String {
 /**
  * 生成用于界面展示的稳定分组列表：补齐默认分组、去重并按 order 排序。
  */
-internal fun sortedVisibleGroups(groups: List<PhraseGroup>): List<PhraseGroup> {
-    return ensureDefaultGroup(groups).distinctBy { it.id }.sortedBy { it.order }
+internal fun sortedVisibleGroups(
+    groups: List<PhraseGroup>, defaultGroupName: String
+): List<PhraseGroup> {
+    return ensureDefaultGroup(groups, defaultGroupName).distinctBy { it.id }.sortedBy { it.order }
 }
 
 /**

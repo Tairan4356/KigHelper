@@ -20,21 +20,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.ChatBubble
-import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Comment
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Message
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,9 +35,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.ui.MainViewModel
 import com.ziegler.kighelper.ui.screens.edit.importPhraseArchive
 import kotlinx.coroutines.launch
@@ -58,6 +50,8 @@ fun ImportPhraseStep(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val importSuccessText = stringResource(R.string.onboarding_import_success)
+    val importFailedText = stringResource(R.string.onboarding_import_failed)
     var isImporting by remember { mutableStateOf(false) }
     var importSuccess by remember { mutableStateOf<Boolean?>(null) }
 
@@ -71,7 +65,9 @@ fun ImportPhraseStep(
                 importSuccess = success
                 isImporting = false
                 Toast.makeText(
-                    context, if (success) "导入成功" else "导入失败", Toast.LENGTH_SHORT
+                    context,
+                    if (success) importSuccessText else importFailedText,
+                    Toast.LENGTH_SHORT
                 ).show()
             }
         }
@@ -95,7 +91,7 @@ fun ImportPhraseStep(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "设置短语",
+            text = stringResource(R.string.onboarding_import_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
@@ -104,7 +100,7 @@ fun ImportPhraseStep(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "编辑快捷短语，让沟通更高效",
+            text = stringResource(R.string.onboarding_import_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -129,12 +125,12 @@ fun ImportPhraseStep(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "新用户？",
+                        text = stringResource(R.string.onboarding_import_new_user_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "进入短语编辑页面，手动添加短语",
+                        text = stringResource(R.string.onboarding_import_new_user_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -163,12 +159,12 @@ fun ImportPhraseStep(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "有短语备份？",
+                        text = stringResource(R.string.onboarding_import_backup_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "导入 .kigphrase 文件，恢复之前保存的短语",
+                        text = stringResource(R.string.onboarding_import_backup_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -192,7 +188,7 @@ fun ImportPhraseStep(
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "导入完成",
+                    text = stringResource(R.string.onboarding_import_complete),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -202,7 +198,7 @@ fun ImportPhraseStep(
         if (isImporting) {
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "正在导入...",
+                text = stringResource(R.string.onboarding_import_importing),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

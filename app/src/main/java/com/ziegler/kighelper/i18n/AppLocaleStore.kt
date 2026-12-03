@@ -83,6 +83,17 @@ object AppLocaleStore {
     }
 
     /**
+     * 按当前应用语言创建应用级 Context。
+     *
+     * 用于通知、ViewModel 等拿不到 Activity Context 的场景，避免 API 28–32
+     * 在应用内切换语言后仍从旧的 Application 资源读取文案。
+     */
+    fun currentLocalizedContext(context: Context): Context {
+        val appContext = context.applicationContext ?: context
+        return localizedContext(appContext, readTag(appContext))
+    }
+
+    /**
      * 强制用指定语言创建 Context。
      *
      * [tag] 为 null 时表示系统语言，而不是“不包装”。欢迎页预览“跟随系统”时需要使用

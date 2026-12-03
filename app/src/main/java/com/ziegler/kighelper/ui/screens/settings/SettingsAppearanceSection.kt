@@ -15,7 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.AppSettings
 import com.ziegler.kighelper.ui.SettingsViewModel
 import com.ziegler.kighelper.ui.components.ColorPickerDialog
@@ -27,9 +29,11 @@ import com.ziegler.kighelper.ui.components.PresetColorGrid
 internal fun SettingsAppearanceSection(
     settings: AppSettings, viewModel: SettingsViewModel
 ) {
-    SettingSection(title = "外观", icon = Icons.Filled.Palette) {
+    SettingSection(
+        title = stringResource(R.string.settings_appearance_section), icon = Icons.Filled.Palette
+    ) {
         Text(
-            "颜色模式",
+            stringResource(R.string.settings_color_mode),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(bottom = 8.dp)
         )
@@ -38,7 +42,7 @@ internal fun SettingsAppearanceSection(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            "主题颜色",
+            stringResource(R.string.settings_theme_color),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(bottom = 8.dp)
         )
@@ -66,26 +70,26 @@ internal fun SettingsAppearanceSection(
         }
         Spacer(modifier = Modifier.height(16.dp))
         SettingSwitch(
-            title = "反转文字显示区颜色",
-            subtitle = "文字显示区背景为浅色，文字颜色为深色",
+            title = stringResource(R.string.settings_display_color_inverted_title),
+            subtitle = stringResource(R.string.settings_display_color_inverted_desc),
             checked = settings.displayColorInverted,
             onCheckedChange = viewModel::updateDisplayColorInverted
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            "显示区提示词",
+            stringResource(R.string.settings_display_hint_title),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(bottom = 8.dp)
         )
         OutlinedTextField(
-            value = settings.displayHintText,
+            value = settings.displayHintText.orEmpty(),
             onValueChange = viewModel::updateDisplayHintText,
             modifier = Modifier.fillMaxWidth(),
             minLines = 2,
             maxLines = 3,
-            placeholder = { Text("点击下面按钮文字在此显示") })
+            placeholder = { Text(stringResource(R.string.settings_display_hint_placeholder)) })
         Text(
-            "未显示短语时的提示词，留空则不显示",
+            stringResource(R.string.settings_display_hint_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp)

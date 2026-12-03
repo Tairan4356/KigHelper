@@ -27,7 +27,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -42,6 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
@@ -65,9 +66,12 @@ fun AboutScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("关于") }, navigationIcon = {
+                title = { Text(stringResource(R.string.about_title)) }, navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.common_back)
+                    )
                 }
             }, windowInsets = TopAppBarDefaults.windowInsets
             )
@@ -83,7 +87,7 @@ fun AboutScreen(onBack: () -> Unit) {
             if (appInfo.icon != null) {
                 Image(
                     bitmap = appInfo.icon,
-                    contentDescription = "App Icon",
+                    contentDescription = stringResource(R.string.about_app_icon_description),
                     modifier = Modifier
                         .size(80.dp)
                         .clip(MaterialTheme.shapes.medium)
@@ -107,7 +111,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                "版本：${appInfo.versionName}",
+                stringResource(R.string.about_version, appInfo.versionName),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -115,7 +119,7 @@ fun AboutScreen(onBack: () -> Unit) {
             Spacer(modifier = Modifier.height(32.dp))
 
             Text(
-                text = "一款为 Kigurumi 和无声人群设计的辅助沟通APP",
+                text = stringResource(R.string.about_description),
                 style = MaterialTheme.typography.bodyLarge
             )
 
@@ -123,25 +127,37 @@ fun AboutScreen(onBack: () -> Unit) {
 
             // 2. 信息卡片列表
 
-            InfoCard(title = "内测反馈群", subtitle = "1103795582", icon = R.drawable.qq, onClick = {
-                context.startActivity(
-                    Intent(
-                        Intent.ACTION_VIEW, qqGroupUrl.toUri()
+            InfoCard(
+                title = stringResource(R.string.about_qq_group),
+                subtitle = "1103795582",
+                icon = R.drawable.qq,
+                onClick = {
+                    context.startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW, qqGroupUrl.toUri()
+                        )
                     )
-                )
-            })
+                })
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            InfoCard(title = "作者 B 站", subtitle = "@麒格Ler", icon = R.drawable.bilibili, onClick = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, bLink.toUri()))
-            })
+            InfoCard(
+                title = stringResource(R.string.about_bilibili),
+                subtitle = "@麒格Ler",
+                icon = R.drawable.bilibili,
+                onClick = {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, bLink.toUri()))
+                })
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            InfoCard(title = "GitHub 仓库", subtitle = "Tairan4356/KigHelper", icon = R.drawable.github, onClick = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, githubLink.toUri()))
-            })
+            InfoCard(
+                title = stringResource(R.string.about_github),
+                subtitle = "Tairan4356/KigHelper",
+                icon = R.drawable.github,
+                onClick = {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, githubLink.toUri()))
+                })
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -154,10 +170,13 @@ fun AboutScreen(onBack: () -> Unit) {
                 )
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("开源协议", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.about_license_title),
+                        style = MaterialTheme.typography.titleSmall
+                    )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        "本程序遵循 GNU General Public License v3.0 (GPL v3) 开源协议。",
+                        stringResource(R.string.about_license_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

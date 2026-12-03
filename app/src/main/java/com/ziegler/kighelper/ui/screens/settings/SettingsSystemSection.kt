@@ -9,7 +9,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.AppSettings
 import com.ziegler.kighelper.data.PlaybackDevice
 import com.ziegler.kighelper.ui.SettingsViewModel
@@ -22,9 +24,11 @@ internal fun SettingsSystemSection(
     viewModel: SettingsViewModel,
     onTestDevice: (Int) -> Unit
 ) {
-    SettingSection(title = "系统", icon = Icons.Filled.Tune) {
+    SettingSection(
+        title = stringResource(R.string.settings_system_section), icon = Icons.Filled.Tune
+    ) {
         Text(
-            "播放设备",
+            stringResource(R.string.settings_playback_device),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(bottom = 8.dp)
         )
@@ -36,26 +40,26 @@ internal fun SettingsSystemSection(
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            "选择应用播放语音或音频时使用的输出设备",
+            stringResource(R.string.settings_playback_device_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            "功能",
+            stringResource(R.string.settings_features),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(bottom = 8.dp)
         )
         SettingSwitch(
-            title = "触感反馈",
-            subtitle = "点击短语时震动",
+            title = stringResource(R.string.settings_haptic_title),
+            subtitle = stringResource(R.string.settings_haptic_desc),
             checked = settings.hapticFeedback,
             onCheckedChange = viewModel::updateHapticFeedback
         )
         Spacer(modifier = Modifier.height(8.dp))
         SettingSwitch(
-            title = "预见式返回动画",
-            subtitle = "Android 14+ 手势返回时页面跟随手势动画",
+            title = stringResource(R.string.settings_predictive_back_title),
+            subtitle = stringResource(R.string.settings_predictive_back_desc),
             checked = settings.predictiveBackEnabled,
             onCheckedChange = viewModel::updatePredictiveBackEnabled
         )

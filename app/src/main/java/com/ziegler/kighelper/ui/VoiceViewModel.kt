@@ -1,5 +1,6 @@
 package com.ziegler.kighelper.ui
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -7,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ziegler.kighelper.data.DEFAULT_PROFILE_ID
+import com.ziegler.kighelper.data.DefaultContent
 import com.ziegler.kighelper.data.NetworkTtsConfig
 import com.ziegler.kighelper.data.NetworkTtsRepository
 import com.ziegler.kighelper.data.Phrase
@@ -15,10 +17,12 @@ import com.ziegler.kighelper.data.VoiceEngineType
 import com.ziegler.kighelper.data.VoicePresetShare
 import com.ziegler.kighelper.data.VoiceProfile
 import com.ziegler.kighelper.data.VoiceProfileRepository
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.utils.OfflineVoiceModelManager
 import com.ziegler.kighelper.utils.OnnxEngineInstaller
 import com.ziegler.kighelper.utils.OnnxEngineState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,12 +38,11 @@ class VoiceViewModel @Inject constructor(
     private val repository: VoiceProfileRepository,
     private val phraseRepository: PhraseRepository,
     private val networkTtsRepository: NetworkTtsRepository,
-    private val onnxEngineInstaller: OnnxEngineInstaller
+    private val onnxEngineInstaller: OnnxEngineInstaller,
+    @ApplicationContext private val appContext: Context
 ) : ViewModel() {
-    private val _profiles = mutableStateListOf<VoiceProfile>()
-
     val profiles: List<VoiceProfile>
-        get() = _profiles
+        field = mutableStateListOf<VoiceProfile>()
 
     private val _phrases = MutableStateFlow<List<Phrase>>(emptyList())
     val phrases: StateFlow<List<Phrase>> = _phrases.asStateFlow()
@@ -65,8 +68,8 @@ class VoiceViewModel @Inject constructor(
         private set
 
     val activeProfile: VoiceProfile
-        get() = _profiles.firstOrNull { it.id == activeProfileId } ?: _profiles.firstOrNull()
-        ?: VoiceProfile.defaultProfile()
+        get() = profiles.firstOrNull { it.id == activeProfileId } ?: profiles.firstOrNull()
+        ?: DefaultContent.voiceProfiles(AppLocaleStore.currentLocalizedContext(appContext)).first()
 
     init {
         loadProfiles()
@@ -79,7 +82,7 @@ class VoiceViewModel @Inject constructor(
     }
 
     fun setActiveProfile(id: String) {
-        if (_profiles.none { it.id == id }) return
+        if (profiles.none { it.id == id }) return
         activeProfileId = id
         viewModelScope.launch {
             repository.setActiveProfileId(id)
@@ -117,10 +120,10 @@ class VoiceViewModel @Inject constructor(
             kigvpkLengthScale = kigvpkLengthScale,
             kigvpkSentenceSilenceSec = kigvpkSentenceSilenceSec
         )
-        val index = _profiles.indexOfFirst { it.id == current.id }
+        val index = profiles.indexOfFirst { it.id == current.id }
         if (index == -1) return
 
-        _profiles[index] = updated
+        profiles[index] = updated
         persistProfiles()
     }
 
@@ -129,19 +132,19 @@ class VoiceViewModel @Inject constructor(
         val copy = source.copy(
             id = java.util.UUID.randomUUID().toString(), name = "${source.name} 副本"
         )
-        _profiles.add(copy)
+        profiles.add(copy)
         setActiveProfile(copy.id)
         persistProfiles()
     }
 
     fun deleteProfile(id: String) {
-        if (_profiles.size <= 1) return
-        val index = _profiles.indexOfFirst { it.id == id }
+        if (profiles.size <= 1) return
+        val index = profiles.indexOfFirst { it.id == id }
         if (index == -1) return
 
-        _profiles.removeAt(index)
+        profiles.removeAt(index)
         if (activeProfileId == id) {
-            activeProfileId = _profiles.firstOrNull()?.id ?: DEFAULT_PROFILE_ID
+            activeProfileId = profiles.firstOrNull()?.id ?: DEFAULT_PROFILE_ID
             viewModelScope.launch {
                 repository.setActiveProfileId(activeProfileId)
             }
@@ -185,18 +188,20 @@ class VoiceViewModel @Inject constructor(
                 speakerId = imported.speakerId.coerceIn(0, matchedModel.pack.speakerCount - 1)
             )
         }
-        _profiles.add(imported)
+        profiles.add(imported)
         setActiveProfile(imported.id)
         persistProfiles()
         return VoicePresetImportResult.Success
     }
 
     fun resetBuiltInProfiles() {
-        _profiles.clear()
-        _profiles.addAll(VoiceProfile.builtInProfiles())
+        profiles.clear()
+        profiles.addAll(
+            DefaultContent.voiceProfiles(AppLocaleStore.currentLocalizedContext(appContext))
+        )
         activeProfileId = DEFAULT_PROFILE_ID
         viewModelScope.launch {
-            repository.saveProfiles(_profiles.toList())
+            repository.saveProfiles(profiles.toList())
             repository.setActiveProfileId(DEFAULT_PROFILE_ID)
         }
     }
@@ -223,12 +228,19 @@ class VoiceViewModel @Inject constructor(
         _networkConfig.value = config
     }
 
+    fun ensureLocalizedDefaults() {
+        viewModelScope.launch {
+            repository.ensureDefaults()
+            loadProfiles()
+        }
+    }
+
     private fun loadProfiles() {
         viewModelScope.launch {
             val loadedProfiles = repository.getProfiles()
             val loadedActiveProfileId = repository.getActiveProfileId()
-            _profiles.clear()
-            _profiles.addAll(loadedProfiles)
+            profiles.clear()
+            profiles.addAll(loadedProfiles)
             activeProfileId = if (loadedProfiles.any { it.id == loadedActiveProfileId }) {
                 loadedActiveProfileId
             } else {
@@ -238,7 +250,7 @@ class VoiceViewModel @Inject constructor(
     }
 
     private fun persistProfiles() {
-        val snapshot = _profiles.toList()
+        val snapshot = profiles.toList()
         viewModelScope.launch {
             repository.saveProfiles(snapshot)
         }
