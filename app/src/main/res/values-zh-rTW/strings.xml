@@ -745,4 +745,104 @@
     <string name="voice_engine_offline">端側模型</string>
     <string name="voice_engine_cloud">網路 API</string>
     <string name="voice_profile_summary">%1$s · 說話人 %2$d · 語速 %3$d%%</string>
+
+    <!-- P3 dynamic text -->
+    <string name="camera_fallback_auto">所選相機不可用，已自動切換。</string>
+    <string name="camera_recorded_to_timeline">已記錄到時光軸</string>
+    <string name="camera_qr_not_found">未辨識到 QR Code，請調整距離後重試</string>
+    <string name="camera_photo_save_failed">照片儲存失敗</string>
+    <string name="camera_gallery_qr_not_found">相簿圖片中未辨識到 QR Code</string>
+    <string name="camera_launch_failed">無法開啟相機應用程式</string>
+
+    <string name="timeline_read_gallery_failed">無法讀取相簿</string>
+    <plurals name="timeline_scans_cleared">
+        <item quantity="other">已清空 %1$d 筆掃碼記錄</item>
+    </plurals>
+    <string name="timeline_scans_clear_failed">清空掃碼記錄失敗</string>
+    <plurals name="timeline_scans_deleted">
+        <item quantity="other">已刪除 %1$d 筆掃碼記錄</item>
+    </plurals>
+    <string name="timeline_scans_delete_failed">刪除掃碼記錄失敗</string>
+    <string name="timeline_delete_request_failed">無法發起刪除請求</string>
+    <string name="timeline_delete_no_storage_permission">未授予儲存權限，未刪除</string>
+    <plurals name="timeline_deleted_photos">
+        <item quantity="other">已刪除 %1$d 張照片</item>
+    </plurals>
+    <plurals name="timeline_deleted_photos_with_failures">
+        <item quantity="other">已刪除 %1$d 張照片，%2$d 張照片刪除失敗</item>
+    </plurals>
+    <string name="timeline_deleted_photos_and_scans">已刪除 %1$d 張照片、%2$d 筆掃碼記錄</string>
+    <string name="timeline_deleted_photos_and_scans_with_failures">已刪除 %1$d 張照片、%2$d 筆掃碼記錄，%3$d 張照片刪除失敗</string>
+    <string name="timeline_deleted_photos_and_scans_scan_failed">已刪除 %1$d 張照片、%2$d 筆掃碼記錄，掃碼記錄刪除失敗</string>
+    <string name="timeline_deleted_photos_and_scans_all_failures">已刪除 %1$d 張照片、%2$d 筆掃碼記錄，%3$d 張照片和掃碼記錄刪除失敗</string>
+    <string name="timeline_delete_cancelled">已取消刪除</string>
+
+    <string name="voice_profile_copy_name">%1$s 副本</string>
+    <string name="voice_format_vits">VITS</string>
+    <string name="voice_format_piper">Piper</string>
+    <string name="voice_format_kokoro">Kokoro</string>
+    <string name="voice_format_kigvpk">KigVPK</string>
+    <string name="voice_format_unsupported">不支援</string>
+    <string name="voice_model_format_mismatch">模型檔案看起來是 %1$s，但目前登記為 %2$s；請刪除後依正確格式重新匯入</string>
+    <string name="voice_model_piper_missing_frontend">Piper 模型需要 sherpa-onnx 轉換包：缺少 espeak-ng-data</string>
+    <string name="voice_model_imported_description">使用者匯入的端側語音模型</string>
+    <string name="voice_model_catalog_description">k2-fsa sherpa-onnx 發布的中文 VITS 端側 TTS 模型</string>
+    <string name="voice_model_imported_default_name">使用者匯入模型</string>
+    <string name="voice_model_import_unreadable">無法讀取所選模型壓縮檔</string>
+    <string name="voice_model_imported">%1$s 已匯入</string>
+    <string name="voice_model_import_failed">模型壓縮檔匯入失敗</string>
+    <string name="voice_model_config_missing">沒有可安裝的模型設定</string>
+    <string name="voice_model_installed">%1$s 已安裝</string>
+    <string name="voice_model_source_missing_files">模型來源缺少檔案：%1$s</string>
+    <string name="voice_model_url_invalid">請輸入有效的 http 或 https 下載網址</string>
+    <string name="voice_model_downloaded_installed">%1$s 已下載並安裝</string>
+    <string name="voice_model_download_failed">模型下載失敗</string>
+    <string name="voice_model_install_failed">模型安裝失敗</string>
+    <string name="voice_model_http_failed">下載失敗：HTTP %1$d</string>
+    <string name="voice_model_archive_too_large">模型壓縮檔過大，已取消安裝</string>
+    <string name="voice_model_archive_path_unsafe">模型壓縮檔路徑不安全：%1$s</string>
+    <string name="voice_model_archive_unpacked_too_large">模型壓縮檔解壓後過大，已取消安裝</string>
+    <string name="voice_model_zip_invalid">無法以 ZIP 格式讀取模型壓縮檔，請確認壓縮檔內容或副檔名</string>
+    <string name="voice_model_archive_empty">模型壓縮檔中沒有可匯入的檔案</string>
+    <string name="voice_model_onnx_missing">模型壓縮檔中找不到 .onnx 模型檔案</string>
+    <string name="voice_model_partial_import">已匯入 ONNX 權重，但缺少：%1$s。目前模型暫不可推理；請補齊同一模型配套的文字前端檔案。</string>
+    <string name="voice_model_format_mismatch_import">所選模型格式與壓縮檔內容不符：偵測到 %1$s，目前選擇 %2$s。請切換正確格式後重新匯入。</string>
+    <string name="voice_model_file_download_failed">%1$s 下載失敗：HTTP %2$d</string>
+    <string name="voice_model_file_too_large">%1$s 過大，已取消安裝</string>
+    <string name="voice_model_file_empty">%1$s 下載內容為空</string>
+    <string name="voice_model_download_timeout">%1$s：網路逾時。請切換網路後重試，或手動下載模型壓縮檔後匯入。</string>
+    <string name="voice_model_failure_detail">%1$s：%2$s</string>
+    <string name="voice_engine_install_failed_detail">引擎安裝失敗，請檢查網路後重試</string>
+
+    <string name="tts_fallback_playback_failed">端側語音播放失敗，已回退系統 TTS</string>
+    <string name="tts_fallback_model_not_installed">端側 TTS 模型未安裝，已回退系統 TTS</string>
+    <string name="tts_fallback_format_unsupported">目前模型格式不支援，已回退系統 TTS</string>
+    <string name="tts_fallback_model_failed">端側 TTS 模型本次執行失敗，已回退系統 TTS</string>
+    <string name="tts_fallback_compatibility">%1$s已回退系統 TTS</string>
+    <string name="tts_fallback_engine_missing">KIGVPK 引擎未安裝，請先在模型頁下載引擎，已回退系統 TTS</string>
+    <string name="tts_fallback_preflight_failed">端側 TTS 模型驗證失敗，已回退系統 TTS</string>
+    <string name="tts_fallback_engine_not_ready">引擎尚未就緒，請稍後重試</string>
+    <string name="tts_fallback_synthesis_failed">端側 TTS 合成失敗</string>
+    <string name="tts_fallback_network_synthesis_failed">網路 TTS 合成失敗</string>
+    <string name="tts_fallback_network_config_incomplete">網路 TTS 設定不完整，已回退系統 TTS</string>
+    <string name="tts_language_unavailable">TTS 語言 %1$s 無法使用，請檢查系統 TTS 設定。</string>
+
+    <string name="settings_tts_language_title">朗讀語言</string>
+    <string name="settings_tts_language_desc">供系統 TTS 使用；端側模型使用自身語言。</string>
+    <string name="settings_tts_open_settings">開啟系統 TTS 設定</string>
+    <string name="tts_language_auto">自動（依文字判斷）</string>
+    <string name="tts_language_follow_app">跟隨介面語言</string>
+    <string name="tts_language_zh_cn">簡體中文</string>
+    <string name="tts_language_zh_tw">繁體中文</string>
+    <string name="tts_language_ja">日文</string>
+    <string name="tts_language_en">英文</string>
+
+    <string name="widget_social_card_placeholder">擴列卡片</string>
+    <string name="widget_avatar_description">頭像</string>
+    <string name="widget_qr_description">%1$s QR Code</string>
+    <string name="widget_no_qr">無 QR Code</string>
+    <string name="widget_platform_fallback">社交平台</string>
+    <string name="photo_untitled">圖片</string>
+    <string name="font_download_url_missing">字型下載網址未設定</string>
+    <string name="font_verify_failed">字型驗證失敗：%1$s</string>
 </resources>

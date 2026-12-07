@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.DEFAULT_PROFILE_ID
 import com.ziegler.kighelper.data.DefaultContent
 import com.ziegler.kighelper.data.NetworkTtsConfig
@@ -130,7 +131,9 @@ class VoiceViewModel @Inject constructor(
     fun duplicateActiveProfile() {
         val source = activeProfile
         val copy = source.copy(
-            id = java.util.UUID.randomUUID().toString(), name = "${source.name} 副本"
+            id = java.util.UUID.randomUUID().toString(),
+            name = AppLocaleStore.currentLocalizedContext(appContext)
+                .getString(R.string.voice_profile_copy_name, source.name)
         )
         profiles.add(copy)
         setActiveProfile(copy.id)

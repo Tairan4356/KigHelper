@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ziegler.kighelper.i18n.asString
 import com.ziegler.kighelper.ui.CameraEvent
 
 /**
@@ -34,7 +35,7 @@ internal fun CameraTopPromptBanner(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = prompt.text,
+                text = prompt.text.asString(),
                 modifier = Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,

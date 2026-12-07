@@ -53,13 +53,8 @@ import com.ziegler.kighelper.data.camera.TimelineItem
 import com.ziegler.kighelper.data.scan.ScanRecord
 import com.ziegler.kighelper.data.scan.ScanRecordType
 import com.ziegler.kighelper.data.socialshare.SocialPlatformShareIds
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-private val rowTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
 private const val GRID_THUMBNAIL_SIZE = 360
 
 /** 日期分组标题，今天/昨天使用相对文案。 */
@@ -131,8 +126,7 @@ internal fun TimelineRow(
                 )
                 if (item.timestamp > 0L) {
                     Text(
-                        text = Instant.ofEpochMilli(item.timestamp).atZone(ZoneId.systemDefault())
-                            .format(rowTimeFormatter),
+                        text = formatTimelineTime(LocalContext.current, item.timestamp),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )

@@ -745,4 +745,104 @@
     <string name="voice_engine_offline">オンデバイスモデル</string>
     <string name="voice_engine_cloud">ネットワーク API</string>
     <string name="voice_profile_summary">%1$s · 話者 %2$d · 速度 %3$d%%</string>
+
+    <!-- P3 dynamic text -->
+    <string name="camera_fallback_auto">選択したカメラは利用できません。自動的に切り替えました。</string>
+    <string name="camera_recorded_to_timeline">タイムラインに保存しました</string>
+    <string name="camera_qr_not_found">QR コードが見つかりません。距離を調整して再試行してください</string>
+    <string name="camera_photo_save_failed">写真を保存できませんでした</string>
+    <string name="camera_gallery_qr_not_found">選択した画像に QR コードが見つかりません</string>
+    <string name="camera_launch_failed">カメラアプリを開けませんでした</string>
+
+    <string name="timeline_read_gallery_failed">ギャラリーを読み取れませんでした</string>
+    <plurals name="timeline_scans_cleared">
+        <item quantity="other">スキャン記録を %1$d 件消去しました</item>
+    </plurals>
+    <string name="timeline_scans_clear_failed">スキャン記録を消去できませんでした</string>
+    <plurals name="timeline_scans_deleted">
+        <item quantity="other">スキャン記録を %1$d 件削除しました</item>
+    </plurals>
+    <string name="timeline_scans_delete_failed">スキャン記録を削除できませんでした</string>
+    <string name="timeline_delete_request_failed">削除リクエストを開始できませんでした</string>
+    <string name="timeline_delete_no_storage_permission">ストレージ権限が付与されていないため、削除しませんでした</string>
+    <plurals name="timeline_deleted_photos">
+        <item quantity="other">%1$d 枚の写真を削除しました</item>
+    </plurals>
+    <plurals name="timeline_deleted_photos_with_failures">
+        <item quantity="other">%1$d 枚の写真を削除しました。%2$d 枚は削除できませんでした</item>
+    </plurals>
+    <string name="timeline_deleted_photos_and_scans">%1$d 枚の写真と %2$d 件のスキャン記録を削除しました</string>
+    <string name="timeline_deleted_photos_and_scans_with_failures">%1$d 枚の写真と %2$d 件のスキャン記録を削除しました。%3$d 枚の写真は削除できませんでした</string>
+    <string name="timeline_deleted_photos_and_scans_scan_failed">%1$d 枚の写真と %2$d 件のスキャン記録を削除しました。スキャン記録を削除できませんでした</string>
+    <string name="timeline_deleted_photos_and_scans_all_failures">%1$d 枚の写真と %2$d 件のスキャン記録を削除しました。%3$d 枚の写真とスキャン記録を削除できませんでした</string>
+    <string name="timeline_delete_cancelled">削除をキャンセルしました</string>
+
+    <string name="voice_profile_copy_name">%1$s のコピー</string>
+    <string name="voice_format_vits">VITS</string>
+    <string name="voice_format_piper">Piper</string>
+    <string name="voice_format_kokoro">Kokoro</string>
+    <string name="voice_format_kigvpk">KigVPK</string>
+    <string name="voice_format_unsupported">未対応</string>
+    <string name="voice_model_format_mismatch">モデルファイルは %1$s のようですが、現在は %2$s として登録されています。削除して正しい形式で再インポートしてください。</string>
+    <string name="voice_model_piper_missing_frontend">Piper モデルには sherpa-onnx 変換パックが必要です：espeak-ng-data がありません</string>
+    <string name="voice_model_imported_description">インポートしたオンデバイス音声モデル</string>
+    <string name="voice_model_catalog_description">k2-fsa/sherpa-onnx が公開している中国語 VITS オンデバイス TTS モデル</string>
+    <string name="voice_model_imported_default_name">インポートしたモデル</string>
+    <string name="voice_model_import_unreadable">選択したモデルアーカイブを読み取れませんでした</string>
+    <string name="voice_model_imported">%1$s をインポートしました</string>
+    <string name="voice_model_import_failed">モデルアーカイブをインポートできませんでした</string>
+    <string name="voice_model_config_missing">インストール可能なモデル設定が見つかりません</string>
+    <string name="voice_model_installed">%1$s をインストールしました</string>
+    <string name="voice_model_source_missing_files">モデル配布元にファイルがありません：%1$s</string>
+    <string name="voice_model_url_invalid">有効な http または https のダウンロード URL を入力してください</string>
+    <string name="voice_model_downloaded_installed">%1$s をダウンロードしてインストールしました</string>
+    <string name="voice_model_download_failed">モデルのダウンロードに失敗しました</string>
+    <string name="voice_model_install_failed">モデルのインストールに失敗しました</string>
+    <string name="voice_model_http_failed">ダウンロード失敗：HTTP %1$d</string>
+    <string name="voice_model_archive_too_large">モデルアーカイブが大きすぎるため、インストールを中止しました</string>
+    <string name="voice_model_archive_path_unsafe">安全でないモデルアーカイブパス：%1$s</string>
+    <string name="voice_model_archive_unpacked_too_large">展開後のモデルアーカイブが大きすぎるため、インストールを中止しました</string>
+    <string name="voice_model_zip_invalid">モデルアーカイブを ZIP として読み取れませんでした。内容または拡張子を確認してください</string>
+    <string name="voice_model_archive_empty">モデルアーカイブにインポート可能なファイルがありません</string>
+    <string name="voice_model_onnx_missing">アーカイブに .onnx モデルファイルが見つかりません</string>
+    <string name="voice_model_partial_import">ONNX の重みはインポートしましたが、次のファイルが不足しています：%1$s。対応するテキストフロントエンドを追加するまでモデルは実行できません。</string>
+    <string name="voice_model_format_mismatch_import">選択した形式がアーカイブと一致しません：%1$s を検出、選択中は %2$s。正しい形式に切り替えて再インポートしてください。</string>
+    <string name="voice_model_file_download_failed">%1$s のダウンロードに失敗：HTTP %2$d</string>
+    <string name="voice_model_file_too_large">%1$s が大きすぎるため、インストールを中止しました</string>
+    <string name="voice_model_file_empty">%1$s のダウンロード内容が空です</string>
+    <string name="voice_model_download_timeout">%1$s：ネットワークがタイムアウトしました。別のネットワークを試すか、モデルアーカイブを手動でダウンロードしてインポートしてください。</string>
+    <string name="voice_model_failure_detail">%1$s：%2$s</string>
+    <string name="voice_engine_install_failed_detail">エンジンのインストールに失敗しました。ネットワークを確認して再試行してください</string>
+
+    <string name="tts_fallback_playback_failed">オンデバイス音声の再生に失敗しました。システム TTS に切り替えました</string>
+    <string name="tts_fallback_model_not_installed">オンデバイス TTS モデルがインストールされていません。システム TTS に切り替えました</string>
+    <string name="tts_fallback_format_unsupported">このモデル形式はサポートされていません。システム TTS に切り替えました</string>
+    <string name="tts_fallback_model_failed">オンデバイス TTS モデルの実行に失敗しました。システム TTS に切り替えました</string>
+    <string name="tts_fallback_compatibility">%1$s システム TTS に切り替えました</string>
+    <string name="tts_fallback_engine_missing">KIGVPK エンジンがインストールされていません。モデル画面でダウンロードしてください。システム TTS に切り替えました</string>
+    <string name="tts_fallback_preflight_failed">オンデバイス TTS モデルの検証に失敗しました。システム TTS に切り替えました</string>
+    <string name="tts_fallback_engine_not_ready">TTS エンジンの準備ができていません。しばらくしてから再試行してください</string>
+    <string name="tts_fallback_synthesis_failed">オンデバイス TTS の合成に失敗しました</string>
+    <string name="tts_fallback_network_synthesis_failed">ネットワーク TTS の合成に失敗しました</string>
+    <string name="tts_fallback_network_config_incomplete">ネットワーク TTS の設定が不完全です。システム TTS に切り替えました</string>
+    <string name="tts_language_unavailable">TTS 言語 %1$s は利用できません。システムの TTS 設定を確認してください。</string>
+
+    <string name="settings_tts_language_title">読み上げ言語</string>
+    <string name="settings_tts_language_desc">システム TTS で使用します。オンデバイスモデルはモデル自身の言語を使用します。</string>
+    <string name="settings_tts_open_settings">システム TTS 設定を開く</string>
+    <string name="tts_language_auto">自動（テキストから判定）</string>
+    <string name="tts_language_follow_app">アプリの言語に合わせる</string>
+    <string name="tts_language_zh_cn">簡体字中国語</string>
+    <string name="tts_language_zh_tw">繁体字中国語</string>
+    <string name="tts_language_ja">日本語</string>
+    <string name="tts_language_en">英語</string>
+
+    <string name="widget_social_card_placeholder">ソーシャルカード</string>
+    <string name="widget_avatar_description">アバター</string>
+    <string name="widget_qr_description">%1$s の QR コード</string>
+    <string name="widget_no_qr">QR コードなし</string>
+    <string name="widget_platform_fallback">ソーシャルプラットフォーム</string>
+    <string name="photo_untitled">画像</string>
+    <string name="font_download_url_missing">フォントのダウンロード URL が設定されていません</string>
+    <string name="font_verify_failed">フォントの検証に失敗しました：%1$s</string>
 </resources>

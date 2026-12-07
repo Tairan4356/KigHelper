@@ -12,6 +12,7 @@ import com.ziegler.kighelper.data.FontRepository
 import com.ziegler.kighelper.data.PlaybackDevice
 import com.ziegler.kighelper.data.PlaybackDeviceProvider
 import com.ziegler.kighelper.data.SettingsRepository
+import com.ziegler.kighelper.data.TtsLanguageOption
 import com.ziegler.kighelper.data.camera.CameraAppInfo
 import com.ziegler.kighelper.data.camera.CameraAppResolver
 import com.ziegler.kighelper.data.camera.CameraProvider
@@ -75,6 +76,10 @@ class SettingsViewModel @Inject constructor(
     /** ViewModel 不持有 Activity，文案按当前应用语言单独取资源。 */
     private fun localizedString(resId: Int, vararg args: Any): String {
         return AppLocaleStore.currentLocalizedContext(application).getString(resId, *args)
+    }
+
+    fun updateTtsLanguage(option: TtsLanguageOption) {
+        settingsRepository.updateTtsLanguage(option)
     }
 
     fun refreshCameraApps() {

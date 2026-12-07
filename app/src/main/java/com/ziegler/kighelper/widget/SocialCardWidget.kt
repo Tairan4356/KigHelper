@@ -6,9 +6,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.get
+import androidx.core.graphics.toColorInt
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -16,7 +17,6 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
-import androidx.glance.currentState
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
@@ -26,6 +26,7 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -43,13 +44,14 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import com.google.gson.Gson
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.CardTemplates
 import com.ziegler.kighelper.data.SocialCardProfile
-import com.ziegler.kighelper.data.SocialPlatformIcons
-import com.google.gson.Gson
 import com.ziegler.kighelper.data.SocialContact
-import androidx.core.graphics.get
-import androidx.core.graphics.toColorInt
+import com.ziegler.kighelper.data.SocialPlatformIcons
+import com.ziegler.kighelper.i18n.AppLocaleStore
+import androidx.compose.ui.graphics.Color as ComposeColor
 
 class SocialCardWidget : GlanceAppWidget() {
 
@@ -57,6 +59,7 @@ class SocialCardWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val profile = loadProfile(context)
+        val localizedContext = AppLocaleStore.currentLocalizedContext(context)
 
         provideContent {
             GlanceTheme {
@@ -65,7 +68,7 @@ class SocialCardWidget : GlanceAppWidget() {
                 // outside the composition (like profile above) would stay stale, so the
                 // selected index must be read here via currentState().
                 val selectedIndex = currentState(PlatformClickAction.SELECTED_PLATFORM_INDEX) ?: 0
-                SocialCardContent(profile, selectedIndex, context)
+                SocialCardContent(profile, selectedIndex, context, localizedContext)
             }
         }
     }
@@ -73,7 +76,10 @@ class SocialCardWidget : GlanceAppWidget() {
     @SuppressLint("RestrictedApi")
     @Composable
     private fun SocialCardContent(
-        profile: SocialCardProfile, selectedIndex: Int, appContext: Context
+        profile: SocialCardProfile,
+        selectedIndex: Int,
+        appContext: Context,
+        localizedContext: Context
     ) {
         val size = LocalSize.current
         val context = LocalContext.current
@@ -113,7 +119,11 @@ class SocialCardWidget : GlanceAppWidget() {
                         val hasOtherContent =
                             profile.signature.isNotBlank() || profile.avatarPath != null || visibleContacts.isNotEmpty()
                         val showPlaceholder = profile.nickname.isBlank() && !hasOtherContent
-                        val nicknameText = if (showPlaceholder) "扩列卡片" else profile.nickname
+                        val nicknameText = if (showPlaceholder) {
+                            localizedContext.getString(R.string.widget_social_card_placeholder)
+                        } else {
+                            profile.nickname
+                        }
 
                         if (nicknameText.isNotBlank()) {
                             // Exact font sizes from SocialCard
@@ -153,7 +163,9 @@ class SocialCardWidget : GlanceAppWidget() {
                     if (avatarBitmap != null) {
                         Image(
                             provider = ImageProvider(avatarBitmap),
-                            contentDescription = "头像",
+                            contentDescription = localizedContext.getString(
+                                R.string.widget_avatar_description
+                            ),
                             modifier = GlanceModifier.size(96.dp),
                             contentScale = ContentScale.Crop
                         )
@@ -171,7 +183,7 @@ class SocialCardWidget : GlanceAppWidget() {
                 if (showQrCode && selectedContact != null) {
                     // Spacer(32.dp) before QR code (matches SocialCard)
                     Spacer(modifier = GlanceModifier.height(20.dp))
-                    QrCodeSection(selectedContact, textColor, context)
+                    QrCodeSection(selectedContact, textColor, context, localizedContext)
                 }
             }
         }
@@ -256,7 +268,7 @@ class SocialCardWidget : GlanceAppWidget() {
     @SuppressLint("RestrictedApi")
     @Composable
     private fun QrCodeSection(
-        contact: SocialContact, textColor: ComposeColor, context: Context
+        contact: SocialContact, textColor: ComposeColor, context: Context, localizedContext: Context
     ) {
         val size = LocalSize.current
         // content area = total - 48dp padding (24 each side)
@@ -283,13 +295,15 @@ class SocialCardWidget : GlanceAppWidget() {
                 if (qrBitmap != null) {
                     Image(
                         provider = ImageProvider(qrBitmap),
-                        contentDescription = "${contact.displayName} 二维码",
+                        contentDescription = localizedContext.getString(
+                            R.string.widget_qr_description, contact.displayName
+                        ),
                         modifier = GlanceModifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
                 } else {
                     Text(
-                        text = "无二维码", style = TextStyle(
+                        text = localizedContext.getString(R.string.widget_no_qr), style = TextStyle(
                             color = ColorProvider(textColor.copyAlpha(0.7f)), fontSize = 12.sp
                         )
                     )
@@ -299,7 +313,9 @@ class SocialCardWidget : GlanceAppWidget() {
             // Spacer(16.dp) + caption
             Spacer(modifier = GlanceModifier.height(16.dp))
             Text(
-                text = contact.displayName.ifBlank { "社交平台" }, style = TextStyle(
+                text = contact.displayName.ifBlank {
+                    localizedContext.getString(R.string.widget_platform_fallback)
+                }, style = TextStyle(
                     color = ColorProvider(textColor),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium

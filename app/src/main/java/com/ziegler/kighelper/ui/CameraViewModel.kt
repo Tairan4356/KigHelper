@@ -20,6 +20,7 @@ import com.ziegler.kighelper.data.scan.ScannedContent
 import com.ziegler.kighelper.data.scan.ScannedContentClassifier
 import com.ziegler.kighelper.data.scan.toScanRecord
 import com.ziegler.kighelper.data.socialshare.SocialCardQrCodec
+import com.ziegler.kighelper.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -82,7 +83,9 @@ class CameraViewModel @Inject constructor(
                     )
                 }
                 if (resolved.fallback && !previous.fallback) {
-                    _events.emit(CameraEvent.Message("所选相机不可用，已自动回退"))
+                    _events.emit(
+                        CameraEvent.Message(UiText.resource(R.string.camera_fallback_auto))
+                    )
                 }
             }
         }
@@ -132,7 +135,9 @@ class CameraViewModel @Inject constructor(
                 )
             }
             if (stored) {
-                _events.emit(CameraEvent.TopPrompt("已记录到时光轴"))
+                _events.emit(
+                    CameraEvent.TopPrompt(UiText.resource(R.string.camera_recorded_to_timeline))
+                )
             }
         }
     }
@@ -203,7 +208,9 @@ class CameraViewModel @Inject constructor(
             CameraCaptureFiles.cleanup(context, file)
             _state.update { it.copy(isProcessing = false) }
             if (decoded.isNullOrBlank()) {
-                _events.emit(CameraEvent.Message("未识别到二维码，请调整距离后重试"))
+                _events.emit(
+                    CameraEvent.Message(UiText.resource(R.string.camera_qr_not_found))
+                )
             } else {
                 onQrDetected(decoded)
             }
@@ -229,9 +236,9 @@ class CameraViewModel @Inject constructor(
         _events.tryEmit(
             CameraEvent.Message(
                 if (switchedToCompatibility) {
-                    context.getString(R.string.camera_capture_timeout_compat)
+                    UiText.resource(R.string.camera_capture_timeout_compat)
                 } else {
-                    error.message
+                    UiText.Literal(error.message)
                 }
             )
         )
@@ -255,7 +262,7 @@ class CameraViewModel @Inject constructor(
                 Log.i(CAMERA_LOG_TAG, "photo saved: ${saved.displayName}")
                 _events.emit(CameraEvent.PhotoSaved(saved))
             }.onFailure {
-                _events.emit(CameraEvent.Message("照片保存失败"))
+                _events.emit(CameraEvent.Message(UiText.resource(R.string.camera_photo_save_failed)))
             }
         }
     }
@@ -270,7 +277,9 @@ class CameraViewModel @Inject constructor(
             }
             _state.update { it.copy(isProcessing = false) }
             if (decoded.isNullOrBlank()) {
-                _events.emit(CameraEvent.Message("相册图片中未识别到二维码"))
+                _events.emit(
+                    CameraEvent.Message(UiText.resource(R.string.camera_gallery_qr_not_found))
+                )
             } else {
                 onQrDetected(decoded)
             }
@@ -296,6 +305,6 @@ class CameraViewModel @Inject constructor(
     /** 外部相机启动失败时恢复按钮状态并提示。 */
     fun onExternalLaunchFailure() {
         _state.update { it.copy(isProcessing = false) }
-        _events.tryEmit(CameraEvent.Message("无法打开相机应用"))
+        _events.tryEmit(CameraEvent.Message(UiText.resource(R.string.camera_launch_failed)))
     }
 }

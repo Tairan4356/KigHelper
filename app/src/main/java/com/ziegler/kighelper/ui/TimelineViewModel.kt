@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.camera.DirectDeleteAttempt
 import com.ziegler.kighelper.data.camera.GalleryPhoto
 import com.ziegler.kighelper.data.camera.MediaAccessState
@@ -17,6 +18,7 @@ import com.ziegler.kighelper.data.camera.TimelineItem
 import com.ziegler.kighelper.data.camera.TimelineSelection
 import com.ziegler.kighelper.data.scan.ScanHistoryRepository
 import com.ziegler.kighelper.data.scan.ScanRecord
+import com.ziegler.kighelper.i18n.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -36,7 +38,7 @@ data class TimelineUiState(
     val mediaAccess: MediaAccessState = MediaAccessState.DENIED,
     val filter: TimelineFilter = TimelineFilter.ALL,
     val isLoading: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     val selectionMode: Boolean = false,
     val selection: TimelineSelection = TimelineSelection(),
     val isDeleting: Boolean = false
@@ -50,7 +52,7 @@ data class TimelineUiState(
 sealed interface TimelineEvent {
     data class LaunchApproval(val intentSender: IntentSender) : TimelineEvent
     data object RequestWritePermission : TimelineEvent
-    data class Message(val text: String) : TimelineEvent
+    data class Message(val text: UiText) : TimelineEvent
 }
 
 /**
@@ -132,12 +134,12 @@ class TimelineViewModel @Inject constructor(
                 }
                 return@launch
             }
-            val photos = runCatching { photoRepository.loadPhotos() }.getOrElse { error ->
+            val photos = runCatching { photoRepository.loadPhotos() }.getOrElse { _ ->
                 _state.update {
                     it.copy(
                         photos = emptyList(),
                         isLoading = false,
-                        errorMessage = error.message ?: "无法读取相册"
+                        errorMessage = UiText.resource(R.string.timeline_read_gallery_failed)
                     )
                 }
                 return@launch
@@ -214,11 +216,13 @@ class TimelineViewModel @Inject constructor(
                 it.copy(selectionMode = false, selection = TimelineSelection())
             }
             _events.emit(
-                if (result.isSuccess) {
-                    TimelineEvent.Message("已清空 $count 条扫码记录")
-                } else {
-                    TimelineEvent.Message("清空扫码记录失败")
-                }
+                TimelineEvent.Message(
+                    if (result.isSuccess) {
+                        UiText.quantity(R.plurals.timeline_scans_cleared, count, count)
+                    } else {
+                        UiText.resource(R.string.timeline_scans_clear_failed)
+                    }
+                )
             )
         }
     }
@@ -245,11 +249,17 @@ class TimelineViewModel @Inject constructor(
                     it.copy(selectionMode = false, selection = TimelineSelection())
                 }
                 _events.emit(
-                    if (result.isSuccess) {
-                        TimelineEvent.Message("已删除 ${selectedScanIds.size} 条扫码记录")
-                    } else {
-                        TimelineEvent.Message("删除扫码记录失败")
-                    }
+                    TimelineEvent.Message(
+                        if (result.isSuccess) {
+                            UiText.quantity(
+                                R.plurals.timeline_scans_deleted,
+                                selectedScanIds.size,
+                                selectedScanIds.size
+                            )
+                        } else {
+                            UiText.resource(R.string.timeline_scans_delete_failed)
+                        }
+                    )
                 )
             }
             return
@@ -260,7 +270,9 @@ class TimelineViewModel @Inject constructor(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val intentSender = photoDeleter.createSystemDeleteRequest(uris)
             if (intentSender == null) {
-                _events.tryEmit(TimelineEvent.Message("无法发起删除请求"))
+                _events.tryEmit(
+                    TimelineEvent.Message(UiText.resource(R.string.timeline_delete_request_failed))
+                )
                 return
             }
             pendingDeletion = PendingDeletion.System(
@@ -323,7 +335,9 @@ class TimelineViewModel @Inject constructor(
         } else {
             pendingDeletion = null
             _state.update { it.copy(isDeleting = false) }
-            _events.tryEmit(TimelineEvent.Message("未授予存储权限，未删除"))
+            _events.tryEmit(
+                TimelineEvent.Message(UiText.resource(R.string.timeline_delete_no_storage_permission))
+            )
             refresh()
         }
     }
@@ -376,26 +390,43 @@ class TimelineViewModel @Inject constructor(
                 )
             }
             refresh()
-            val failedSuffix = if (failedPhotos > 0) {
-                "，${failedPhotos} 张图片删除失败"
-            } else {
-                ""
-            }
-            val scanSuffix = if (scanIds.isNotEmpty() && scanDeleteResult.isSuccess) {
-                "、${scanIds.size} 条扫码记录"
-            } else {
-                ""
-            }
-            val scanFailureSuffix = if (scanIds.isNotEmpty() && scanDeleteResult.isFailure) {
-                "，扫码记录删除失败"
-            } else {
-                ""
-            }
-            _events.emit(
-                TimelineEvent.Message(
-                    "已删除 $photoCount 张图片$scanSuffix$failedSuffix$scanFailureSuffix"
+            val scanDeleted = scanIds.isNotEmpty() && scanDeleteResult.isSuccess
+            val scanFailed = scanIds.isNotEmpty() && scanDeleteResult.isFailure
+            val message = when {
+                scanIds.isEmpty() && failedPhotos == 0 -> UiText.quantity(
+                    R.plurals.timeline_deleted_photos, photoCount, photoCount
                 )
-            )
+
+                scanIds.isEmpty() -> UiText.quantity(
+                    R.plurals.timeline_deleted_photos_with_failures,
+                    photoCount,
+                    photoCount,
+                    failedPhotos
+                )
+
+                scanDeleted && failedPhotos == 0 -> UiText.resource(
+                    R.string.timeline_deleted_photos_and_scans, photoCount, scanIds.size
+                )
+
+                scanDeleted -> UiText.resource(
+                    R.string.timeline_deleted_photos_and_scans_with_failures,
+                    photoCount,
+                    scanIds.size,
+                    failedPhotos
+                )
+
+                scanFailed && failedPhotos == 0 -> UiText.resource(
+                    R.string.timeline_deleted_photos_and_scans_scan_failed, photoCount, scanIds.size
+                )
+
+                else -> UiText.resource(
+                    R.string.timeline_deleted_photos_and_scans_all_failures,
+                    photoCount,
+                    scanIds.size,
+                    failedPhotos
+                )
+            }
+            _events.emit(TimelineEvent.Message(message))
         }
     }
 
@@ -403,7 +434,7 @@ class TimelineViewModel @Inject constructor(
     private fun cancelDeletion() {
         pendingDeletion = null
         _state.update { it.copy(isDeleting = false) }
-        _events.tryEmit(TimelineEvent.Message("已取消删除"))
+        _events.tryEmit(TimelineEvent.Message(UiText.resource(R.string.timeline_delete_cancelled)))
         refresh()
     }
 

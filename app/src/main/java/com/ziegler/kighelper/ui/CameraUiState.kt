@@ -4,6 +4,7 @@ import com.ziegler.kighelper.data.camera.CameraMode
 import com.ziegler.kighelper.data.camera.ResolvedCameraSource
 import com.ziegler.kighelper.data.camera.SavedPhoto
 import com.ziegler.kighelper.data.scan.ScannedContent
+import com.ziegler.kighelper.i18n.UiText
 
 /**
  * 相机页面唯一的数据源。
@@ -45,8 +46,8 @@ sealed interface CameraEvent {
      * @param showTimelineAction 是否提供“查看时光轴”操作。
      */
     data class TopPrompt(
-        val text: String, val showTimelineAction: Boolean = false
+        val text: UiText, val showTimelineAction: Boolean = false
     ) : CameraEvent
 
-    data class Message(val text: String) : CameraEvent
+    data class Message(val text: UiText) : CameraEvent
 }

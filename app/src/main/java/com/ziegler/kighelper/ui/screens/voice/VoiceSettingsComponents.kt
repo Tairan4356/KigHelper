@@ -14,8 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.VoiceEngineType
 import com.ziegler.kighelper.ui.screens.settings.SettingConnectedButtonGroup
@@ -61,7 +61,14 @@ fun VoiceSlider(
                 color = MaterialTheme.colorScheme.secondary
             )
         }
-        Slider(state = rememberSliderState(value = value, steps = steps, trackRange = valueRange), onValueChange = onValueChange, modifier = Modifier, enabled = true, onValueChangeFinished = null, colors = SliderDefaults.colors(), interactionSource = remember { MutableInteractionSource() })
+        Slider(
+            state = rememberSliderState(value = value, steps = steps, trackRange = valueRange),
+            onValueChange = onValueChange,
+            modifier = Modifier,
+            enabled = true,
+            onValueChangeFinished = null,
+            colors = SliderDefaults.colors(),
+            interactionSource = remember { MutableInteractionSource() })
     }
 }
 
@@ -76,11 +83,11 @@ fun ImportFormatSelector(
     val row2 = listOf(OfflineVoiceModelFormat.KOKORO, OfflineVoiceModelFormat.KIGVPK)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingConnectedButtonGroup(
-            options = row1.map { it.label },
+            options = row1.map { stringResource(it.labelRes) },
             selectedIndex = row1.indexOf(selected),
             onSelected = { onSelect(row1[it]) })
         SettingConnectedButtonGroup(
-            options = row2.map { it.label },
+            options = row2.map { stringResource(it.labelRes) },
             selectedIndex = row2.indexOf(selected),
             onSelected = { onSelect(row2[it]) })
         if (selected == OfflineVoiceModelFormat.KIGVPK) {

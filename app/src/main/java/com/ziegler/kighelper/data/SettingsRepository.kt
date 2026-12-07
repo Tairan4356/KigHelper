@@ -38,6 +38,9 @@ data class AppSettings(
     /** 界面语言；null 表示跟随系统。 */
     val appLanguage: String? = null,
 
+    /** 系统 TTS 朗读语言；端侧/网络模型使用自身语言。 */
+    val ttsLanguage: TtsLanguageOption = TtsLanguageOption.AUTO,
+
     /** 导航页顺序、被关闭的页面以及工具页扩列卡片显示状态。 */
     val navigationOrder: List<String> = DEFAULT_NAVIGATION_ORDER,
     val disabledNavigationRoutes: Set<String> = emptySet(),
@@ -91,6 +94,7 @@ class SettingsRepository @Inject constructor(
         const val SELECTED_CUSTOM_FONT = "selected_custom_font"
         const val DISPLAY_HINT_TEXT = "display_hint_text"
         const val PREDICTIVE_BACK_ENABLED = "predictive_back_enabled"
+        const val TTS_LANGUAGE = "tts_language"
         const val NAVIGATION_ORDER = "navigation_order"
         const val NAVIGATION_DISABLED_ROUTES = "navigation_disabled_routes"
         const val SOCIAL_CARD_VISIBLE = "social_card_visible"
@@ -137,6 +141,9 @@ class SettingsRepository @Inject constructor(
                 Keys.PREDICTIVE_BACK_ENABLED, true
             ),
             appLanguage = AppLocaleStore.readTag(context),
+            ttsLanguage = TtsLanguageOption.fromStored(
+                prefs.getString(Keys.TTS_LANGUAGE, null)
+            ),
             navigationOrder = parseNavigationOrder(
                 prefs.getString(Keys.NAVIGATION_ORDER, null)
             ),
@@ -266,6 +273,11 @@ class SettingsRepository @Inject constructor(
         if (current != _settings.value.appLanguage) {
             saveAndEmit()
         }
+    }
+
+    fun updateTtsLanguage(option: TtsLanguageOption) {
+        prefs.edit { putString(Keys.TTS_LANGUAGE, option.name) }
+        saveAndEmit()
     }
 
     // 导航栏设置

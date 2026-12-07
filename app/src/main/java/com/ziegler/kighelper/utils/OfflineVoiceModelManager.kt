@@ -1,13 +1,17 @@
 package com.ziegler.kighelper.utils
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.core.content.edit
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.DEFAULT_OFFLINE_MODEL_ID
 import com.ziegler.kighelper.data.LEGACY_DEFAULT_OFFLINE_MODEL_ID
 import com.ziegler.kighelper.data.SharedVoiceModelRef
+import com.ziegler.kighelper.i18n.AppLocaleStore
+import com.ziegler.kighelper.i18n.UiText
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
@@ -23,9 +27,6 @@ class OfflineVoiceModelManager(context: Context) {
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val gson = Gson()
     private val customModelListType = object : TypeToken<List<CustomVoiceModelRecord>>() {}.type
-
-    val modelRootPath: String
-        get() = modelRoot.absolutePath
 
     fun getModelStatuses(): List<OfflineVoiceModelStatus> {
         return supportedModels().map { pack ->
@@ -79,31 +80,26 @@ class OfflineVoiceModelManager(context: Context) {
         }
     }
 
-    fun registerCustomModel(displayName: String): OfflineVoiceModelStatus {
-        return registerCustomModel(
-            displayName = displayName,
-            format = OfflineVoiceModelFormat.VITS,
-            requiredFiles = vitsBasicRequiredFiles(),
-            speakerCount = 1
-        )
-    }
-
     fun registerCustomModel(
         displayName: String,
         format: OfflineVoiceModelFormat,
         requiredFiles: List<String>,
-        speakerCount: Int
+        speakerCount: Int,
+        languageTag: String? = null
     ): OfflineVoiceModelStatus {
         val id = "custom_${UUID.randomUUID()}"
-        val sanitizedName =
-            displayName.substringBeforeLast('.', displayName).trim().ifEmpty { "用户导入模型" }
+        val sanitizedName = displayName.substringBeforeLast('.', displayName).trim().ifEmpty {
+                AppLocaleStore.currentLocalizedContext(appContext)
+                    .getString(R.string.voice_model_imported_default_name)
+            }
         val record = CustomVoiceModelRecord(
             id = id,
             name = sanitizedName,
             directoryName = id,
             format = format,
             requiredFiles = requiredFiles,
-            speakerCount = speakerCount
+            speakerCount = speakerCount,
+            languageTag = languageTag
         )
         val records = getCustomModelRecords() + record
         prefs.edit(commit = true) {
@@ -152,11 +148,13 @@ class OfflineVoiceModelManager(context: Context) {
                     id = DEFAULT_OFFLINE_MODEL_ID,
                     name = "Sherpa-ONNX VITS 中文 ll",
                     directoryName = DEFAULT_OFFLINE_MODEL_ID,
-                    description = "k2-fsa sherpa-onnx 发布的中文 VITS 端侧 TTS 模型",
+                    description = "",
+                    descriptionRes = R.string.voice_model_catalog_description,
                     requiredFiles = vitsBasicRequiredFiles(),
                     format = OfflineVoiceModelFormat.VITS,
                     speakerCount = 1,
-                    usesJieba = false
+                    usesJieba = false,
+                    languageTag = "zh-CN"
                 ),
                 licenseName = "Apache-2.0",
                 sourceName = "k2-fsa / sherpa-onnx tts-models",
@@ -180,7 +178,8 @@ private data class CustomVoiceModelRecord(
     val directoryName: String,
     val format: OfflineVoiceModelFormat? = null,
     val requiredFiles: List<String>? = null,
-    val speakerCount: Int = 1
+    val speakerCount: Int = 1,
+    val languageTag: String? = null
 ) {
     fun toPack(): OfflineVoiceModelPack {
         val resolvedFormat = format ?: if (name.contains("kokoro", ignoreCase = true)) {
@@ -192,8 +191,7 @@ private data class CustomVoiceModelRecord(
         }
         val compatibleFormat =
             if (resolvedFormat == OfflineVoiceModelFormat.UNSUPPORTED && name.contains(
-                    "piper",
-                    ignoreCase = true
+                    "piper", ignoreCase = true
                 )
             ) {
                 OfflineVoiceModelFormat.PIPER
@@ -204,7 +202,8 @@ private data class CustomVoiceModelRecord(
             id = id,
             name = name,
             directoryName = directoryName,
-            description = "用户导入的端侧语音模型",
+            description = "",
+            descriptionRes = R.string.voice_model_imported_description,
             requiredFiles = if (compatibleFormat == resolvedFormat) {
                 requiredFiles ?: compatibleFormat.defaultRequiredFiles()
             } else {
@@ -212,13 +211,17 @@ private data class CustomVoiceModelRecord(
             },
             format = compatibleFormat,
             speakerCount = speakerCount,
-            usesJieba = false
+            usesJieba = false,
+            languageTag = languageTag
         )
     }
 }
 
-enum class OfflineVoiceModelFormat(val label: String) {
-    VITS("VITS"), PIPER("Piper"), KOKORO("Kokoro"), KIGVPK("KigVPK"), UNSUPPORTED("不支持")
+enum class OfflineVoiceModelFormat(@field:StringRes val labelRes: Int) {
+    VITS(R.string.voice_format_vits), PIPER(R.string.voice_format_piper), KOKORO(R.string.voice_format_kokoro), KIGVPK(
+        R.string.voice_format_kigvpk
+    ),
+    UNSUPPORTED(R.string.voice_format_unsupported)
 }
 
 data class OfflineVoiceModelPack(
@@ -226,10 +229,12 @@ data class OfflineVoiceModelPack(
     val name: String,
     val directoryName: String,
     val description: String,
+    @field:StringRes val descriptionRes: Int? = null,
     val requiredFiles: List<String>,
     val format: OfflineVoiceModelFormat = OfflineVoiceModelFormat.VITS,
     val speakerCount: Int = 1,
-    val usesJieba: Boolean = false
+    val usesJieba: Boolean = false,
+    val languageTag: String? = null
 ) {
     val supportsSpeakerSelection: Boolean
         get() = speakerCount > 1
@@ -247,16 +252,20 @@ data class OfflineVoiceModelStatus(
     val isPartiallyInstalled: Boolean
         get() = hasModelWeights && !isReady
 
-    val runtimeCompatibilityIssue: String?
+    val runtimeCompatibilityIssue: UiText?
         get() {
             val detectedFormat = directory.detectStrongModelFormat()
             if (detectedFormat != null && detectedFormat != pack.format) {
-                return "模型文件看起来是 ${detectedFormat.label}，但当前登记为 ${pack.format.label}；请删除后按正确格式重新导入"
+                return UiText.resource(
+                    R.string.voice_model_format_mismatch,
+                    UiText.Resource(detectedFormat.labelRes),
+                    UiText.Resource(pack.format.labelRes)
+                )
             }
             if (pack.format == OfflineVoiceModelFormat.PIPER) {
                 val hasSherpaFrontend = File(directory, "espeak-ng-data").isDirectory
                 if (!hasSherpaFrontend) {
-                    return "Piper 模型需要 sherpa-onnx 转换包：缺少 espeak-ng-data"
+                    return UiText.resource(R.string.voice_model_piper_missing_frontend)
                 }
             }
             return null
@@ -265,18 +274,22 @@ data class OfflineVoiceModelStatus(
     val isRuntimeCompatible: Boolean
         get() = runtimeCompatibilityIssue == null
 
+    /** 新导入模型写入 pack；旧模型从 config.json 补读，避免 Kokoro 继续使用空语言。 */
+    val languageTag: String?
+        get() = pack.languageTag?.takeIf { it.isNotBlank() } ?: File(
+            directory,
+            "config.json"
+        ).readJsonStringField("languageTag")
+
     val sourceUrl: String?
         get() = File(directory, "config.json").readJsonStringField("sourceUrl")
 
     val fileSignatures: List<String>
         get() = listOf(
-            "model.onnx",
-            "tokens.txt",
-            "lexicon.txt",
-            "voices.bin"
+            "model.onnx", "tokens.txt", "lexicon.txt", "voices.bin"
         ).mapNotNull { fileName ->
-                File(directory, fileName).takeIf { it.isFile && it.length() > 0L }?.signature()
-            }
+            File(directory, fileName).takeIf { it.isFile && it.length() > 0L }?.signature()
+        }
 
     fun modelFileSignature(): String? {
         return File(directory, "model.onnx").takeIf { it.isFile && it.length() > 0L }?.signature()

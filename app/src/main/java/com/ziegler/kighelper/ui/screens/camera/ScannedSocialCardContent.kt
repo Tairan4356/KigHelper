@@ -165,7 +165,12 @@ private fun ScannedContactCard(contact: SocialCardShareCodec.ShareContact) {
     val noAppForLinkMessage = stringResource(R.string.camera_no_app_for_link)
     val linkCopiedMessage = stringResource(R.string.camera_link_copied)
     val iconKey = SocialPlatformShareIds.iconKeyOf(contact.platformId)
-    val platformName = SocialPlatformShareIds.displayNameOf(contact.platformId)
+    val defaultPlatformName = stringResource(R.string.widget_platform_fallback)
+    val platformName = if (contact.platformId == SocialPlatformShareIds.DEFAULT) {
+        defaultPlatformName
+    } else {
+        SocialPlatformShareIds.displayNameOf(contact.platformId)
+    }
     val displayName = contact.displayName.ifBlank { platformName }
     val target = contact.target?.trim().orEmpty()
     val handle = contact.handle.trim()

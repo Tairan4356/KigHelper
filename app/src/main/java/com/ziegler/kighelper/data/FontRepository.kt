@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
+import com.ziegler.kighelper.R
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.utils.FontManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -92,7 +94,12 @@ class FontRepository @Inject constructor(
         return withContext(Dispatchers.IO) {
             try {
                 if (font.downloadUrl.isBlank()) {
-                    return@withContext Result.failure(IOException("字体下载地址未配置"))
+                    return@withContext Result.failure(
+                        IOException(
+                            AppLocaleStore.currentLocalizedContext(context)
+                                .getString(R.string.font_download_url_missing)
+                        )
+                    )
                 }
                 val url = "${font.downloadUrl.trimEnd('/')}/${weight.fileName}"
                 Log.d(TAG, "Downloading font: $url")
@@ -116,13 +123,16 @@ class FontRepository @Inject constructor(
                         val savedFile = result.getOrNull()
                         val checksumKey = RemoteChecksums.fontKey(font.id, weight.fileName)
                         if (savedFile != null && RemoteChecksums.verify(
-                                savedFile,
-                                checksumKey
+                                savedFile, checksumKey
                             ) == false
                         ) {
                             savedFile.delete()
                             return@withContext Result.failure(
-                                IOException("字体校验失败：${weight.fileName}")
+                                IOException(
+                                    AppLocaleStore.currentLocalizedContext(context).getString(
+                                            R.string.font_verify_failed, weight.fileName
+                                        )
+                                )
                             )
                         }
                         onProgress(1f)

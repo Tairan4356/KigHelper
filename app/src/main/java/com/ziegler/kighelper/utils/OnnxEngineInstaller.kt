@@ -1,8 +1,11 @@
 package com.ziegler.kighelper.utils
 
 import android.content.Context
+import androidx.core.content.edit
 import com.lhtstudio.kigtts.app.data.EspeakData
 import com.lhtstudio.kigtts.app.data.EspeakInstallProgress
+import com.ziegler.kighelper.R
+import com.ziegler.kighelper.i18n.UiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,10 +22,10 @@ sealed interface OnnxEngineState {
     data object NotInstalled : OnnxEngineState
 
     data class Installing(
-        val phase: OnnxEngineInstallPhase, val progress: Float, val message: String? = null
+        val phase: OnnxEngineInstallPhase, val progress: Float, val message: UiText? = null
     ) : OnnxEngineState
 
-    data class Failed(val message: String) : OnnxEngineState
+    data class Failed(val message: UiText) : OnnxEngineState
 }
 
 interface OnnxEngineInstaller {
@@ -56,7 +59,7 @@ class BundledOnnxEngineInstaller(context: Context) : OnnxEngineInstaller {
         }
 
         if (EspeakData.isReady(appContext)) {
-            prefs.edit().putBoolean(KEY_INSTALLED, true).apply()
+            prefs.edit { putBoolean(KEY_INSTALLED, true) }
             _state.value = OnnxEngineState.Installed(version = "bundled")
             return
         }
@@ -78,10 +81,12 @@ class BundledOnnxEngineInstaller(context: Context) : OnnxEngineInstaller {
             }
         }
         if (result != null) {
-            prefs.edit().putBoolean(KEY_INSTALLED, true).apply()
+            prefs.edit { putBoolean(KEY_INSTALLED, true) }
             _state.value = OnnxEngineState.Installed(version = "bundled")
         } else {
-            _state.value = OnnxEngineState.Failed("引擎安装失败，请检查网络后重试")
+            _state.value = OnnxEngineState.Failed(
+                UiText.resource(R.string.voice_engine_install_failed_detail)
+            )
         }
     }
 

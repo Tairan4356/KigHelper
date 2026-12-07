@@ -3,6 +3,7 @@ package com.ziegler.kighelper.utils
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Dns
@@ -18,11 +19,28 @@ import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 data class UpdateConfig(
-    val versionCode: Int,
-    val versionName: String,
-    val updateContent: String,
-    val downloadUrl: String
-)
+    val versionCode: Int, val versionName: String,
+    /** 语言标签 -> 更新正文；空字符串键表示旧版单语言正文。 */
+    val updateContent: Map<String, String>, val downloadUrl: String
+) {
+    /**
+     * 依次匹配应用语言、主语言和英文；旧版单语言字段直接返回。
+     * 不在数据层固定语言，避免切换应用语言后仍显示旧文案。
+     */
+    fun localizedUpdateContent(context: Context): String {
+        val tag = AppLocaleStore.readTag(context) ?: AppLocaleStore.systemLanguageTag(context)
+        return localizedUpdateContent(tag)
+    }
+
+    /** 欢迎页预览语言时直接传入当前 Compose 配置的语言标签。 */
+    fun localizedUpdateContent(languageTag: String): String {
+        if (updateContent.isEmpty()) return ""
+        updateContent[""]?.let { return it }
+        val normalized = AppLocaleStore.normalizeTag(languageTag) ?: languageTag
+        return updateContent[normalized] ?: updateContent[normalized.substringBefore('-')]
+        ?: updateContent["en"] ?: updateContent.values.first()
+    }
+}
 
 /**
  * 更新管理器：负责从远程 JSON 获取版本信息并与本地对比
@@ -74,9 +92,23 @@ object UpdateManager {
         return UpdateConfig(
             versionCode = jsonObject.getInt("versionCode"),
             versionName = jsonObject.getString("versionName"),
-            updateContent = jsonObject.getString("updateContent"),
+            updateContent = parseUpdateContent(jsonObject.opt("updateContent")),
             downloadUrl = jsonObject.getString("downloadUrl")
         )
+    }
+
+    private fun parseUpdateContent(value: Any?): Map<String, String> {
+        return when (value) {
+            is JSONObject -> buildMap {
+                value.keys().forEach { key ->
+                    val localized = value.optString(key).takeIf { it.isNotBlank() }
+                    if (localized != null) put(key, localized)
+                }
+            }
+
+            is String -> if (value.isBlank()) emptyMap() else mapOf("" to value)
+            else -> emptyMap()
+        }
     }
 
     private fun getAppVersionCode(context: Context): Long {

@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.widget.Toast
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.AppSettings
 import com.ziegler.kighelper.data.NetworkTtsRepository
 import com.ziegler.kighelper.data.PlaybackDeviceProvider
@@ -14,6 +15,9 @@ import com.ziegler.kighelper.data.SettingsRepository
 import com.ziegler.kighelper.data.SharedPreferencesNetworkTtsRepository
 import com.ziegler.kighelper.data.VoiceEngineType
 import com.ziegler.kighelper.data.VoiceProfile
+import com.ziegler.kighelper.i18n.AppLocaleStore
+import com.ziegler.kighelper.i18n.UiText
+import com.ziegler.kighelper.i18n.resolve
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 import java.util.Locale
@@ -49,18 +53,14 @@ class TTSManager(
     private var pendingSystemSpeech: Pair<String, VoiceProfile>? = null
     private var lastFallbackMessage: String? = null
     private var lastFallbackAt = 0L
+    private var lastLanguageWarningTag: String? = null
 
     override fun onInit(status: Int) {
-        if (status == TextToSpeech.SUCCESS) {
-            val languageResult = tts.setLanguage(Locale.CHINESE)
-            isReady =
-                languageResult != TextToSpeech.LANG_MISSING_DATA && languageResult != TextToSpeech.LANG_NOT_SUPPORTED
-            if (isReady) {
-                pendingSystemSpeech?.let { (content, profile) ->
-                    pendingSystemSpeech = null
-                    speakWithSystemTts(content, profile)
-                }
-            }
+        if (status != TextToSpeech.SUCCESS) return
+        isReady = true
+        pendingSystemSpeech?.let { (content, profile) ->
+            pendingSystemSpeech = null
+            speakWithSystemTts(content, profile)
         }
     }
 
@@ -70,7 +70,8 @@ class TTSManager(
      */
     fun speak(text: String, profile: VoiceProfile = VoiceProfile.defaultProfile()) {
         if (profile.engineOrDefault == VoiceEngineType.DISABLED) return
-        val content = normalizeText(text, profile).trim()
+        val languageTag = preferredLanguageTag(text)
+        val content = TtsTextNormalizer.normalize(text, profile.expressiveness, languageTag).trim()
         if (content.isEmpty()) return
 
         when (profile.engineOrDefault) {
@@ -85,7 +86,9 @@ class TTSManager(
             VoiceEngineType.CLOUD_API -> {
                 stopSystemTts()
                 if (networkTtsEngine.speak(content, profile)) return
-                showFallbackToast("网络 TTS 配置不完整，已回退系统 TTS")
+                showFallbackToast(
+                    UiText.resource(R.string.tts_fallback_network_config_incomplete)
+                )
             }
 
             VoiceEngineType.SYSTEM_TTS, VoiceEngineType.DISABLED -> Unit
@@ -102,7 +105,8 @@ class TTSManager(
      */
     fun speakTo(text: String, profile: VoiceProfile, targetDevice: android.media.AudioDeviceInfo?) {
         if (profile.engineOrDefault == VoiceEngineType.DISABLED) return
-        val content = normalizeText(text, profile).trim()
+        val languageTag = preferredLanguageTag(text)
+        val content = TtsTextNormalizer.normalize(text, profile.expressiveness, languageTag).trim()
         if (content.isEmpty()) return
 
         if (profile.engineOrDefault == VoiceEngineType.OFFLINE_NEURAL) {
@@ -115,7 +119,7 @@ class TTSManager(
         if (profile.engineOrDefault == VoiceEngineType.CLOUD_API) {
             stopSystemTts()
             if (networkTtsEngine.speak(content, profile)) return
-            showFallbackToast("网络 TTS 配置不完整，已回退系统 TTS")
+            showFallbackToast(UiText.resource(R.string.tts_fallback_network_config_incomplete))
         }
 
         speakWithSystemTts(content, profile, targetDevice)
@@ -127,7 +131,8 @@ class TTSManager(
      */
     suspend fun synthesizeOnly(text: String, profile: VoiceProfile): File? {
         if (profile.engineOrDefault == VoiceEngineType.DISABLED) return null
-        val content = normalizeText(text, profile).trim()
+        val languageTag = preferredLanguageTag(text)
+        val content = TtsTextNormalizer.normalize(text, profile.expressiveness, languageTag).trim()
         if (content.isEmpty()) return null
 
         return when (profile.engineOrDefault) {
@@ -167,42 +172,112 @@ class TTSManager(
     ) {
         offlineNeuralTtsEngine.stop()
         systemAudioPlayer.stop()
-        if (isReady) {
-            val params = profile.toTtsParams()
-            tts.setSpeechRate(params.speechRate)
-            tts.setPitch(params.pitch)
-
-            val tempFile = File(appContext.cacheDir, "tts_system_output.wav")
-            tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) {}
-                override fun onDone(utteranceId: String?) {
-                    if (utteranceId == UTTERANCE_ID) {
-                        val deviceInfo = targetDevice ?: resolvePreferredDevice()
-                        systemAudioPlayer.play(tempFile, deviceInfo)
-                    }
-                }
-
-                @Deprecated("Deprecated in Java")
-                override fun onError(utteranceId: String?) {
-                }
-            })
-            tts.synthesizeToFile(content, null, tempFile, UTTERANCE_ID)
-        } else {
+        if (!isReady) {
             pendingSystemSpeech = content to profile
-        }
-    }
-
-    private fun showFallbackToast(message: String) {
-        val now = SystemClock.elapsedRealtime()
-        if (message == lastFallbackMessage && now - lastFallbackAt < FALLBACK_TOAST_INTERVAL_MS) {
             return
         }
-        lastFallbackMessage = message
+
+        val locale = selectSystemLocale(content) ?: return
+        val params = profile.toTtsParams()
+        tts.setSpeechRate(params.speechRate)
+        tts.setPitch(params.pitch)
+        tts.language = locale
+
+        val tempFile = File(appContext.cacheDir, "tts_system_output.wav")
+        tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {}
+            override fun onDone(utteranceId: String?) {
+                if (utteranceId == UTTERANCE_ID) {
+                    val deviceInfo = targetDevice ?: resolvePreferredDevice()
+                    systemAudioPlayer.play(tempFile, deviceInfo)
+                }
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {
+            }
+        })
+        tts.synthesizeToFile(content, null, tempFile, UTTERANCE_ID)
+    }
+
+    /**
+     * 按用户偏好、界面语言、系统语言、英文的顺序选择系统 TTS 语言。
+     * 全部不可用时提示检查系统 TTS 设置。
+     */
+    private fun selectSystemLocale(text: String): Locale? {
+        val settings = currentSettings
+        val appTag = currentAppLanguageTag()
+        val systemTag = AppLocaleStore.systemLanguageTag(appContext)
+        val preferred = TtsLanguageResolver.preferredLocale(
+            option = settings.ttsLanguage,
+            appLanguageTag = appTag,
+            systemLanguageTag = systemTag,
+            text = text
+        )
+        val candidates = TtsLanguageResolver.fallbackLocales(preferred, appTag, systemTag)
+
+        for (candidate in candidates) {
+            val availability = runCatching {
+                tts.isLanguageAvailable(candidate)
+            }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+            if (availability < TextToSpeech.LANG_AVAILABLE) continue
+            val result =
+                runCatching { tts.setLanguage(candidate) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+            if (result >= TextToSpeech.LANG_AVAILABLE) return candidate
+        }
+
+        showLanguageUnavailable(preferred)
+        return null
+    }
+
+    private fun preferredLanguageTag(text: String): String {
+        val settings = currentSettings
+        val appTag = currentAppLanguageTag()
+        val systemTag = AppLocaleStore.systemLanguageTag(appContext)
+        return TtsLanguageResolver.preferredLocale(
+            option = settings.ttsLanguage,
+            appLanguageTag = appTag,
+            systemLanguageTag = systemTag,
+            text = text
+        ).toLanguageTag()
+    }
+
+    private fun currentAppLanguageTag(): String {
+        return AppLocaleStore.readTag(appContext) ?: AppLocaleStore.systemLanguageTag(appContext)
+    }
+
+    private fun showLanguageUnavailable(preferred: Locale) {
+        val tag = preferred.toLanguageTag()
+        if (tag == lastLanguageWarningTag) return
+        lastLanguageWarningTag = tag
+        val uiLocale = Locale.forLanguageTag(currentAppLanguageTag())
+        showToast(
+            UiText.resource(
+                R.string.tts_language_unavailable,
+                TtsLanguageResolver.displayName(preferred, uiLocale)
+            )
+        )
+    }
+
+    private fun showFallbackToast(message: UiText) {
+        val resolved = message.resolve(currentResources())
+        val now = SystemClock.elapsedRealtime()
+        if (resolved == lastFallbackMessage && now - lastFallbackAt < FALLBACK_TOAST_INTERVAL_MS) {
+            return
+        }
+        lastFallbackMessage = resolved
         lastFallbackAt = now
+        showToast(message)
+    }
+
+    private fun showToast(message: UiText) {
+        val resolved = message.resolve(currentResources())
         Handler(Looper.getMainLooper()).post {
-            Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
+            Toast.makeText(appContext, resolved, Toast.LENGTH_SHORT).show()
         }
     }
+
+    private fun currentResources() = AppLocaleStore.currentLocalizedContext(appContext).resources
 
     private fun stopSystemTts() {
         if (isReady) {
@@ -212,28 +287,12 @@ class TTSManager(
     }
 
     @Suppress("UNCHECKED_CAST")
+    private val currentSettings: AppSettings
+        get() = (settingsRepository.settings as StateFlow<AppSettings>).value
+
+    @Suppress("UNCHECKED_CAST")
     private fun resolvePreferredDevice(): android.media.AudioDeviceInfo? {
-        val settings = (settingsRepository.settings as StateFlow<AppSettings>).value
-        return playbackDeviceProvider.resolveAudioDeviceInfo(settings.playbackDeviceId)
-    }
-
-    private fun normalizeText(text: String, profile: VoiceProfile): String {
-        val normalized = text.replace(Regex("\\s+"), " ").replace("...", "……").trim()
-
-        if (normalized.isEmpty()) return normalized
-
-        return when {
-            profile.expressiveness < 0.35f -> normalized.replace(Regex("[！!]+"), "。")
-            profile.expressiveness > 0.7f && !normalized.endsWithAny("。", "！", "？", "……") -> {
-                "$normalized！"
-            }
-
-            else -> normalized
-        }
-    }
-
-    private fun String.endsWithAny(vararg suffixes: String): Boolean {
-        return suffixes.any { endsWith(it) }
+        return playbackDeviceProvider.resolveAudioDeviceInfo(currentSettings.playbackDeviceId)
     }
 
     private companion object {

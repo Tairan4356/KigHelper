@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.lhtstudio.kigtts.app.data.EspeakData
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.RemoteAssets
+import com.ziegler.kighelper.i18n.asString
 import com.ziegler.kighelper.utils.OfflineVoiceModelFormat
 import com.ziegler.kighelper.utils.OfflineVoiceModelStatus
 import com.ziegler.kighelper.utils.OnnxEngineInstallPhase
@@ -87,12 +88,11 @@ fun OfflineModelStatusCard(
                     isReady -> stringResource(
                         R.string.voice_model_current,
                         activeModelStatus.pack.name,
-                        activeModelStatus.pack.format.label
+                        stringResource(activeModelStatus.pack.format.labelRes)
                     )
 
                     isPartial -> stringResource(
-                        R.string.voice_model_partial,
-                        activeModelStatus.missingFiles.joinToString()
+                        R.string.voice_model_partial, activeModelStatus.missingFiles.joinToString()
                     )
 
                     else -> stringResource(R.string.voice_model_not_installed)
@@ -100,7 +100,7 @@ fun OfflineModelStatusCard(
             )
             if (compatibilityIssue != null) {
                 Text(
-                    text = compatibilityIssue,
+                    text = compatibilityIssue.asString(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -165,143 +165,144 @@ fun ModelPickerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.voice_model_picker_title)) },
         text = {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                Text(
-                    text = stringResource(R.string.voice_model_dialog_intro),
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            items(remoteModelCatalog, key = { it.pack.id }) { entry ->
-                val status = modelStatuses.firstOrNull { it.pack.id == entry.pack.id }
-                RemoteModelItem(
-                    entry = entry,
-                    selected = entry.pack.id == activeModelId,
-                    installed = status?.isReady == true,
-                    partiallyInstalled = status?.isPartiallyInstalled == true,
-                    isInstalling = isInstalling,
-                    engineReady = engineReady,
-                    onSelect = { onSelect(entry) },
-                    onInstall = { onInstall(entry) })
-            }
-            val remoteModelIds = remoteModelCatalog.map { it.pack.id }.toSet()
-            val customModelStatuses = modelStatuses.filter { it.pack.id !in remoteModelIds }
-            if (customModelStatuses.isNotEmpty()) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     Text(
-                        text = stringResource(R.string.voice_model_user_imported),
+                        text = stringResource(R.string.voice_model_dialog_intro),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                items(remoteModelCatalog, key = { it.pack.id }) { entry ->
+                    val status = modelStatuses.firstOrNull { it.pack.id == entry.pack.id }
+                    RemoteModelItem(
+                        entry = entry,
+                        selected = entry.pack.id == activeModelId,
+                        installed = status?.isReady == true,
+                        partiallyInstalled = status?.isPartiallyInstalled == true,
+                        isInstalling = isInstalling,
+                        engineReady = engineReady,
+                        onSelect = { onSelect(entry) },
+                        onInstall = { onInstall(entry) })
+                }
+                val remoteModelIds = remoteModelCatalog.map { it.pack.id }.toSet()
+                val customModelStatuses = modelStatuses.filter { it.pack.id !in remoteModelIds }
+                if (customModelStatuses.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.voice_model_user_imported),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    items(customModelStatuses, key = { it.pack.id }) { status ->
+                        ImportedModelItem(
+                            status = status,
+                            selected = status.pack.id == activeModelId,
+                            isInstalling = isInstalling,
+                            engineReady = engineReady,
+                            onSelect = { onSelectStatus(status) },
+                            onDelete = { onDeleteModel(status) })
+                    }
+                }
+                item {
+                    Text(
+                        text = stringResource(R.string.voice_model_manual_install),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
-                items(customModelStatuses, key = { it.pack.id }) { status ->
-                    ImportedModelItem(
-                        status = status,
-                        selected = status.pack.id == activeModelId,
-                        isInstalling = isInstalling,
-                        engineReady = engineReady,
-                        onSelect = { onSelectStatus(status) },
-                        onDelete = { onDeleteModel(status) })
-                }
-            }
-            item {
-                Text(
-                    text = stringResource(R.string.voice_model_manual_install),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            item {
-                Text(
-                    text = stringResource(R.string.voice_model_format_hint),
-                    style = MaterialTheme.typography.titleSmall
-                )
-            }
-            item {
-                ImportFormatSelector(
-                    selected = selectedImportFormat, onSelect = onImportFormatSelect
-                )
-            }
-            val needsOnnxEngine =
-                selectedImportFormat == OfflineVoiceModelFormat.KIGVPK && !engineReady
-            if (needsOnnxEngine) {
                 item {
-                    OnnxEngineInstallCard(
-                        state = onnxEngineState, onInstall = onInstallEngine
-                    )
-                }
-            } else {
-                item {
-                    OutlinedTextField(
-                        value = downloadUrl,
-                        onValueChange = onDownloadUrlChange,
-                        label = { Text(stringResource(R.string.voice_model_download_url)) },
-                        enabled = !isInstalling,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                    Text(
+                        text = stringResource(R.string.voice_model_format_hint),
+                        style = MaterialTheme.typography.titleSmall
                     )
                 }
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = onImportClick,
+                    ImportFormatSelector(
+                        selected = selectedImportFormat, onSelect = onImportFormatSelect
+                    )
+                }
+                val needsOnnxEngine =
+                    selectedImportFormat == OfflineVoiceModelFormat.KIGVPK && !engineReady
+                if (needsOnnxEngine) {
+                    item {
+                        OnnxEngineInstallCard(
+                            state = onnxEngineState, onInstall = onInstallEngine
+                        )
+                    }
+                } else {
+                    item {
+                        OutlinedTextField(
+                            value = downloadUrl,
+                            onValueChange = onDownloadUrlChange,
+                            label = { Text(stringResource(R.string.voice_model_download_url)) },
                             enabled = !isInstalling,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(stringResource(R.string.voice_model_import_archive))
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = onImportClick,
+                                enabled = !isInstalling,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(stringResource(R.string.voice_model_import_archive))
+                            }
+                            OutlinedButton(
+                                onClick = onDownloadClick,
+                                enabled = !isInstalling,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(stringResource(R.string.voice_model_download_archive))
+                            }
                         }
-                        OutlinedButton(
-                            onClick = onDownloadClick,
-                            enabled = !isInstalling,
-                            modifier = Modifier.weight(1f)
+                    }
+                }
+                if (isInstalling) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = if (installProgress > 0) {
+                                    stringResource(
+                                        R.string.voice_model_installing_progress,
+                                        (installProgress * 100).toInt()
+                                    )
+                                } else {
+                                    stringResource(R.string.voice_model_installing_prepare)
+                                }, style = MaterialTheme.typography.bodySmall
+                            )
+                            LinearProgressIndicator(
+                                progress = { installProgress },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+                if (installMessage != null) {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer
+                            )
                         ) {
-                            Text(stringResource(R.string.voice_model_download_archive))
+                            Text(
+                                text = installMessage,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(12.dp)
+                            )
                         }
                     }
                 }
             }
-            if (isInstalling) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = if (installProgress > 0) {
-                                stringResource(
-                                    R.string.voice_model_installing_progress,
-                                    (installProgress * 100).toInt()
-                                )
-                            } else {
-                                stringResource(R.string.voice_model_installing_prepare)
-                            }, style = MaterialTheme.typography.bodySmall
-                        )
-                        LinearProgressIndicator(
-                            progress = { installProgress },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_close))
             }
-            if (installMessage != null) {
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    ) {
-                        Text(
-                            text = installMessage,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }, confirmButton = {
-        TextButton(onClick = onDismiss) {
-            Text(stringResource(R.string.common_close))
-        }
-    })
+        })
 }
 
 @Composable
@@ -343,7 +344,7 @@ private fun OnnxEngineInstallCard(
                 is OnnxEngineState.Installing -> {
                     val progress = state.progress.coerceIn(0f, 1f)
                     Text(
-                        state.message ?: state.phase.label(),
+                        state.message?.asString() ?: state.phase.label(),
                         style = MaterialTheme.typography.bodySmall
                     )
                     LinearProgressIndicator(
@@ -356,7 +357,7 @@ private fun OnnxEngineInstallCard(
 
                 is OnnxEngineState.Failed -> {
                     Text(
-                        stringResource(R.string.voice_engine_failed, state.message),
+                        state.message.asString(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -408,15 +409,14 @@ fun ImportedModelItem(
                 Text(
                     text = when {
                         needsEngine -> stringResource(R.string.voice_model_needs_engine)
-                        compatibilityIssue != null -> compatibilityIssue
+                        compatibilityIssue != null -> compatibilityIssue.asString()
                         status.isReady -> stringResource(
                             R.string.voice_model_installed_format,
-                            status.pack.format.label
+                            stringResource(status.pack.format.labelRes)
                         )
 
                         status.isPartiallyInstalled -> stringResource(
-                            R.string.voice_model_missing,
-                            status.missingFiles.joinToString()
+                            R.string.voice_model_missing, status.missingFiles.joinToString()
                         )
 
                         else -> stringResource(R.string.voice_model_incomplete)
@@ -480,11 +480,10 @@ fun RemoteModelItem(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(entry.pack.name, style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        entry.pack.description,
+                    Text(text = entry.pack.descriptionRes?.let { stringResource(it) }
+                        ?: entry.pack.description,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 OutlinedButton(
                     onClick = if (installed) onSelect else onInstall,
@@ -503,23 +502,19 @@ fun RemoteModelItem(
             }
             Text(
                 when {
-                    needsEngine -> stringResource(R.string.voice_model_needs_engine)
-                    partiallyInstalled -> stringResource(
-                        R.string.voice_model_partial_after_import,
-                        entry.pack.requiredFiles
-                            .filterNot { it == "config.json" }
-                            .joinToString()
-                    )
+                needsEngine -> stringResource(R.string.voice_model_needs_engine)
+                partiallyInstalled -> stringResource(
+                    R.string.voice_model_partial_after_import,
+                    entry.pack.requiredFiles.filterNot { it == "config.json" }.joinToString())
 
-                    else -> stringResource(
-                        R.string.voice_model_meta,
-                        entry.pack.format.label,
-                        entry.pack.speakerCount
-                    )
-                },
+                else -> stringResource(
+                    R.string.voice_model_meta,
+                    stringResource(entry.pack.format.labelRes),
+                    entry.pack.speakerCount
+                )
+            },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

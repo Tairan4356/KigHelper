@@ -4,12 +4,13 @@ import android.content.Context
 import com.ziegler.kighelper.data.PlaybackDeviceProvider
 import com.ziegler.kighelper.data.SettingsRepository
 import com.ziegler.kighelper.data.VoiceProfile
+import com.ziegler.kighelper.i18n.UiText
 import java.io.File
 
 sealed interface OfflineTtsResult {
     data object Handled : OfflineTtsResult
 
-    data class Fallback(val message: String) : OfflineTtsResult
+    data class Fallback(val message: UiText) : OfflineTtsResult
 }
 
 interface OfflineTtsEngine {
@@ -27,7 +28,7 @@ fun interface OfflineTtsEngineFactory {
         context: Context,
         playbackDeviceProvider: PlaybackDeviceProvider,
         settingsRepository: SettingsRepository,
-        onFallback: (String) -> Unit
+        onFallback: (UiText) -> Unit
     ): OfflineTtsEngine
 }
 
@@ -36,7 +37,7 @@ object BundledOfflineTtsEngineFactory : OfflineTtsEngineFactory {
         context: Context,
         playbackDeviceProvider: PlaybackDeviceProvider,
         settingsRepository: SettingsRepository,
-        onFallback: (String) -> Unit
+        onFallback: (UiText) -> Unit
     ): OfflineTtsEngine {
         return OfflineNeuralTtsEngine(
             context = context,

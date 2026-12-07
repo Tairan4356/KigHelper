@@ -5,6 +5,8 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.ziegler.kighelper.R
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -22,6 +24,8 @@ import java.util.zip.ZipInputStream
 
 class OfflineVoiceModelInstaller(context: Context) {
     private val appContext = context.applicationContext
+    private val resources
+        get() = AppLocaleStore.currentLocalizedContext(appContext).resources
     private val modelManager = OfflineVoiceModelManager(appContext)
     private val httpClient =
         OkHttpClient.Builder().connectTimeout(30, TimeUnit.SECONDS).readTimeout(5, TimeUnit.MINUTES)
@@ -54,7 +58,9 @@ class OfflineVoiceModelInstaller(context: Context) {
                     input
                 }
                 extractArchiveToDirectory(progressInput, tempDir, archiveType)
-            } ?: return@withContext ModelInstallResult.Failure("无法读取所选模型压缩包")
+            } ?: return@withContext ModelInstallResult.Failure(
+                resources.getString(R.string.voice_model_import_unreadable)
+            )
 
             val importSpec = createManualImportSpec(
                 displayName = displayName, format = format, tempDir = tempDir
@@ -63,19 +69,24 @@ class OfflineVoiceModelInstaller(context: Context) {
                 displayName = importSpec.displayName,
                 format = importSpec.format,
                 requiredFiles = importSpec.requiredFiles,
-                speakerCount = importSpec.speakerCount
+                speakerCount = importSpec.speakerCount,
+                languageTag = importSpec.languageTag
             )
             val result = installExtractedModel(
                 status = status,
                 tempDir = tempDir,
                 sourceUrl = archiveUri.toString(),
-                successMessage = "${status.pack.name} 已导入",
+                successMessage = resources.getString(
+                    R.string.voice_model_imported, status.pack.name
+                ),
                 modelId = status.pack.id
             )
             tempDir.deleteRecursively()
             result
         }.getOrElse { error ->
-            ModelInstallResult.Failure(error.message ?: "模型压缩包导入失败")
+            ModelInstallResult.Failure(
+                error.message ?: resources.getString(R.string.voice_model_import_failed)
+            )
         }
     }
 
@@ -84,7 +95,7 @@ class OfflineVoiceModelInstaller(context: Context) {
     ): ModelInstallResult = withContext(Dispatchers.IO) {
         runCatching {
             val status = modelManager.getModelStatuses().firstOrNull { it.pack.id == entry.pack.id }
-                ?: throw IOException("没有可安装的模型配置")
+                ?: throw IOException(resources.getString(R.string.voice_model_config_missing))
             val tempDir = File(appContext.cacheDir, "voice_model_${entry.pack.id}").apply {
                 deleteRecursively()
                 mkdirs()
@@ -102,7 +113,9 @@ class OfflineVoiceModelInstaller(context: Context) {
                     status = status,
                     tempDir = tempDir,
                     sourceUrl = entry.sourceUrl,
-                    successMessage = "${entry.pack.name} 已安装"
+                    successMessage = resources.getString(
+                        R.string.voice_model_installed, entry.pack.name
+                    )
                 )
                 tempDir.deleteRecursively()
                 return@withContext result
@@ -119,7 +132,9 @@ class OfflineVoiceModelInstaller(context: Context) {
                 entry.pack.sourceRequiredFiles().filterNot { File(tempDir, it).exists() }
             if (missingFiles.isNotEmpty()) {
                 return@withContext ModelInstallResult.Failure(
-                    "模型源缺少文件：${missingFiles.joinToString()}"
+                    resources.getString(
+                        R.string.voice_model_source_missing_files, missingFiles.joinToString()
+                    )
                 )
             }
 
@@ -132,9 +147,13 @@ class OfflineVoiceModelInstaller(context: Context) {
             status.directory.writeModelConfig(status.pack, sourceUrl = entry.sourceUrl)
             tempDir.deleteRecursively()
 
-            ModelInstallResult.Success("${entry.pack.name} 已安装")
+            ModelInstallResult.Success(
+                resources.getString(R.string.voice_model_installed, entry.pack.name)
+            )
         }.getOrElse { error ->
-            ModelInstallResult.Failure(error.downloadFailureMessage("模型安装失败"))
+            ModelInstallResult.Failure(
+                error.downloadFailureMessage(resources.getString(R.string.voice_model_install_failed))
+            )
         }
     }
 
@@ -144,7 +163,9 @@ class OfflineVoiceModelInstaller(context: Context) {
         runCatching {
             val normalizedUrl = url.trim()
             if (!normalizedUrl.startsWith("https://") && !normalizedUrl.startsWith("http://")) {
-                return@withContext ModelInstallResult.Failure("请输入有效的 http 或 https 下载地址")
+                return@withContext ModelInstallResult.Failure(
+                    resources.getString(R.string.voice_model_url_invalid)
+                )
             }
             val archiveName = normalizedUrl.substringBefore('?').substringAfterLast('/').ifBlank {
                 "model.zip"
@@ -163,19 +184,24 @@ class OfflineVoiceModelInstaller(context: Context) {
                 displayName = importSpec.displayName,
                 format = importSpec.format,
                 requiredFiles = importSpec.requiredFiles,
-                speakerCount = importSpec.speakerCount
+                speakerCount = importSpec.speakerCount,
+                languageTag = importSpec.languageTag
             )
             val result = installExtractedModel(
                 status = status,
                 tempDir = tempDir,
                 sourceUrl = normalizedUrl,
-                successMessage = "${status.pack.name} 已下载并安装",
+                successMessage = resources.getString(
+                    R.string.voice_model_downloaded_installed, status.pack.name
+                ),
                 modelId = status.pack.id
             )
             tempDir.deleteRecursively()
             result
         }.getOrElse { error ->
-            ModelInstallResult.Failure(error.downloadFailureMessage("模型下载失败"))
+            ModelInstallResult.Failure(
+                error.downloadFailureMessage(resources.getString(R.string.voice_model_download_failed))
+            )
         }
     }
 
@@ -216,7 +242,11 @@ class OfflineVoiceModelInstaller(context: Context) {
                 }
             }
         }
-        throw IOException(lastError.downloadFailureMessage())
+        throw IOException(
+            lastError.downloadFailureMessage(
+                resources.getString(R.string.voice_model_download_failed)
+            )
+        )
     }
 
     private fun downloadArchiveOnce(
@@ -228,12 +258,14 @@ class OfflineVoiceModelInstaller(context: Context) {
         val request = Request.Builder().url(url).build()
         httpClient.executeWithRetry(request).use { response ->
             if (!response.isSuccessful) {
-                throw IOException("下载失败：HTTP ${response.code}")
+                throw IOException(
+                    resources.getString(R.string.voice_model_http_failed, response.code)
+                )
             }
             val body = response.body
             val contentLength = body.contentLength()
             if (contentLength > MAX_MODEL_ARCHIVE_BYTES) {
-                throw IOException("模型包超过 1GB，已取消安装")
+                throw IOException(resources.getString(R.string.voice_model_archive_too_large))
             }
 
             val stream = body.byteStream()
@@ -255,10 +287,16 @@ class OfflineVoiceModelInstaller(context: Context) {
             var entry = zip.nextEntry
             while (entry != null) {
                 if (!entry.isDirectory) {
-                    val target = tempDir.resolveSafeArchiveTarget(entry.name)
+                    val target = tempDir.resolveSafeArchiveTarget(entry.name) {
+                        resources.getString(R.string.voice_model_archive_path_unsafe, it)
+                    }
                     val safeRoot = tempDir.canonicalFile
                     if (target != safeRoot && !target.path.startsWith(safeRoot.path + File.separator)) {
-                        throw IOException("模型包路径不安全：${entry.name}")
+                        throw IOException(
+                            resources.getString(
+                                R.string.voice_model_archive_path_unsafe, entry.name
+                            )
+                        )
                     }
                     target.parentFile?.mkdirs()
                     target.outputStream().use { output ->
@@ -267,7 +305,9 @@ class OfflineVoiceModelInstaller(context: Context) {
                             if (read == -1) break
                             totalBytes += read
                             if (totalBytes > MAX_MODEL_ARCHIVE_BYTES) {
-                                throw IOException("模型包解压后超过 500MB，已取消安装")
+                                throw IOException(
+                                    resources.getString(R.string.voice_model_archive_unpacked_too_large)
+                                )
                             }
                             output.write(buffer, 0, read)
                         }
@@ -279,7 +319,7 @@ class OfflineVoiceModelInstaller(context: Context) {
             }
         }
         if (extractedFiles == 0) {
-            throw IOException("无法按 ZIP 读取模型包，请确认压缩包内容或文件后缀")
+            throw IOException(resources.getString(R.string.voice_model_zip_invalid))
         }
     }
 
@@ -290,7 +330,9 @@ class OfflineVoiceModelInstaller(context: Context) {
         TarArchiveInputStream(input).use { tar ->
             var entry = tar.nextEntry
             while (entry != null) {
-                val target = tempDir.resolveSafeArchiveTarget(entry.name)
+                val target = tempDir.resolveSafeArchiveTarget(entry.name) {
+                    resources.getString(R.string.voice_model_archive_path_unsafe, it)
+                }
                 when {
                     entry.isDirectory -> target.mkdirs()
                     entry.isFile -> {
@@ -301,7 +343,9 @@ class OfflineVoiceModelInstaller(context: Context) {
                                 if (read == -1) break
                                 totalBytes += read
                                 if (totalBytes > MAX_MODEL_ARCHIVE_BYTES) {
-                                    throw IOException("模型包解压后超过 1GB，已取消安装")
+                                    throw IOException(
+                                        resources.getString(R.string.voice_model_archive_unpacked_too_large)
+                                    )
                                 }
                                 output.write(buffer, 0, read)
                             }
@@ -313,7 +357,7 @@ class OfflineVoiceModelInstaller(context: Context) {
             }
         }
         if (extractedFiles == 0) {
-            throw IOException("模型压缩包中没有可导入的文件")
+            throw IOException(resources.getString(R.string.voice_model_archive_empty))
         }
     }
 
@@ -329,7 +373,7 @@ class OfflineVoiceModelInstaller(context: Context) {
             findSourcePath(tempDir, fileName) == null
         }
         if ("model.onnx" in missingFiles) {
-            return ModelInstallResult.Failure("模型包中没有找到 .onnx 模型文件")
+            return ModelInstallResult.Failure(resources.getString(R.string.voice_model_onnx_missing))
         }
 
         status.directory.replaceWithEmptyDirectory()
@@ -347,8 +391,9 @@ class OfflineVoiceModelInstaller(context: Context) {
         status.directory.writeModelConfig(status.pack, sourceUrl = sourceUrl)
         if (missingFiles.isNotEmpty()) {
             return ModelInstallResult.Partial(
-                message = "已导入 ONNX 权重，但缺少：${missingFiles.joinToString()}。当前模型暂不可推理；请补齐同一模型配套的文本前端文件。",
-                modelId = modelId
+                message = resources.getString(
+                    R.string.voice_model_partial_import, missingFiles.joinToString()
+                ), modelId = modelId
             )
         }
         return ModelInstallResult.Success(successMessage, modelId)
@@ -369,40 +414,46 @@ class OfflineVoiceModelInstaller(context: Context) {
         val hasLexicon = names.any { it == "lexicon.txt" || it.startsWith("lexicon") }
         val hasTokens = names.any { it == "tokens.txt" || it == "tokens" }
         val looksLikeKokoro = displayName.contains("kokoro", ignoreCase = true) || hasKokoroVoices
+        val languageTag = inferLanguageTag(tempDir)
         return when {
             manifestFormat != null -> ModelImportSpec(
                 displayName = resolveModelDisplayName(displayName, tempDir),
                 format = manifestFormat,
                 requiredFiles = manifestFormat.defaultRequiredFiles(),
-                speakerCount = estimateSpeakerCount(manifestFormat, tempDir)
+                speakerCount = estimateSpeakerCount(manifestFormat, tempDir),
+                languageTag = languageTag
             )
 
             looksLikeKokoro -> ModelImportSpec(
                 displayName = displayName,
                 format = OfflineVoiceModelFormat.KOKORO,
                 requiredFiles = OfflineVoiceModelFormat.KOKORO.defaultRequiredFiles(),
-                speakerCount = estimateSpeakerCount(OfflineVoiceModelFormat.KOKORO, tempDir)
+                speakerCount = estimateSpeakerCount(OfflineVoiceModelFormat.KOKORO, tempDir),
+                languageTag = languageTag
             )
 
             hasPiperConfig || displayName.contains("piper", ignoreCase = true) -> ModelImportSpec(
                 displayName = displayName,
                 format = OfflineVoiceModelFormat.PIPER,
                 requiredFiles = OfflineVoiceModelFormat.PIPER.defaultRequiredFiles(),
-                speakerCount = estimateSpeakerCount(OfflineVoiceModelFormat.PIPER, tempDir)
+                speakerCount = estimateSpeakerCount(OfflineVoiceModelFormat.PIPER, tempDir),
+                languageTag = languageTag
             )
 
             hasLexicon && hasTokens -> ModelImportSpec(
                 displayName = displayName,
                 format = OfflineVoiceModelFormat.VITS,
                 requiredFiles = listOf("model.onnx", "lexicon.txt", "tokens.txt", "config.json"),
-                speakerCount = 1
+                speakerCount = 1,
+                languageTag = languageTag
             )
 
             else -> ModelImportSpec(
                 displayName = displayName,
                 format = OfflineVoiceModelFormat.UNSUPPORTED,
                 requiredFiles = listOf("model.onnx", "config.json"),
-                speakerCount = 1
+                speakerCount = 1,
+                languageTag = languageTag
             )
         }
     }
@@ -421,7 +472,8 @@ class OfflineVoiceModelInstaller(context: Context) {
             displayName = inferredSpec.displayName,
             format = normalizedFormat,
             requiredFiles = normalizedFormat.defaultRequiredFiles(),
-            speakerCount = estimateSpeakerCount(normalizedFormat, tempDir)
+            speakerCount = estimateSpeakerCount(normalizedFormat, tempDir),
+            languageTag = inferredSpec.languageTag
         )
     }
 
@@ -430,7 +482,11 @@ class OfflineVoiceModelInstaller(context: Context) {
         val detectedFormat = detectStrongPackageFormat(tempDir) ?: return
         if (detectedFormat != selectedFormat) {
             throw IOException(
-                "所选模型格式与压缩包内容不匹配：检测到 ${detectedFormat.label}，当前选择 ${selectedFormat.label}。请切换正确格式后重新导入。"
+                resources.getString(
+                    R.string.voice_model_format_mismatch_import,
+                    resources.getString(detectedFormat.labelRes),
+                    resources.getString(selectedFormat.labelRes)
+                )
             )
         }
     }
@@ -526,6 +582,61 @@ class OfflineVoiceModelInstaller(context: Context) {
         return null
     }
 
+    /** 从模型配置或包名推断语言，供 Kokoro 等需要显式语言代码的引擎使用。 */
+    private fun inferLanguageTag(tempDir: File): String? {
+        val metadataFiles = tempDir.walkTopDown().filter {
+            it.isFile && it.name.lowercase() in LANGUAGE_METADATA_FILES
+        }
+        metadataFiles.forEach { file ->
+            val json = runCatching {
+                JsonParser.parseString(file.readText(Charsets.UTF_8)).asJsonObject
+            }.getOrNull() ?: return@forEach
+            val tag = json.findLanguageTag()
+            if (tag != null) return tag
+        }
+
+        val packageText = tempDir.walkTopDown().joinToString(" ") { it.name.lowercase() }
+        return when {
+            LANGUAGE_TAG_TRADITIONAL.containsMatchIn(packageText) -> "zh-TW"
+            LANGUAGE_TAG_CHINESE.containsMatchIn(packageText) -> "zh-CN"
+            LANGUAGE_TAG_JAPANESE.containsMatchIn(packageText) -> "ja"
+            LANGUAGE_TAG_ENGLISH.containsMatchIn(packageText) -> "en"
+            else -> null
+        }
+    }
+
+    private fun JsonObject.findLanguageTag(): String? {
+        LANGUAGE_FIELDS.forEach { field ->
+            val element = get(field) ?: return@forEach
+            if (element.isJsonPrimitive) {
+                normalizeLanguageTag(element.asString)?.let { return it }
+            }
+            if (element.isJsonObject) {
+                val nested = element.asJsonObject
+                LANGUAGE_NESTED_FIELDS.forEach { nestedField ->
+                    nested.get(nestedField)
+                        ?.takeIf { it.isJsonPrimitive }?.asString?.let { normalizeLanguageTag(it) }
+                        ?.let { return it }
+                }
+            }
+        }
+        return null
+    }
+
+    private fun normalizeLanguageTag(raw: String?): String? {
+        val value = raw?.trim()?.lowercase().orEmpty()
+        if (value.isEmpty()) return null
+        return when {
+            value.startsWith("zh") -> {
+                if ("tw" in value || "hk" in value || "hant" in value) "zh-TW" else "zh-CN"
+            }
+
+            value.startsWith("ja") -> "ja"
+            value.startsWith("en") -> "en"
+            else -> null
+        }
+    }
+
     private fun resolveModelDisplayName(displayName: String, tempDir: File): String {
         val metadataNames = listOf("voicepack.json", "manifest.json")
         metadataNames.forEach { fileName ->
@@ -553,8 +664,7 @@ class OfflineVoiceModelInstaller(context: Context) {
                 }
 
                 source.isFile && (source.extension.equals(
-                    "fst",
-                    ignoreCase = true
+                    "fst", ignoreCase = true
                 ) || source.extension.equals("far", ignoreCase = true)) -> {
                     source.copyTo(File(targetRoot, targetName), overwrite = true)
                 }
@@ -568,15 +678,13 @@ class OfflineVoiceModelInstaller(context: Context) {
                 }
 
                 source.isFile && (targetName.equals(
-                    "manifest.json",
-                    ignoreCase = true
+                    "manifest.json", ignoreCase = true
                 ) || targetName.equals("voicepack.json", ignoreCase = true)) -> {
                     source.copyTo(File(targetRoot, targetName), overwrite = true)
                 }
 
                 source.isFile && targetName.startsWith(
-                    "lexicon",
-                    ignoreCase = true
+                    "lexicon", ignoreCase = true
                 ) && targetName.endsWith(".txt", ignoreCase = true) -> {
                     source.copyTo(File(targetRoot, targetName), overwrite = true)
                 }
@@ -602,8 +710,7 @@ class OfflineVoiceModelInstaller(context: Context) {
                 it.name.equals("model.onnx", ignoreCase = true)
             } ?: files.firstOrNull {
                 it.extension.equals("onnx", ignoreCase = true) && !it.name.contains(
-                    "voice",
-                    ignoreCase = true
+                    "voice", ignoreCase = true
                 )
             } ?: files.firstOrNull { it.extension.equals("onnx", ignoreCase = true) }
 
@@ -667,12 +774,18 @@ class OfflineVoiceModelInstaller(context: Context) {
         val request = Request.Builder().url(url).build()
         httpClient.executeWithRetry(request).use { response ->
             if (!response.isSuccessful) {
-                throw IOException("${target.name} 下载失败：HTTP ${response.code}")
+                throw IOException(
+                    resources.getString(
+                        R.string.voice_model_file_download_failed, target.name, response.code
+                    )
+                )
             }
             val body = response.body
             val contentLength = body.contentLength()
             if (contentLength > MAX_SINGLE_MODEL_FILE_BYTES) {
-                throw IOException("${target.name} 超过 500MB，已取消安装")
+                throw IOException(
+                    resources.getString(R.string.voice_model_file_too_large, target.name)
+                )
             }
             target.parentFile?.mkdirs()
             body.byteStream().use { input ->
@@ -681,8 +794,35 @@ class OfflineVoiceModelInstaller(context: Context) {
                 }
             }
             if (target.length() == 0L) {
-                throw IOException("${target.name} 下载内容为空")
+                throw IOException(resources.getString(R.string.voice_model_file_empty, target.name))
             }
+        }
+    }
+
+    private fun File.resolveSafeArchiveTarget(
+        entryName: String, unsafeMessage: (String) -> String
+    ): File {
+        val target = File(this, entryName).canonicalFile
+        val safeRoot = canonicalFile
+        if (target != safeRoot && !target.path.startsWith(safeRoot.path + File.separator)) {
+            throw IOException(unsafeMessage(entryName))
+        }
+        return target
+    }
+
+    private fun Throwable?.downloadFailureMessage(defaultMessage: String): String {
+        val error = this ?: return defaultMessage
+        val message = error.message.orEmpty()
+        return when {
+            error is SocketTimeoutException || message.contains(
+                "timeout", ignoreCase = true
+            ) -> resources.getString(R.string.voice_model_download_timeout, defaultMessage)
+
+            message.isNotBlank() -> resources.getString(
+                R.string.voice_model_failure_detail, defaultMessage, message
+            )
+
+            else -> defaultMessage
         }
     }
 
@@ -696,7 +836,7 @@ class OfflineVoiceModelInstaller(context: Context) {
             } else {
                 null
             }
-        } ?: uri.lastPathSegment ?: "用户导入模型"
+        } ?: uri.lastPathSegment ?: resources.getString(R.string.voice_model_imported_default_name)
     }
 
     private fun File.replaceWithEmptyDirectory() {
@@ -718,7 +858,8 @@ class OfflineVoiceModelInstaller(context: Context) {
               "lexiconFile": "lexicon.txt",
               "tokensFile": "tokens.txt",
               "dictDir": "dict",
-              "dataDir": "espeak-ng-data"
+              "dataDir": "espeak-ng-data",
+              "languageTag": "${pack.languageTag.orEmpty()}"
             }
             """.trimIndent(), Charsets.UTF_8
         )
@@ -778,13 +919,24 @@ class OfflineVoiceModelInstaller(context: Context) {
         val displayName: String,
         val format: OfflineVoiceModelFormat,
         val requiredFiles: List<String>,
-        val speakerCount: Int
+        val speakerCount: Int,
+        val languageTag: String? = null
     )
 
     private companion object {
         private const val MAX_MODEL_ARCHIVE_BYTES = 1024L * 1024L * 1024L
         private const val MAX_SINGLE_MODEL_FILE_BYTES = 1024L * 1024L * 1024L
         private const val DOWNLOAD_RETRY_COUNT = 2
+
+        private val LANGUAGE_METADATA_FILES = setOf(
+            "config.json", "model.onnx.json", "manifest.json", "voicepack.json", "metadata.json"
+        )
+        private val LANGUAGE_FIELDS = listOf("languageTag", "language_code", "lang", "language")
+        private val LANGUAGE_NESTED_FIELDS = listOf("code", "tag", "language")
+        private val LANGUAGE_TAG_TRADITIONAL = Regex("(^|[-_/])(hant|zh[-_]?(tw|hk|hant))([-_/]|$)")
+        private val LANGUAGE_TAG_CHINESE = Regex("(^|[-_/])(zh|chinese|mandarin|cmn)([-_/]|$)")
+        private val LANGUAGE_TAG_JAPANESE = Regex("(^|[-_/])(ja|jpn|japanese)([-_/]|$)")
+        private val LANGUAGE_TAG_ENGLISH = Regex("(^|[-_/])(en|eng|english)([-_/]|$)")
     }
 }
 
@@ -805,15 +957,6 @@ private enum class ArchiveType {
     }
 }
 
-private fun File.resolveSafeArchiveTarget(entryName: String): File {
-    val target = File(this, entryName).canonicalFile
-    val safeRoot = canonicalFile
-    if (target != safeRoot && !target.path.startsWith(safeRoot.path + File.separator)) {
-        throw IOException("模型包路径不安全：$entryName")
-    }
-    return target
-}
-
 private fun OkHttpClient.executeWithRetry(request: Request): okhttp3.Response {
     var lastError: IOException? = null
     repeat(2) { attempt ->
@@ -824,7 +967,7 @@ private fun OkHttpClient.executeWithRetry(request: Request): okhttp3.Response {
             if (attempt == 0) sleepBeforeRetry(attempt)
         }
     }
-    throw lastError ?: IOException("下载失败")
+    throw lastError ?: IOException("Download failed")
 }
 
 private fun sleepBeforeRetry(attempt: Int) {
@@ -834,20 +977,6 @@ private fun sleepBeforeRetry(attempt: Int) {
         if (error is InterruptedException) {
             Thread.currentThread().interrupt()
         }
-    }
-}
-
-private fun Throwable?.downloadFailureMessage(defaultMessage: String = "模型下载失败"): String {
-    val error = this ?: return defaultMessage
-    val message = error.message.orEmpty()
-    return when {
-        error is SocketTimeoutException || message.contains(
-            "timeout",
-            ignoreCase = true
-        ) -> "$defaultMessage：网络超时。请切换网络后重试，或手动下载模型压缩包后导入。"
-
-        message.isNotBlank() -> "$defaultMessage：$message"
-        else -> defaultMessage
     }
 }
 

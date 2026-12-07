@@ -24,8 +24,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun UpdateHandler(
-    viewModel: UpdateViewModel = viewModel(),
-    suppressDialog: Boolean = false
+    viewModel: UpdateViewModel = viewModel(), suppressDialog: Boolean = false
 ) {
     val context = LocalContext.current
 
@@ -38,7 +37,7 @@ fun UpdateHandler(
             AlertDialog(
                 onDismissRequest = { viewModel.dismissUpdate() },
                 title = { Text(stringResource(R.string.update_available_title, info.versionName)) },
-                text = { Text(info.updateContent) },
+                text = { Text(info.localizedUpdateContent(context)) },
                 confirmButton = {
                     Button(onClick = {
                         val intent = Intent(Intent.ACTION_VIEW, info.downloadUrl.toUri())

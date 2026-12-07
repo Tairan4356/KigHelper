@@ -74,6 +74,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -90,6 +91,7 @@ import com.ziegler.kighelper.data.camera.TimelineAssembler
 import com.ziegler.kighelper.data.camera.TimelineItem
 import com.ziegler.kighelper.data.scan.ScanRecord
 import com.ziegler.kighelper.data.scan.ScannedContentClassifier
+import com.ziegler.kighelper.i18n.resolve
 import com.ziegler.kighelper.ui.TimelineEvent
 import com.ziegler.kighelper.ui.TimelineViewModel
 import com.ziegler.kighelper.ui.screens.camera.ScanResultDialog
@@ -118,6 +120,7 @@ fun TimelineScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
     val gridState = rememberLazyGridState()
     var layoutMode by rememberSaveable {
@@ -191,7 +194,7 @@ fun TimelineScreen(
                 }
 
                 is TimelineEvent.Message -> {
-                    snackbarHostState.showSnackbar(event.text)
+                    snackbarHostState.showSnackbar(event.text.resolve(resources))
                 }
             }
         }
@@ -526,7 +529,7 @@ fun TimelineScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = message,
+                                            text = message.resolve(resources),
                                             modifier = Modifier.weight(1f),
                                             color = MaterialTheme.colorScheme.error
                                         )

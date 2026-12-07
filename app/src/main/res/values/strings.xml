@@ -748,4 +748,108 @@
     <string name="voice_engine_offline">On-device model</string>
     <string name="voice_engine_cloud">Network API</string>
     <string name="voice_profile_summary">%1$s · Speaker %2$d · Speed %3$d%%</string>
+
+    <!-- P3 dynamic text -->
+    <string name="camera_fallback_auto">The selected camera is unavailable. Switched automatically.</string>
+    <string name="camera_recorded_to_timeline">Saved to Timeline</string>
+    <string name="camera_qr_not_found">No QR code found. Adjust the distance and try again.</string>
+    <string name="camera_photo_save_failed">Could not save the photo</string>
+    <string name="camera_gallery_qr_not_found">No QR code found in the selected image</string>
+    <string name="camera_launch_failed">Could not open the camera app</string>
+
+    <string name="timeline_read_gallery_failed">Could not read the gallery</string>
+    <plurals name="timeline_scans_cleared">
+        <item quantity="one">%1$d scan record cleared</item>
+        <item quantity="other">%1$d scan records cleared</item>
+    </plurals>
+    <string name="timeline_scans_clear_failed">Could not clear scan records</string>
+    <plurals name="timeline_scans_deleted">
+        <item quantity="one">%1$d scan record deleted</item>
+        <item quantity="other">%1$d scan records deleted</item>
+    </plurals>
+    <string name="timeline_scans_delete_failed">Could not delete scan records</string>
+    <string name="timeline_delete_request_failed">Could not start the delete request</string>
+    <string name="timeline_delete_no_storage_permission">Storage permission was not granted. Nothing was deleted.</string>
+    <plurals name="timeline_deleted_photos">
+        <item quantity="one">%1$d photo deleted</item>
+        <item quantity="other">%1$d photos deleted</item>
+    </plurals>
+    <plurals name="timeline_deleted_photos_with_failures">
+        <item quantity="one">%1$d photo deleted; %2$d could not be deleted</item>
+        <item quantity="other">%1$d photos deleted; %2$d could not be deleted</item>
+    </plurals>
+    <string name="timeline_deleted_photos_and_scans">%1$d photos and %2$d scan records deleted</string>
+    <string name="timeline_deleted_photos_and_scans_with_failures">%1$d photos and %2$d scan records deleted; %3$d photos could not be deleted</string>
+    <string name="timeline_deleted_photos_and_scans_scan_failed">%1$d photos and %2$d scan records deleted; scan records could not be deleted</string>
+    <string name="timeline_deleted_photos_and_scans_all_failures">%1$d photos and %2$d scan records deleted; %3$d photos and scan records could not be deleted</string>
+    <string name="timeline_delete_cancelled">Deletion cancelled</string>
+
+    <string name="voice_profile_copy_name">%1$s copy</string>
+    <string name="voice_format_vits">VITS</string>
+    <string name="voice_format_piper">Piper</string>
+    <string name="voice_format_kokoro">Kokoro</string>
+    <string name="voice_format_kigvpk">KigVPK</string>
+    <string name="voice_format_unsupported">Unsupported</string>
+    <string name="voice_model_format_mismatch">The model files look like %1$s, but this model is registered as %2$s. Delete it and import it again with the correct format.</string>
+    <string name="voice_model_piper_missing_frontend">Piper models need a sherpa-onnx conversion pack, but espeak-ng-data is missing.</string>
+    <string name="voice_model_imported_description">Imported on-device voice model</string>
+    <string name="voice_model_catalog_description">Chinese VITS on-device TTS model published by k2-fsa/sherpa-onnx</string>
+    <string name="voice_model_imported_default_name">Imported model</string>
+    <string name="voice_model_import_unreadable">Could not read the selected model archive</string>
+    <string name="voice_model_imported">%1$s imported</string>
+    <string name="voice_model_import_failed">Could not import the model archive</string>
+    <string name="voice_model_config_missing">No installable model configuration was found</string>
+    <string name="voice_model_installed">%1$s installed</string>
+    <string name="voice_model_source_missing_files">The model source is missing files: %1$s</string>
+    <string name="voice_model_url_invalid">Enter a valid http or https download URL</string>
+    <string name="voice_model_downloaded_installed">%1$s downloaded and installed</string>
+    <string name="voice_model_download_failed">Model download failed</string>
+    <string name="voice_model_install_failed">Model installation failed</string>
+    <string name="voice_model_http_failed">Download failed: HTTP %1$d</string>
+    <string name="voice_model_archive_too_large">The model archive is too large. Installation was cancelled.</string>
+    <string name="voice_model_archive_path_unsafe">Unsafe model archive path: %1$s</string>
+    <string name="voice_model_archive_unpacked_too_large">The unpacked model archive is too large. Installation was cancelled.</string>
+    <string name="voice_model_zip_invalid">Could not read the model archive as ZIP. Check its contents or file extension.</string>
+    <string name="voice_model_archive_empty">The model archive contains no importable files</string>
+    <string name="voice_model_onnx_missing">No .onnx model file was found in the archive</string>
+    <string name="voice_model_partial_import">ONNX weights were imported, but these files are missing: %1$s. The model cannot run until the matching text frontend files are added.</string>
+    <string name="voice_model_format_mismatch_import">The selected format does not match the archive: detected %1$s, selected %2$s. Choose the correct format and import again.</string>
+    <string name="voice_model_file_download_failed">%1$s download failed: HTTP %2$d</string>
+    <string name="voice_model_file_too_large">%1$s is too large. Installation was cancelled.</string>
+    <string name="voice_model_file_empty">%1$s downloaded an empty file</string>
+    <string name="voice_model_download_timeout">%1$s: The network timed out. Try another network, or download the model archive manually and import it.</string>
+    <string name="voice_model_failure_detail">%1$s: %2$s</string>
+    <string name="voice_engine_install_failed_detail">Engine installation failed. Check your network and try again.</string>
+
+    <string name="tts_fallback_playback_failed">On-device playback failed. Switched to system TTS.</string>
+    <string name="tts_fallback_model_not_installed">The on-device TTS model is not installed. Switched to system TTS.</string>
+    <string name="tts_fallback_format_unsupported">This model format is not supported. Switched to system TTS.</string>
+    <string name="tts_fallback_model_failed">The on-device TTS model failed. Switched to system TTS.</string>
+    <string name="tts_fallback_compatibility">%1$s Switched to system TTS.</string>
+    <string name="tts_fallback_engine_missing">The KIGVPK engine is not installed. Download it on the model page. Switched to system TTS.</string>
+    <string name="tts_fallback_preflight_failed">On-device TTS model validation failed. Switched to system TTS.</string>
+    <string name="tts_fallback_engine_not_ready">The TTS engine is not ready. Try again later.</string>
+    <string name="tts_fallback_synthesis_failed">On-device TTS synthesis failed.</string>
+    <string name="tts_fallback_network_synthesis_failed">Network TTS synthesis failed.</string>
+    <string name="tts_fallback_network_config_incomplete">Network TTS configuration is incomplete. Switched to system TTS.</string>
+    <string name="tts_language_unavailable">TTS language %1$s is not available. Check the system TTS settings.</string>
+
+    <string name="settings_tts_language_title">TTS reading language</string>
+    <string name="settings_tts_language_desc">Used by system TTS. On-device models use their own language.</string>
+    <string name="settings_tts_open_settings">Open system TTS settings</string>
+    <string name="tts_language_auto">Auto (detect from text)</string>
+    <string name="tts_language_follow_app">Follow app language</string>
+    <string name="tts_language_zh_cn">Simplified Chinese</string>
+    <string name="tts_language_zh_tw">Traditional Chinese</string>
+    <string name="tts_language_ja">Japanese</string>
+    <string name="tts_language_en">English</string>
+
+    <string name="widget_social_card_placeholder">Social card</string>
+    <string name="widget_avatar_description">Avatar</string>
+    <string name="widget_qr_description">%1$s QR code</string>
+    <string name="widget_no_qr">No QR code</string>
+    <string name="widget_platform_fallback">Social platform</string>
+    <string name="photo_untitled">Image</string>
+    <string name="font_download_url_missing">Font download URL is not configured</string>
+    <string name="font_verify_failed">Font verification failed: %1$s</string>
 </resources>

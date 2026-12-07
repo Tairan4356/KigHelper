@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -71,6 +72,8 @@ import com.ziegler.kighelper.data.camera.CameraCaptureError
 import com.ziegler.kighelper.data.camera.CameraMode
 import com.ziegler.kighelper.data.camera.CameraProvider
 import com.ziegler.kighelper.data.scan.ScannedContent
+import com.ziegler.kighelper.i18n.UiText
+import com.ziegler.kighelper.i18n.resolve
 import com.ziegler.kighelper.ui.CameraEvent
 import com.ziegler.kighelper.ui.CameraViewModel
 import com.ziegler.kighelper.ui.utils.findActivity
@@ -98,6 +101,7 @@ fun CameraScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val cameraPermissionDeniedMessage = stringResource(R.string.camera_permission_denied_toast)
     val locationPermissionDeniedMessage = stringResource(R.string.camera_location_permission_denied)
     val storagePermissionDeniedMessage = stringResource(R.string.camera_storage_permission_denied)
@@ -366,11 +370,14 @@ fun CameraScreen(
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
-                is CameraEvent.Message -> snackBarHostState.showSnackbar(event.text)
+                is CameraEvent.Message -> snackBarHostState.showSnackbar(
+                    event.text.resolve(resources)
+                )
+
                 is CameraEvent.TopPrompt -> topPrompt = event
                 is CameraEvent.PhotoSaved -> {
                     topPrompt = CameraEvent.TopPrompt(
-                        text = savedToGalleryMessage, showTimelineAction = true
+                        text = UiText.Literal(savedToGalleryMessage), showTimelineAction = true
                     )
                 }
             }

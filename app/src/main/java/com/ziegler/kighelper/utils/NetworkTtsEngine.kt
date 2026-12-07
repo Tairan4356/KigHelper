@@ -3,10 +3,12 @@ package com.ziegler.kighelper.utils
 import android.content.Context
 import android.util.Log
 import com.google.gson.Gson
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.NetworkTtsRepository
 import com.ziegler.kighelper.data.PlaybackDeviceProvider
 import com.ziegler.kighelper.data.SettingsRepository
 import com.ziegler.kighelper.data.VoiceProfile
+import com.ziegler.kighelper.i18n.UiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,7 +31,7 @@ class NetworkTtsEngine(
     private val networkTtsRepository: NetworkTtsRepository,
     private val playbackDeviceProvider: PlaybackDeviceProvider,
     private val settingsRepository: SettingsRepository,
-    private val onError: (String) -> Unit = {}
+    private val onError: (UiText) -> Unit = {}
 ) {
     private val appContext = context.applicationContext
     private val audioCache = SpeechAudioCache(context)
@@ -57,8 +59,8 @@ class NetworkTtsEngine(
                     audioPlayer.play(targetFile, resolvePreferredDevice())
                 }
             }.onFailure { error ->
-                Log.w(TAG, "网络 TTS 合成失败", error)
-                onError("网络 TTS 合成失败")
+                Log.w(TAG, "network TTS synthesis failed", error)
+                onError(UiText.resource(R.string.tts_fallback_network_synthesis_failed))
             }
         }
         return true
@@ -97,7 +99,7 @@ class NetworkTtsEngine(
 
     private fun synthesizeToFile(text: String, profile: VoiceProfile, targetFile: File) {
         val config = networkTtsRepository.getConfig()
-        check(config.isUsable) { "网络合成配置不完整" }
+        check(config.isUsable) { "Network TTS configuration is incomplete" }
         val payload = Gson().toJson(
             mapOf(
                 "model" to config.modelId,
@@ -111,7 +113,7 @@ class NetworkTtsEngine(
             .post(payload.toRequestBody(JSON_MEDIA_TYPE)).build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                error("网络 TTS 请求失败：HTTP ${response.code}")
+                error("Network TTS request failed: HTTP ${response.code}")
             }
             val body = response.body
             body.byteStream().use { input ->

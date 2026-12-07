@@ -5,6 +5,8 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import com.ziegler.kighelper.R
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -27,6 +29,9 @@ data class GalleryPhoto(
 class MediaStorePhotoRepository @Inject constructor(
     @param:ApplicationContext private val context: Context
 ) {
+    private val resources
+        get() = AppLocaleStore.currentLocalizedContext(context).resources
+
     /**
      * 查询全部可用图片，按拍摄/添加时间倒序返回。
      *
@@ -82,7 +87,8 @@ class MediaStorePhotoRepository @Inject constructor(
                 photos += GalleryPhoto(
                     id = id,
                     uri = ContentUris.withAppendedId(collection, id),
-                    displayName = cursor.getString(nameIndex) ?: "图片",
+                    displayName = cursor.getString(nameIndex)
+                        ?: resources.getString(R.string.photo_untitled),
                     bucketName = bucketIndex.takeIf { it >= 0 }?.let(cursor::getString),
                     timestamp = timestamp,
                     mimeType = mimeIndex.takeIf { it >= 0 }?.let(cursor::getString),

@@ -9,9 +9,12 @@ import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import com.lhtstudio.kigtts.app.data.EspeakData
 import com.lhtstudio.kigtts.app.data.EspeakDataUnavailableException
+import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.PlaybackDeviceProvider
 import com.ziegler.kighelper.data.SettingsRepository
 import com.ziegler.kighelper.data.VoiceProfile
+import com.ziegler.kighelper.i18n.UiText
+import com.ziegler.kighelper.i18n.resolve
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -20,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Collections
+import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -31,7 +35,7 @@ class OfflineNeuralTtsEngine(
     context: Context,
     private val playbackDeviceProvider: PlaybackDeviceProvider,
     private val settingsRepository: SettingsRepository,
-    private val onFallback: (String) -> Unit = {}
+    private val onFallback: (UiText) -> Unit = {}
 ) : OfflineTtsEngine {
     private val appContext = context.applicationContext
     private val modelManager = OfflineVoiceModelManager(context)
@@ -58,32 +62,36 @@ class OfflineNeuralTtsEngine(
                 return if (audioPlayer.play(cachedAudio, resolvePreferredDevice())) {
                     OfflineTtsResult.Handled
                 } else {
-                    fallback("端侧语音播放失败，已回退系统 TTS")
+                    fallback(UiText.resource(R.string.tts_fallback_playback_failed))
                 }
             }
         }
 
         if (readyModel == null) {
             return fallback(
-                "端侧 TTS 模型未安装，已回退系统 TTS",
-                "端侧 TTS 模型未就绪，回退到系统 TTS"
+                UiText.resource(R.string.tts_fallback_model_not_installed),
+                "on-device TTS model is not installed, using system TTS"
             )
         }
         if (!readyModel.pack.format.isRuntimeSupported) {
-            return fallback("当前模型格式不支持，已回退系统 TTS")
+            return fallback(UiText.resource(R.string.tts_fallback_format_unsupported))
         }
         if (failedModelIds.contains(readyModel.pack.id)) {
-            return fallback("端侧 TTS 模型本次运行失败，已回退系统 TTS")
+            return fallback(UiText.resource(R.string.tts_fallback_model_failed))
         }
         val compatibilityIssue = readyModel.runtimeCompatibilityIssue
         if (compatibilityIssue != null) {
-            return fallback("$compatibilityIssue，已回退系统 TTS")
+            return fallback(
+                UiText.resource(
+                    R.string.tts_fallback_compatibility, compatibilityIssue
+                )
+            )
         }
         if (readyModel.pack.format == OfflineVoiceModelFormat.KIGVPK && !EspeakData.isReady(
                 appContext
             )
         ) {
-            return fallback("KIGVPK 引擎未安装，请先在模型页下载引擎，已回退系统 TTS")
+            return fallback(UiText.resource(R.string.tts_fallback_engine_missing))
         }
 
         val preflightError = runCatching {
@@ -91,8 +99,8 @@ class OfflineNeuralTtsEngine(
         }.exceptionOrNull()
         if (preflightError != null) {
             failedModelIds += readyModel.pack.id
-            Log.w(TAG, "端侧 TTS 模型运行前校验失败，已回退系统 TTS", preflightError)
-            return fallback("端侧 TTS 模型校验失败，已回退系统 TTS")
+            Log.w(TAG, "on-device TTS preflight failed, using system TTS", preflightError)
+            return fallback(UiText.resource(R.string.tts_fallback_preflight_failed))
         }
 
         val requestToken = generationToken.incrementAndGet()
@@ -108,13 +116,13 @@ class OfflineNeuralTtsEngine(
             }.onFailure { error ->
                 if (error is EspeakDataUnavailableException) {
                     releaseKigvpkEngine()
-                    Log.w(TAG, "espeak-ng-data 未就绪，稍后可重试", error)
-                    onFallback("引擎未就绪")
+                    Log.w(TAG, "espeak-ng-data is not ready yet", error)
+                    onFallback(UiText.resource(R.string.tts_fallback_engine_not_ready))
                 } else {
                     failedModelIds += readyModel.pack.id
                     releaseLoadedTts()
-                    Log.w(TAG, "端侧 TTS 推理失败，已跳过播放", error)
-                    onFallback("端侧 TTS 合成失败")
+                    Log.w(TAG, "on-device TTS inference failed", error)
+                    onFallback(UiText.resource(R.string.tts_fallback_synthesis_failed))
                 }
             }
         }
@@ -206,15 +214,15 @@ class OfflineNeuralTtsEngine(
     private fun validateRuntimePreflight(modelStatus: OfflineVoiceModelStatus) {
         val compatibilityIssue = modelStatus.runtimeCompatibilityIssue
         if (compatibilityIssue != null) {
-            error("模型运行前校验失败：$compatibilityIssue")
+            error("Runtime compatibility check failed: ${compatibilityIssue.resolve(appContext)}")
         }
         if (modelStatus.missingFiles.isNotEmpty()) {
-            error("模型文件不完整：${modelStatus.missingFiles.joinToString()}")
+            error("Model files are incomplete: ${modelStatus.missingFiles.joinToString()}")
         }
 
         val modelDir = modelStatus.directory
         if (!modelDir.isDirectory) {
-            error("模型目录不存在：${modelDir.absolutePath}")
+            error("Model directory does not exist: ${modelDir.absolutePath}")
         }
         // 尽量在进入 sherpa native 层前拦住明显坏包，降低格式错误导致崩溃的概率。
         File(modelDir, "model.onnx").requireReadableModelFile("model.onnx")
@@ -242,7 +250,7 @@ class OfflineNeuralTtsEngine(
                 File(modelDir, "phonemizer.dict").requireReadableTextFile("phonemizer.dict")
             }
 
-            OfflineVoiceModelFormat.UNSUPPORTED -> error("不支持的端侧 TTS 模型格式")
+            OfflineVoiceModelFormat.UNSUPPORTED -> error("Unsupported on-device TTS model format")
         }
     }
 
@@ -301,7 +309,7 @@ class OfflineNeuralTtsEngine(
                     tokens = File(modelDir, "tokens.txt").absolutePath,
                     dataDir = modelDir.resolveOptionalDirectory("espeak-ng-data"),
                     lexicon = modelDir.resolveLexicons(),
-                    lang = "",
+                    lang = modelStatus.languageTag.toSherpaKokoroLanguage(),
                     dictDir = File(modelDir, "dict").takeIf { it.exists() }?.absolutePath.orEmpty()
                 )
                 OfflineTtsModelConfig(
@@ -309,9 +317,9 @@ class OfflineNeuralTtsEngine(
                 )
             }
 
-            OfflineVoiceModelFormat.KIGVPK -> error("KIGVPK uses separate engine path")
+            OfflineVoiceModelFormat.KIGVPK -> error("KIGVPK uses a separate engine path")
 
-            OfflineVoiceModelFormat.UNSUPPORTED -> error("不支持的端侧 TTS 模型格式")
+            OfflineVoiceModelFormat.UNSUPPORTED -> error("Unsupported on-device TTS model format")
         }
         val config = OfflineTtsConfig(
             model = modelConfig,
@@ -342,7 +350,7 @@ class OfflineNeuralTtsEngine(
     }
 
     private fun fallback(
-        message: String, logMessage: String = message
+        message: UiText, logMessage: String = message.toString()
     ): OfflineTtsResult.Fallback {
         Log.i(TAG, logMessage)
         onFallback(message)
@@ -446,3 +454,13 @@ private fun File.resolveRuleFars(): String {
 
 private val OfflineVoiceModelFormat.isRuntimeSupported: Boolean
     get() = this == OfflineVoiceModelFormat.VITS || this == OfflineVoiceModelFormat.PIPER || this == OfflineVoiceModelFormat.KOKORO || this == OfflineVoiceModelFormat.KIGVPK
+
+/** Sherpa-ONNX Kokoro 需要明确的语言代码，不能继续传空字符串。 */
+private fun String?.toSherpaKokoroLanguage(): String {
+    val language = Locale.forLanguageTag(this.orEmpty()).language.lowercase(Locale.ROOT)
+    return when (language) {
+        "en" -> "en-us"
+        "zh", "ja" -> language
+        else -> "en-us"
+    }
+}

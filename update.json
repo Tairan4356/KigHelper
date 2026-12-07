@@ -1,6 +1,11 @@
 {
   "versionCode": 12,
   "versionName": "1.4.1",
-  "updateContent": "1. 新增变焦控制\n2. 新增自定义导航栏设置项\n3. 重构扩列卡片扫描页\n4. 修复无法识别部分二维码的问题\n5. 优化包体大小",
+  "updateContent": {
+    "en": "1. Added zoom controls\n2. Added navigation bar customization\n3. Redesigned social card scanning\n4. Fixed some QR codes not being recognized\n5. Reduced app size",
+    "zh-CN": "1. 新增变焦控制\n2. 新增自定义导航栏设置项\n3. 重构扩列卡片扫描页\n4. 修复无法识别部分二维码的问题\n5. 优化包体大小",
+    "zh-TW": "1. 新增變焦控制\n2. 新增自訂導覽列設定\n3. 重構擴列卡片掃描頁\n4. 修正部分 QR Code 無法辨識的問題\n5. 最佳化應用程式大小",
+    "ja": "1. ズーム操作を追加\n2. ナビゲーションバーのカスタマイズを追加\n3. ソーシャルカードのスキャン画面を刷新\n4. 一部の QR コードを認識できない問題を修正\n5. アプリサイズを最適化"
+  },
   "downloadUrl": "https://kighelper.pages.dev/"
 }
