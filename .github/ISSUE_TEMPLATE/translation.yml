@@ -1,0 +1,78 @@
+name: Translation
+description: Add a language, fix a translation, or offer native-speaker review
+title: "[i18n] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping translate KiguSay. Please read the
+        [translation guide](https://github.com/Tairan4356/KigHelper/blob/master/docs/i18n/CONTRIBUTING.md)
+        and [glossary](https://github.com/Tairan4356/KigHelper/blob/master/docs/i18n/GLOSSARY.md)
+        before submitting.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - English (en)
+        - Simplified Chinese (zh-CN)
+        - Traditional Chinese (zh-TW)
+        - Japanese (ja)
+        - New language
+        - Other / multiple languages
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Contribution type
+      options:
+        - New translation
+        - Translation correction
+        - Native-speaker review
+        - Terminology or glossary feedback
+    validations:
+      required: true
+  - type: input
+    id: scope
+    attributes:
+      label: Scope
+      description: Which screens or resource keys are affected?
+      placeholder: "Example: settings, camera, all strings"
+    validations:
+      required: true
+  - type: dropdown
+    id: method
+    attributes:
+      label: Translation method
+      options:
+        - Written by a native speaker
+        - Reviewed by a native speaker
+        - Machine translation
+        - AI-assisted draft
+        - Mixed
+    validations:
+      required: true
+  - type: input
+    id: reviewer
+    attributes:
+      label: Reviewer
+      description: GitHub handle or name of the native-speaker reviewer, if any.
+      placeholder: "@username"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Context, screenshots, or terms that need a product decision.
+      placeholder: "Add any context that helps the maintainer review this translation."
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I kept placeholders, plural items, and `translatable` attributes unchanged.
+          required: true
+        - label: I ran `python tools/check_i18n.py --strict`.
+          required: true
+        - label: I did not mark a machine/AI translation as `human` without a native-speaker review.
+          required: true

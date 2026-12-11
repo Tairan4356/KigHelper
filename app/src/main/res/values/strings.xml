@@ -135,7 +135,7 @@
     <string name="settings_playback_device_desc">Choose the output device for voice and audio playback</string>
     <string name="settings_playback_system_default">Follow system (default)</string>
     <string name="settings_playback_test">Preview</string>
-    <string name="settings_playback_test_phrase">Current device selected</string>
+    <string name="settings_playback_test_phrase">This is a playback test.</string>
     <string name="settings_features">Features</string>
     <string name="settings_haptic_title">Haptic feedback</string>
     <string name="settings_haptic_desc">Vibrate when a phrase is tapped</string>
@@ -152,11 +152,11 @@
     <string name="playback_device_other">Other</string>
 
     <!-- Preset colors -->
-    <string name="preset_color_purple">Unit</string>
+    <string name="preset_color_purple">Unit-01</string>
     <string name="preset_color_blue">Starburst</string>
     <string name="preset_color_cyan">Miku</string>
     <string name="preset_color_green">Healing</string>
-    <string name="preset_color_yellow">Super</string>
+    <string name="preset_color_yellow">Saiyan</string>
     <string name="preset_color_orange">Ohma</string>
     <string name="preset_color_red">Comet</string>
     <string name="preset_color_pink">Sakura</string>
@@ -574,7 +574,7 @@
     <string name="timeline_allow_album_access">Allow gallery access</string>
     <string name="timeline_allow_access">Allow access</string>
     <string name="timeline_system_settings">System settings</string>
-    <string name="timeline_partial_access_hint">Only authorized photos are shown</string>
+    <string name="timeline_partial_access_hint">Only selected photos are shown</string>
     <string name="timeline_manage_photo_access">Manage photo access</string>
     <string name="timeline_empty">No content</string>
     <string name="timeline_album">Gallery</string>
@@ -597,7 +597,7 @@
     <string name="timeline_clear_scans">Clear scan records</string>
     <string name="timeline_reading_album">Reading gallery…</string>
     <string name="timeline_delete_selected_title">Confirm delete</string>
-    <string name="timeline_delete_message">Delete %1$d photos and %2$d scan records?  These content will be permanently deleted and cannot be recovered.</string>
+    <string name="timeline_delete_message">Delete %1$d photos and %2$d scan records?\n\nThese items will be permanently deleted and cannot be recovered.</string>
     <string name="timeline_clear_scans_title">Clear scan records</string>
     <string name="timeline_clear_scans_message">Clear %1$d scan records?\n\nThis cannot be undone.</string>
     <string name="timeline_clear">Clear</string>
@@ -650,7 +650,7 @@
     <string name="voice_network_voice">Voice</string>
     <string name="voice_network_show_key">Show key</string>
     <string name="voice_network_hide_key">Hide key</string>
-    <string name="voice_network_desc">Uses the OpenAI-compatible /audio/speech endpoint (Authorization: Bearer). Works with OpenAI, Alibaba Bailian, SiliconFlow and other compatible services. The key is stored only on this device.</string>
+    <string name="voice_network_desc">Uses the OpenAI-compatible /audio/speech endpoint (Authorization: Bearer).</string>
     <string name="voice_network_save">Save configuration</string>
 
     <!-- Voice: presets and actions -->
@@ -781,14 +781,14 @@
     <string name="timeline_deleted_photos_and_scans">%1$d photos and %2$d scan records deleted</string>
     <string name="timeline_deleted_photos_and_scans_with_failures">%1$d photos and %2$d scan records deleted; %3$d photos could not be deleted</string>
     <string name="timeline_deleted_photos_and_scans_scan_failed">%1$d photos and %2$d scan records deleted; scan records could not be deleted</string>
-    <string name="timeline_deleted_photos_and_scans_all_failures">%1$d photos and %2$d scan records deleted; %3$d photos and scan records could not be deleted</string>
+    <string name="timeline_deleted_photos_and_scans_all_failures">%1$d photos and %2$d scan records deleted; %3$d photos and the scan records could not be deleted</string>
     <string name="timeline_delete_cancelled">Deletion cancelled</string>
 
     <string name="voice_profile_copy_name">%1$s copy</string>
     <string name="voice_format_vits">VITS</string>
     <string name="voice_format_piper">Piper</string>
     <string name="voice_format_kokoro">Kokoro</string>
-    <string name="voice_format_kigvpk">KigVPK</string>
+    <string name="voice_format_kigvpk">KIGVPK</string>
     <string name="voice_format_unsupported">Unsupported</string>
     <string name="voice_model_format_mismatch">The model files look like %1$s, but this model is registered as %2$s. Delete it and import it again with the correct format.</string>
     <string name="voice_model_piper_missing_frontend">Piper models need a sherpa-onnx conversion pack, but espeak-ng-data is missing.</string>
@@ -826,7 +826,7 @@
     <string name="tts_fallback_format_unsupported">This model format is not supported. Switched to system TTS.</string>
     <string name="tts_fallback_model_failed">The on-device TTS model failed. Switched to system TTS.</string>
     <string name="tts_fallback_compatibility">%1$s Switched to system TTS.</string>
-    <string name="tts_fallback_engine_missing">The KIGVPK engine is not installed. Download it on the model page. Switched to system TTS.</string>
+    <string name="tts_fallback_engine_missing">The KIGVPK engine is not installed. Download it from the model page. Switched to system TTS.</string>
     <string name="tts_fallback_preflight_failed">On-device TTS model validation failed. Switched to system TTS.</string>
     <string name="tts_fallback_engine_not_ready">The TTS engine is not ready. Try again later.</string>
     <string name="tts_fallback_synthesis_failed">On-device TTS synthesis failed.</string>

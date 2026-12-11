@@ -134,7 +134,7 @@
     <string name="settings_playback_device_desc">選擇應用程式播放語音或音訊時使用的輸出裝置</string>
     <string name="settings_playback_system_default">跟隨系統（預設）</string>
     <string name="settings_playback_test">試聽</string>
-    <string name="settings_playback_test_phrase">已選擇目前裝置</string>
+    <string name="settings_playback_test_phrase">這是播放測試。</string>
     <string name="settings_features">功能</string>
     <string name="settings_haptic_title">觸感回饋</string>
     <string name="settings_haptic_desc">點擊短語時震動</string>
@@ -376,7 +376,7 @@
     <string name="export_success_title">匯出成功</string>
     <string name="export_success_saved">已儲存至 %1$s</string>
     <string name="export_open_folder">開啟所在路徑</string>
-    <string name="export_share_subject">KigHelper 預設短語：%1$s</string>
+    <string name="export_share_subject">娃語 預設短語：%1$s</string>
     <string name="export_share_chooser">分享短語檔案</string>
     <string name="import_title">匯入短語</string>
     <string name="import_strategy">選擇匯入策略</string>
@@ -388,27 +388,27 @@
     <!-- Social card -->
     <string name="social_card_aggregate_qr">集合碼</string>
     <string name="social_card_capacity_exceeded_short">容量超出，請減少分享平台</string>
-    <string name="social_card_qr_failed">二維碼產生失敗</string>
+    <string name="social_card_qr_failed">QR Code 產生失敗</string>
     <string name="social_card_aggregate_hint">掃碼查看全部聯絡方式</string>
     <string name="social_card_empty">暫無內容</string>
     <string name="social_card_platform">社交平台</string>
-    <string name="social_card_no_qr">無二維碼</string>
+    <string name="social_card_no_qr">無 QR Code</string>
     <string name="social_card_placeholder_nickname">擴列卡片</string>
     <string name="social_card_avatar">頭像</string>
     <string name="social_card_aggregate_qr_desc">集合碼</string>
-    <string name="social_card_qr_content_desc">%1$s 二維碼</string>
+    <string name="social_card_qr_content_desc">%1$s QR Code</string>
     <string name="social_card_close_hint">點擊空白處關閉</string>
     <string name="social_share_title">分享擴列卡片</string>
-    <string name="social_share_overflow_title">內容超出二維碼容量</string>
-    <string name="social_share_failed_title">二維碼產生失敗</string>
+    <string name="social_share_overflow_title">內容超出 QR Code 容量</string>
+    <string name="social_share_failed_title">QR Code 產生失敗</string>
     <string name="social_share_overflow_desc">可減少分享平台、縮短暱稱簽名後重試，或複製分享連結。</string>
     <string name="social_share_failed_desc">請稍後重試，或改用連結分享。</string>
-    <string name="social_share_capacity">二維碼容量</string>
+    <string name="social_share_capacity">QR Code 容量</string>
     <string name="social_share_bytes">%1$d / %2$d 位元組</string>
-    <string name="social_share_signature_truncated">簽名已自動截斷以適配二維碼容量。</string>
+    <string name="social_share_signature_truncated">簽名已自動截斷以符合 QR Code 容量。</string>
     <string name="social_share_image_failed">分享圖片失敗</string>
     <string name="social_share_generating">正在產生…</string>
-    <string name="social_share_image_action">分享二維碼圖片</string>
+    <string name="social_share_image_action">分享 QR Code 圖片</string>
     <string name="social_share_link_copied">連結已複製</string>
     <string name="social_share_copy_link">複製分享連結</string>
     <string name="social_share_privacy">「娃語」沒有雲端伺服器，您的個人資訊不會被上傳。</string>
@@ -439,11 +439,11 @@
     <string name="social_edit_add_platform">新增平台</string>
     <string name="social_edit_aggregate">集合碼</string>
     <string name="social_edit_show_aggregate">顯示集合碼</string>
-    <string name="social_edit_show_aggregate_desc">集合碼將所有平台整合在一個二維碼中</string>
+    <string name="social_edit_show_aggregate_desc">集合碼將所有平台整合在一個 QR Code 中</string>
     <string name="social_edit_aggregate_select">選擇要包含在集合碼中的平台</string>
     <string name="social_edit_no_platforms">暫無社交平台</string>
-    <string name="social_edit_qr_capacity">二維碼容量</string>
-    <string name="social_edit_signature_truncated">簽名將在二維碼中自動截斷以適配容量。</string>
+    <string name="social_edit_qr_capacity">QR Code 容量</string>
+    <string name="social_edit_signature_truncated">簽名將在 QR Code 中自動截斷以符合容量。</string>
     <string name="social_edit_overflow">超出容量，請取消部分平台或縮短暱稱、簽名。</string>
     <string name="social_edit_home_screen">加入主畫面</string>
     <string name="social_edit_home_screen_desc">將擴列卡片加入主畫面展示</string>
@@ -459,13 +459,13 @@
     <string name="contact_unnamed">（未命名）</string>
     <string name="contact_rename">重新命名</string>
     <string name="contact_handle">帳號/ID</string>
-    <string name="contact_qr">二維碼</string>
-    <string name="contact_change_qr">更換二維碼</string>
+    <string name="contact_qr">QR Code</string>
+    <string name="contact_change_qr">更換 QR Code</string>
     <string name="contact_remove">移除</string>
-    <string name="contact_upload_qr">上傳二維碼</string>
-    <string name="contact_qr_valid">二維碼有效</string>
-    <string name="contact_qr_unrecognized">未能識別二維碼，集合碼將按帳號 ID 產生。</string>
-    <string name="contact_qr_pending">儲存後將識別二維碼合法性</string>
+    <string name="contact_upload_qr">上傳 QR Code</string>
+    <string name="contact_qr_valid">QR Code 有效</string>
+    <string name="contact_qr_unrecognized">未能識別 QR Code，集合碼將按帳號 ID 產生。</string>
+    <string name="contact_qr_pending">儲存後將驗證 QR Code 是否有效</string>
     <string name="contact_rename_title">修改平台名稱</string>
     <string name="contact_platform_name">平台名稱</string>
     <string name="icon_picker_title">選擇圖示</string>
@@ -503,7 +503,7 @@
     <string name="camera_launch">啟動相機</string>
     <string name="camera_flash_off">關閉閃光燈</string>
     <string name="camera_flash_on">開啟閃光燈</string>
-    <string name="camera_pick_qr">從相簿選擇二維碼</string>
+    <string name="camera_pick_qr">從相簿選擇 QR Code</string>
     <string name="camera_switch_lens">切換鏡頭</string>
     <string name="camera_mode_photo">拍照</string>
     <string name="camera_mode_scan">掃碼</string>
@@ -572,7 +572,7 @@
     <string name="timeline_allow_album_access">允許存取相簿</string>
     <string name="timeline_allow_access">允許存取</string>
     <string name="timeline_system_settings">系統設定</string>
-    <string name="timeline_partial_access_hint">目前僅顯示已授權的照片</string>
+    <string name="timeline_partial_access_hint">目前僅顯示已選取的照片</string>
     <string name="timeline_manage_photo_access">管理照片存取</string>
     <string name="timeline_empty">暫無內容</string>
     <string name="timeline_album">相簿</string>
@@ -594,21 +594,21 @@
     <string name="timeline_clear_scans">清空掃碼記錄</string>
     <string name="timeline_reading_album">正在讀取相簿…</string>
     <string name="timeline_delete_selected_title">確認刪除</string>
-    <string name="timeline_delete_message">將刪除 %1$d 張圖片和 %2$d 筆掃碼記錄。\n\n這些記錄將永久刪除，無法恢復。</string>
+    <string name="timeline_delete_message">將刪除 %1$d 張圖片和 %2$d 筆掃碼記錄。\n\n這些內容將被永久刪除，無法恢復。</string>
     <string name="timeline_clear_scans_title">清空掃碼記錄</string>
     <string name="timeline_clear_scans_message">將清空 %1$d 筆掃碼記錄。\n\n此操作無法恢復。</string>
     <string name="timeline_clear">清空</string>
 
     <!-- Voice: model picker -->
-    <string name="voice_model_picker_title">選擇端側模型</string>
+    <string name="voice_model_picker_title">選擇裝置端模型</string>
     <string name="voice_model_card_click">點擊選擇或匯入模型</string>
     <string name="voice_model_current">目前模型：%1$s · %2$s</string>
     <string name="voice_model_partial">已匯入 ONNX 權重，但缺少：%1$s</string>
     <string name="voice_model_not_installed">模型未安裝</string>
-    <string name="voice_model_frontend_hint">缺少文字前端檔案時無法把中文轉換為模型 token，端側推論會自動回退系統 TTS。</string>
+    <string name="voice_model_frontend_hint">缺少文字前端檔案時無法把中文轉換為模型 token，裝置端推論會自動回退系統 TTS。</string>
     <string name="voice_model_engine_required">KIGVPK 需要引擎資料，請先在模型選擇視窗下載引擎。</string>
     <string name="voice_model_engine_not_configured">KIGVPK 需要引擎資料，但目前版本尚未設定下載網址。</string>
-    <string name="voice_model_dialog_intro">端側引擎使用 Sherpa-ONNX，支援 VITS、Piper 和 Kokoro 格式的模型包。</string>
+    <string name="voice_model_dialog_intro">裝置端引擎使用 Sherpa-ONNX，支援 VITS、Piper 和 Kokoro 格式的模型包。</string>
     <string name="voice_model_user_imported">使用者匯入模型</string>
     <string name="voice_model_manual_install">手動安裝</string>
     <string name="voice_model_format_hint">模型格式（格式錯誤的模型可能會導致程式崩潰）</string>
@@ -637,8 +637,8 @@
     <string name="voice_model_install">一鍵安裝</string>
     <string name="voice_model_partial_after_import">已匯入 ONNX，但仍缺少：%1$s</string>
     <string name="voice_model_meta">%1$s · 說話人：%2$d</string>
-    <string name="voice_model_compliance_title">模型使用合規聲明</string>
-    <string name="voice_model_compliance_body">繼續操作前，請確認你匯入或下載的模型來源合法，授權允許在本應用中離線端側推論，並且不包含未經授權的聲音複製或受限制資料。</string>
+    <string name="voice_model_compliance_title">模型使用聲明</string>
+    <string name="voice_model_compliance_body">繼續操作前，請確認你匯入或下載的模型來源合法，授權允許在本應用中離線裝置端推論，並且不包含未經授權的聲音複製或受限制資料。</string>
     <string name="voice_model_compliance_confirm">我已確認</string>
 
     <!-- Voice: network API -->
@@ -647,7 +647,7 @@
     <string name="voice_network_voice">音色</string>
     <string name="voice_network_show_key">顯示 Key</string>
     <string name="voice_network_hide_key">隱藏 Key</string>
-    <string name="voice_network_desc">使用 OpenAI 相容的 /audio/speech 介面（Authorization: Bearer）。支援 OpenAI、阿里百煉、矽基流動等相容服務，key 僅保存在本機。</string>
+    <string name="voice_network_desc">使用 OpenAI 相容的 /audio/speech 介面（Authorization: Bearer）。</string>
     <string name="voice_network_save">儲存設定</string>
 
     <!-- Voice: presets and actions -->
@@ -662,8 +662,8 @@
     <string name="voice_preset_import_success">設定檔已匯入</string>
     <string name="voice_preset_import_invalid">設定檔無效</string>
     <string name="voice_preset_import_unknown_model">未知模型</string>
-    <string name="voice_preset_import_model_missing">預設引用的端側模型未安裝或無法使用：%1$s。請先安裝對應模型後再匯入。</string>
-    <string name="voice_preset_share_subject">KigHelper 音色預設：%1$s</string>
+    <string name="voice_preset_import_model_missing">預設引用的裝置端模型未安裝或無法使用：%1$s。請先安裝對應模型後再匯入。</string>
+    <string name="voice_preset_share_subject">娃語 音色預設：%1$s</string>
     <string name="voice_preset_share_chooser">分享音色設定檔</string>
     <string name="voice_format_kigtts">KIGTTS 訓練器格式</string>
 
@@ -742,7 +742,7 @@
     <string name="card_template_final_white">終焉白</string>
     <string name="voice_engine_disabled">關閉</string>
     <string name="voice_engine_system_tts">系統 TTS</string>
-    <string name="voice_engine_offline">端側模型</string>
+    <string name="voice_engine_offline">裝置端模型</string>
     <string name="voice_engine_cloud">網路 API</string>
     <string name="voice_profile_summary">%1$s · 說話人 %2$d · 語速 %3$d%%</string>
 
@@ -774,19 +774,19 @@
     <string name="timeline_deleted_photos_and_scans">已刪除 %1$d 張照片、%2$d 筆掃碼記錄</string>
     <string name="timeline_deleted_photos_and_scans_with_failures">已刪除 %1$d 張照片、%2$d 筆掃碼記錄，%3$d 張照片刪除失敗</string>
     <string name="timeline_deleted_photos_and_scans_scan_failed">已刪除 %1$d 張照片、%2$d 筆掃碼記錄，掃碼記錄刪除失敗</string>
-    <string name="timeline_deleted_photos_and_scans_all_failures">已刪除 %1$d 張照片、%2$d 筆掃碼記錄，%3$d 張照片和掃碼記錄刪除失敗</string>
+    <string name="timeline_deleted_photos_and_scans_all_failures">已刪除 %1$d 張照片、%2$d 筆掃碼記錄，%3$d 張照片及其餘掃碼記錄刪除失敗</string>
     <string name="timeline_delete_cancelled">已取消刪除</string>
 
     <string name="voice_profile_copy_name">%1$s 副本</string>
     <string name="voice_format_vits">VITS</string>
     <string name="voice_format_piper">Piper</string>
     <string name="voice_format_kokoro">Kokoro</string>
-    <string name="voice_format_kigvpk">KigVPK</string>
+    <string name="voice_format_kigvpk">KIGVPK</string>
     <string name="voice_format_unsupported">不支援</string>
     <string name="voice_model_format_mismatch">模型檔案看起來是 %1$s，但目前登記為 %2$s；請刪除後依正確格式重新匯入</string>
     <string name="voice_model_piper_missing_frontend">Piper 模型需要 sherpa-onnx 轉換包：缺少 espeak-ng-data</string>
-    <string name="voice_model_imported_description">使用者匯入的端側語音模型</string>
-    <string name="voice_model_catalog_description">k2-fsa sherpa-onnx 發布的中文 VITS 端側 TTS 模型</string>
+    <string name="voice_model_imported_description">使用者匯入的裝置端語音模型</string>
+    <string name="voice_model_catalog_description">k2-fsa/sherpa-onnx 發布的中文 VITS 裝置端 TTS 模型</string>
     <string name="voice_model_imported_default_name">使用者匯入模型</string>
     <string name="voice_model_import_unreadable">無法讀取所選模型壓縮檔</string>
     <string name="voice_model_imported">%1$s 已匯入</string>
@@ -814,21 +814,21 @@
     <string name="voice_model_failure_detail">%1$s：%2$s</string>
     <string name="voice_engine_install_failed_detail">引擎安裝失敗，請檢查網路後重試</string>
 
-    <string name="tts_fallback_playback_failed">端側語音播放失敗，已回退系統 TTS</string>
-    <string name="tts_fallback_model_not_installed">端側 TTS 模型未安裝，已回退系統 TTS</string>
+    <string name="tts_fallback_playback_failed">裝置端語音播放失敗，已回退系統 TTS</string>
+    <string name="tts_fallback_model_not_installed">裝置端 TTS 模型未安裝，已回退系統 TTS</string>
     <string name="tts_fallback_format_unsupported">目前模型格式不支援，已回退系統 TTS</string>
-    <string name="tts_fallback_model_failed">端側 TTS 模型本次執行失敗，已回退系統 TTS</string>
+    <string name="tts_fallback_model_failed">裝置端 TTS 模型本次執行失敗，已回退系統 TTS</string>
     <string name="tts_fallback_compatibility">%1$s已回退系統 TTS</string>
     <string name="tts_fallback_engine_missing">KIGVPK 引擎未安裝，請先在模型頁下載引擎，已回退系統 TTS</string>
-    <string name="tts_fallback_preflight_failed">端側 TTS 模型驗證失敗，已回退系統 TTS</string>
+    <string name="tts_fallback_preflight_failed">裝置端 TTS 模型驗證失敗，已回退系統 TTS</string>
     <string name="tts_fallback_engine_not_ready">引擎尚未就緒，請稍後重試</string>
-    <string name="tts_fallback_synthesis_failed">端側 TTS 合成失敗</string>
+    <string name="tts_fallback_synthesis_failed">裝置端 TTS 合成失敗</string>
     <string name="tts_fallback_network_synthesis_failed">網路 TTS 合成失敗</string>
     <string name="tts_fallback_network_config_incomplete">網路 TTS 設定不完整，已回退系統 TTS</string>
     <string name="tts_language_unavailable">TTS 語言 %1$s 無法使用，請檢查系統 TTS 設定。</string>
 
     <string name="settings_tts_language_title">朗讀語言</string>
-    <string name="settings_tts_language_desc">供系統 TTS 使用；端側模型使用自身語言。</string>
+    <string name="settings_tts_language_desc">供系統 TTS 使用；裝置端模型使用自身語言。</string>
     <string name="settings_tts_open_settings">開啟系統 TTS 設定</string>
     <string name="tts_language_auto">自動（依文字判斷）</string>
     <string name="tts_language_follow_app">跟隨介面語言</string>

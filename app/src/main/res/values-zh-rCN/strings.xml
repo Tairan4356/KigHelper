@@ -134,7 +134,7 @@
     <string name="settings_playback_device_desc">选择应用播放语音或音频时使用的输出设备</string>
     <string name="settings_playback_system_default">跟随系统（默认）</string>
     <string name="settings_playback_test">试听</string>
-    <string name="settings_playback_test_phrase">已选择当前设备</string>
+    <string name="settings_playback_test_phrase">这是播放测试。</string>
     <string name="settings_features">功能</string>
     <string name="settings_haptic_title">触感反馈</string>
     <string name="settings_haptic_desc">点击短语时震动</string>
@@ -376,7 +376,7 @@
     <string name="export_success_title">导出成功</string>
     <string name="export_success_saved">已保存至 %1$s</string>
     <string name="export_open_folder">打开所在路径</string>
-    <string name="export_share_subject">KigHelper 预设短语：%1$s</string>
+    <string name="export_share_subject">娃语预设短语：%1$s</string>
     <string name="export_share_chooser">分享短语文件</string>
     <string name="import_title">导入短语</string>
     <string name="import_strategy">选择导入策略</string>
@@ -572,7 +572,7 @@
     <string name="timeline_allow_album_access">允许访问相册</string>
     <string name="timeline_allow_access">允许访问</string>
     <string name="timeline_system_settings">系统设置</string>
-    <string name="timeline_partial_access_hint">当前仅显示已授权的照片</string>
+    <string name="timeline_partial_access_hint">当前仅显示已选择的照片</string>
     <string name="timeline_manage_photo_access">管理照片访问</string>
     <string name="timeline_empty">暂无内容</string>
     <string name="timeline_album">相册</string>
@@ -594,7 +594,7 @@
     <string name="timeline_clear_scans">清空扫码记录</string>
     <string name="timeline_reading_album">正在读取相册…</string>
     <string name="timeline_delete_selected_title">确认删除</string>
-    <string name="timeline_delete_message">将删除 %1$d 张图片和 %2$d 条扫码记录。\n\n这些内容将永久删除，无法恢复。</string>
+    <string name="timeline_delete_message">将删除 %1$d 张图片和 %2$d 条扫码记录。\n\n这些内容将被永久删除，无法恢复。</string>
     <string name="timeline_clear_scans_title">清空扫码记录</string>
     <string name="timeline_clear_scans_message">将清空 %1$d 条扫码记录。\n\n此操作无法恢复。</string>
     <string name="timeline_clear">清空</string>
@@ -647,7 +647,7 @@
     <string name="voice_network_voice">音色</string>
     <string name="voice_network_show_key">显示 Key</string>
     <string name="voice_network_hide_key">隐藏 Key</string>
-    <string name="voice_network_desc">使用 OpenAI 兼容的 /audio/speech 接口（Authorization: Bearer）。支持 OpenAI、阿里百炼、硅基流动等兼容服务，key 仅保存在本机。</string>
+    <string name="voice_network_desc">使用 OpenAI 兼容的 /audio/speech 接口（Authorization: Bearer）。</string>
     <string name="voice_network_save">保存配置</string>
 
     <!-- Voice: presets and actions -->
@@ -663,7 +663,7 @@
     <string name="voice_preset_import_invalid">配置文件无效</string>
     <string name="voice_preset_import_unknown_model">未知模型</string>
     <string name="voice_preset_import_model_missing">预设引用的端侧模型未安装或不可用：%1$s。请先安装对应模型后再导入。</string>
-    <string name="voice_preset_share_subject">KigHelper 音色预设：%1$s</string>
+    <string name="voice_preset_share_subject">娃语 音色预设：%1$s</string>
     <string name="voice_preset_share_chooser">分享音色配置文件</string>
     <string name="voice_format_kigtts">KIGTTS 训练器格式</string>
 
@@ -781,12 +781,12 @@
     <string name="voice_format_vits">VITS</string>
     <string name="voice_format_piper">Piper</string>
     <string name="voice_format_kokoro">Kokoro</string>
-    <string name="voice_format_kigvpk">KigVPK</string>
+    <string name="voice_format_kigvpk">KIGVPK</string>
     <string name="voice_format_unsupported">不支持</string>
     <string name="voice_model_format_mismatch">模型文件看起来是 %1$s，但当前登记为 %2$s；请删除后按正确格式重新导入</string>
     <string name="voice_model_piper_missing_frontend">Piper 模型需要 sherpa-onnx 转换包：缺少 espeak-ng-data</string>
     <string name="voice_model_imported_description">用户导入的端侧语音模型</string>
-    <string name="voice_model_catalog_description">k2-fsa sherpa-onnx 发布的中文 VITS 端侧 TTS 模型</string>
+    <string name="voice_model_catalog_description">k2-fsa/sherpa-onnx 发布的中文 VITS 端侧 TTS 模型</string>
     <string name="voice_model_imported_default_name">用户导入模型</string>
     <string name="voice_model_import_unreadable">无法读取所选模型压缩包</string>
     <string name="voice_model_imported">%1$s 已导入</string>

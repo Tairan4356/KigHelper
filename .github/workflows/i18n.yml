@@ -1,0 +1,77 @@
+name: i18n
+
+on:
+  pull_request:
+    paths:
+      - "app/src/main/res/values*/strings.xml"
+      - "app/src/main/res/xml/locales_config.xml"
+      - "app/src/main/assets/i18n/**"
+      - "tools/**"
+      - "update.json"
+      - "docs/i18n/**"
+      - ".github/workflows/i18n.yml"
+  push:
+    branches:
+      - main
+      - master
+      - dev
+    paths:
+      - "app/src/main/res/values*/strings.xml"
+      - "app/src/main/res/xml/locales_config.xml"
+      - "app/src/main/assets/i18n/**"
+      - "tools/**"
+      - "update.json"
+      - "docs/i18n/**"
+      - ".github/workflows/i18n.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Validate translations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile checker
+        run: python -m py_compile tools/check_i18n.py
+
+      - name: Test checker
+        run: python -m unittest discover -s tools -p "test_*.py" -v
+
+      - name: Check resources
+        run: python tools/check_i18n.py --strict
+
+      - name: Report coverage
+        run: |
+          python tools/check_i18n.py --status | tee -a "$GITHUB_STEP_SUMMARY"
+
+  java-check:
+    name: Java checker parity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Compile checker
+        run: javac -encoding UTF-8 -d tools/build tools/CheckI18n.java tools/TestCheckI18n.java
+
+      - name: Test checker
+        run: java -cp tools/build TestCheckI18n
+
+      - name: Check resources
+        run: java tools/CheckI18n.java --strict

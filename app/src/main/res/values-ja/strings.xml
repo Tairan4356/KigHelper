@@ -134,7 +134,7 @@
     <string name="settings_playback_device_desc">音声やオーディオを再生する出力デバイスを選択します</string>
     <string name="settings_playback_system_default">システムに従う（デフォルト）</string>
     <string name="settings_playback_test">試聴</string>
-    <string name="settings_playback_test_phrase">現在のデバイスを選択しました</string>
+    <string name="settings_playback_test_phrase">これは再生テストです。</string>
     <string name="settings_features">機能</string>
     <string name="settings_haptic_title">触覚フィードバック</string>
     <string name="settings_haptic_desc">フレーズをタップしたときに振動します</string>
@@ -155,7 +155,7 @@
     <string name="preset_color_blue">星爆ブルー</string>
     <string name="preset_color_cyan">初音シアン</string>
     <string name="preset_color_green">癒しグリーン</string>
-    <string name="preset_color_yellow">超サイヤゴールド</string>
+    <string name="preset_color_yellow">超サイヤ人ゴールド</string>
     <string name="preset_color_orange">逢魔オレンジ</string>
     <string name="preset_color_red">コメットレッド</string>
     <string name="preset_color_pink">桜ピンク</string>
@@ -376,7 +376,7 @@
     <string name="export_success_title">エクスポート完了</string>
     <string name="export_success_saved">%1$s に保存しました</string>
     <string name="export_open_folder">保存先を開く</string>
-    <string name="export_share_subject">KigHelper フレーズプリセット：%1$s</string>
+    <string name="export_share_subject">着ぐ声 フレーズプリセット：%1$s</string>
     <string name="export_share_chooser">フレーズファイルを共有</string>
     <string name="import_title">フレーズをインポート</string>
     <string name="import_strategy">インポート方法を選択</string>
@@ -411,10 +411,10 @@
     <string name="social_share_image_action">QRコード画像を共有</string>
     <string name="social_share_link_copied">リンクをコピーしました</string>
     <string name="social_share_copy_link">共有リンクをコピー</string>
-    <string name="social_share_privacy">「KiguSay」はクラウドサーバーを使用していません。個人情報はアップロードされません。</string>
+    <string name="social_share_privacy">「着ぐ声」はクラウドサーバーを使用していません。個人情報はアップロードされません。</string>
     <string name="social_share_clip_label">ソーシャルカードのリンク</string>
     <string name="social_share_chooser">ソーシャルカードを共有</string>
-    <string name="social_share_renderer_footer">KiguSay | ソーシャルカード</string>
+    <string name="social_share_renderer_footer">着ぐ声 | ソーシャルカード</string>
     <string name="social_share_renderer_caption">連絡先QR</string>
     <string name="social_share_renderer_hint">スキャンしてすべての連絡先を表示</string>
 
@@ -572,7 +572,7 @@
     <string name="timeline_allow_album_access">ギャラリーへのアクセスを許可</string>
     <string name="timeline_allow_access">アクセスを許可</string>
     <string name="timeline_system_settings">システム設定</string>
-    <string name="timeline_partial_access_hint">許可された写真のみ表示しています</string>
+    <string name="timeline_partial_access_hint">選択した写真のみ表示しています</string>
     <string name="timeline_manage_photo_access">写真へのアクセスを管理</string>
     <string name="timeline_empty">コンテンツなし</string>
     <string name="timeline_album">ギャラリー</string>
@@ -647,7 +647,7 @@
     <string name="voice_network_voice">音色</string>
     <string name="voice_network_show_key">Key を表示</string>
     <string name="voice_network_hide_key">Key を隠す</string>
-    <string name="voice_network_desc">OpenAI 互換の /audio/speech エンドポイント（Authorization: Bearer）を使用します。OpenAI、Alibaba Bailian、SiliconFlow などの互換サービスに対応しています。Key はこの端末にのみ保存されます。</string>
+    <string name="voice_network_desc">OpenAI 互換の /audio/speech エンドポイント（Authorization: Bearer）を使用します。</string>
     <string name="voice_network_save">設定を保存</string>
 
     <!-- Voice: presets and actions -->
@@ -663,7 +663,7 @@
     <string name="voice_preset_import_invalid">設定ファイルが無効です</string>
     <string name="voice_preset_import_unknown_model">不明なモデル</string>
     <string name="voice_preset_import_model_missing">プリセットが参照するオンデバイスモデルがインストールされていないか利用できません：%1$s。先にモデルをインストールしてからインポートしてください。</string>
-    <string name="voice_preset_share_subject">KiguSay 音声プリセット：%1$s</string>
+    <string name="voice_preset_share_subject">着ぐ声 音声プリセット：%1$s</string>
     <string name="voice_preset_share_chooser">音声設定ファイルを共有</string>
     <string name="voice_format_kigtts">KIGTTS トレーナー形式</string>
 
@@ -708,7 +708,7 @@
     <string name="voice_pregen_button_running">生成中…</string>
     <string name="voice_pregen_button">すべてのプリセットフレーズ音声を生成</string>
     <string name="voice_pregen_auto_title">フレーズ変更時に自動生成</string>
-    <string name="voice_pregen_auto_desc">フレーズの追加・変更や、音色・エンジン・モデル・パラメータの変更後に自動で補完します</string>
+    <string name="voice_pregen_auto_desc">フレーズの追加・変更や、音色・エンジン・モデル・パラメータの変更後に自動で再生成します</string>
     <string name="voice_preview_button">現在の音色を試聴</string>
     <string name="voice_clear_cache_message">生成済みの音声キャッシュ（約 %1$s）を削除します。再度再生または生成すると再合成されます。</string>
     <string name="voice_cache_cleared">音声キャッシュを消去しました</string>
@@ -749,9 +749,9 @@
     <!-- P3 dynamic text -->
     <string name="camera_fallback_auto">選択したカメラは利用できません。自動的に切り替えました。</string>
     <string name="camera_recorded_to_timeline">タイムラインに保存しました</string>
-    <string name="camera_qr_not_found">QR コードが見つかりません。距離を調整して再試行してください</string>
+    <string name="camera_qr_not_found">QRコードが見つかりません。距離を調整して再試行してください</string>
     <string name="camera_photo_save_failed">写真を保存できませんでした</string>
-    <string name="camera_gallery_qr_not_found">選択した画像に QR コードが見つかりません</string>
+    <string name="camera_gallery_qr_not_found">選択した画像に QRコードが見つかりません</string>
     <string name="camera_launch_failed">カメラアプリを開けませんでした</string>
 
     <string name="timeline_read_gallery_failed">ギャラリーを読み取れませんでした</string>
@@ -774,14 +774,14 @@
     <string name="timeline_deleted_photos_and_scans">%1$d 枚の写真と %2$d 件のスキャン記録を削除しました</string>
     <string name="timeline_deleted_photos_and_scans_with_failures">%1$d 枚の写真と %2$d 件のスキャン記録を削除しました。%3$d 枚の写真は削除できませんでした</string>
     <string name="timeline_deleted_photos_and_scans_scan_failed">%1$d 枚の写真と %2$d 件のスキャン記録を削除しました。スキャン記録を削除できませんでした</string>
-    <string name="timeline_deleted_photos_and_scans_all_failures">%1$d 枚の写真と %2$d 件のスキャン記録を削除しました。%3$d 枚の写真とスキャン記録を削除できませんでした</string>
+    <string name="timeline_deleted_photos_and_scans_all_failures">%1$d 枚の写真と %2$d 件のスキャン記録を削除しました。%3$d 枚の写真とすべてのスキャン記録を削除できませんでした</string>
     <string name="timeline_delete_cancelled">削除をキャンセルしました</string>
 
     <string name="voice_profile_copy_name">%1$s のコピー</string>
     <string name="voice_format_vits">VITS</string>
     <string name="voice_format_piper">Piper</string>
     <string name="voice_format_kokoro">Kokoro</string>
-    <string name="voice_format_kigvpk">KigVPK</string>
+    <string name="voice_format_kigvpk">KIGVPK</string>
     <string name="voice_format_unsupported">未対応</string>
     <string name="voice_model_format_mismatch">モデルファイルは %1$s のようですが、現在は %2$s として登録されています。削除して正しい形式で再インポートしてください。</string>
     <string name="voice_model_piper_missing_frontend">Piper モデルには sherpa-onnx 変換パックが必要です：espeak-ng-data がありません</string>
@@ -806,7 +806,7 @@
     <string name="voice_model_archive_empty">モデルアーカイブにインポート可能なファイルがありません</string>
     <string name="voice_model_onnx_missing">アーカイブに .onnx モデルファイルが見つかりません</string>
     <string name="voice_model_partial_import">ONNX の重みはインポートしましたが、次のファイルが不足しています：%1$s。対応するテキストフロントエンドを追加するまでモデルは実行できません。</string>
-    <string name="voice_model_format_mismatch_import">選択した形式がアーカイブと一致しません：%1$s を検出、選択中は %2$s。正しい形式に切り替えて再インポートしてください。</string>
+    <string name="voice_model_format_mismatch_import">選択した形式がアーカイブと一致しません：検出された形式は %1$s、選択した形式は %2$s です。正しい形式に切り替えて再インポートしてください。</string>
     <string name="voice_model_file_download_failed">%1$s のダウンロードに失敗：HTTP %2$d</string>
     <string name="voice_model_file_too_large">%1$s が大きすぎるため、インストールを中止しました</string>
     <string name="voice_model_file_empty">%1$s のダウンロード内容が空です</string>
@@ -814,17 +814,17 @@
     <string name="voice_model_failure_detail">%1$s：%2$s</string>
     <string name="voice_engine_install_failed_detail">エンジンのインストールに失敗しました。ネットワークを確認して再試行してください</string>
 
-    <string name="tts_fallback_playback_failed">オンデバイス音声の再生に失敗しました。システム TTS に切り替えました</string>
-    <string name="tts_fallback_model_not_installed">オンデバイス TTS モデルがインストールされていません。システム TTS に切り替えました</string>
-    <string name="tts_fallback_format_unsupported">このモデル形式はサポートされていません。システム TTS に切り替えました</string>
-    <string name="tts_fallback_model_failed">オンデバイス TTS モデルの実行に失敗しました。システム TTS に切り替えました</string>
-    <string name="tts_fallback_compatibility">%1$s システム TTS に切り替えました</string>
-    <string name="tts_fallback_engine_missing">KIGVPK エンジンがインストールされていません。モデル画面でダウンロードしてください。システム TTS に切り替えました</string>
-    <string name="tts_fallback_preflight_failed">オンデバイス TTS モデルの検証に失敗しました。システム TTS に切り替えました</string>
-    <string name="tts_fallback_engine_not_ready">TTS エンジンの準備ができていません。しばらくしてから再試行してください</string>
-    <string name="tts_fallback_synthesis_failed">オンデバイス TTS の合成に失敗しました</string>
-    <string name="tts_fallback_network_synthesis_failed">ネットワーク TTS の合成に失敗しました</string>
-    <string name="tts_fallback_network_config_incomplete">ネットワーク TTS の設定が不完全です。システム TTS に切り替えました</string>
+    <string name="tts_fallback_playback_failed">オンデバイス音声の再生に失敗しました。システム TTS に切り替えました。</string>
+    <string name="tts_fallback_model_not_installed">オンデバイス TTS モデルがインストールされていません。システム TTS に切り替えました。</string>
+    <string name="tts_fallback_format_unsupported">このモデル形式はサポートされていません。システム TTS に切り替えました。</string>
+    <string name="tts_fallback_model_failed">オンデバイス TTS モデルの実行に失敗しました。システム TTS に切り替えました。</string>
+    <string name="tts_fallback_compatibility">%1$s システム TTS に切り替えました。</string>
+    <string name="tts_fallback_engine_missing">KIGVPK エンジンがインストールされていません。モデル画面でダウンロードしてください。システム TTS に切り替えました。</string>
+    <string name="tts_fallback_preflight_failed">オンデバイス TTS モデルの検証に失敗しました。システム TTS に切り替えました。</string>
+    <string name="tts_fallback_engine_not_ready">TTS エンジンの準備ができていません。しばらくしてから再試行してください。</string>
+    <string name="tts_fallback_synthesis_failed">オンデバイス TTS の合成に失敗しました。</string>
+    <string name="tts_fallback_network_synthesis_failed">ネットワーク TTS の合成に失敗しました。</string>
+    <string name="tts_fallback_network_config_incomplete">ネットワーク TTS の設定が不完全です。システム TTS に切り替えました。</string>
     <string name="tts_language_unavailable">TTS 言語 %1$s は利用できません。システムの TTS 設定を確認してください。</string>
 
     <string name="settings_tts_language_title">読み上げ言語</string>
@@ -839,8 +839,8 @@
 
     <string name="widget_social_card_placeholder">ソーシャルカード</string>
     <string name="widget_avatar_description">アバター</string>
-    <string name="widget_qr_description">%1$s の QR コード</string>
-    <string name="widget_no_qr">QR コードなし</string>
+    <string name="widget_qr_description">%1$s の QRコード</string>
+    <string name="widget_no_qr">QRコードなし</string>
     <string name="widget_platform_fallback">ソーシャルプラットフォーム</string>
     <string name="photo_untitled">画像</string>
     <string name="font_download_url_missing">フォントのダウンロード URL が設定されていません</string>
