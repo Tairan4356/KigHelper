@@ -29,6 +29,9 @@
     <string name="settings_color_mode_preset">Presets</string>
     <string name="settings_color_mode_custom">Custom</string>
     <string name="settings_color_choose">Choose color</string>
+    <string name="settings_color_channel_red">Red channel</string>
+    <string name="settings_color_channel_green">Green channel</string>
+    <string name="settings_color_channel_blue">Blue channel</string>
     <string name="settings_display_color_inverted_title">Invert display area colors</string>
     <string name="settings_display_color_inverted_desc">Light display background with dark text</string>
     <string name="settings_display_hint_title">Display hint text</string>
@@ -506,6 +509,7 @@
     <string name="camera_flash_on">Turn on flash</string>
     <string name="camera_pick_qr">Choose QR from gallery</string>
     <string name="camera_switch_lens">Switch camera</string>
+    <string name="camera_shutter">Take photo</string>
     <string name="camera_mode_photo">Photo</string>
     <string name="camera_mode_scan">Scan</string>
     <string name="camera_permission_title">Camera permission required</string>

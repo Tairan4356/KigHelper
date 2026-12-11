@@ -41,6 +41,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -378,6 +379,7 @@ private fun LensCapsule(
             .size(ZOOM_CAPSULE_SIZE)
             .semantics {
                 contentDescription = "$lensDescription $label"
+                this.selected = selected
             }) {
         Box(contentAlignment = Alignment.Center) {
             Text(

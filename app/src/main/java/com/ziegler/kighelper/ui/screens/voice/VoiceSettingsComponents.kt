@@ -15,6 +15,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.VoiceEngineType
@@ -64,7 +67,10 @@ fun VoiceSlider(
         Slider(
             state = rememberSliderState(value = value, steps = steps, trackRange = valueRange),
             onValueChange = onValueChange,
-            modifier = Modifier,
+            modifier = Modifier.semantics {
+                contentDescription = title
+                stateDescription = valueText
+            },
             enabled = true,
             onValueChangeFinished = null,
             colors = SliderDefaults.colors(),

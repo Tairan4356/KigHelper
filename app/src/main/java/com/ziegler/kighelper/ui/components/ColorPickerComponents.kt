@@ -2,7 +2,6 @@ package com.ziegler.kighelper.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -37,6 +37,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.ui.theme.PresetColorNameRes
@@ -82,8 +85,9 @@ fun PresetColorItem(
     showName: Boolean = true
 ) {
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.clickable(onClick = onClick)
+        horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.selectable(
+            selected = selected, role = Role.RadioButton, onClick = onClick
+        )
     ) {
         val checkTint = if (color.luminance() > 0.5f) Color(0xFF1C1B1F) else Color.White
         Box(
@@ -206,19 +210,31 @@ fun ColorPickerDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 ColorChannelSlider(
-                    label = "R", value = red, color = Color.Red, onValueChange = { newRed ->
+                    label = "R",
+                    description = stringResource(R.string.settings_color_channel_red),
+                    value = red,
+                    color = Color.Red,
+                    onValueChange = { newRed ->
                         selectedColor =
                             0xFF000000 or (newRed.toLong() shl 16) or (green.toLong() shl 8) or blue.toLong()
                         hexInput = String.format("%06X", selectedColor.toInt() and 0xFFFFFF)
                     })
                 ColorChannelSlider(
-                    label = "G", value = green, color = Color.Green, onValueChange = { newGreen ->
+                    label = "G",
+                    description = stringResource(R.string.settings_color_channel_green),
+                    value = green,
+                    color = Color.Green,
+                    onValueChange = { newGreen ->
                         selectedColor =
                             0xFF000000 or (red.toLong() shl 16) or (newGreen.toLong() shl 8) or blue.toLong()
                         hexInput = String.format("%06X", selectedColor.toInt() and 0xFFFFFF)
                     })
                 ColorChannelSlider(
-                    label = "B", value = blue, color = Color.Blue, onValueChange = { newBlue ->
+                    label = "B",
+                    description = stringResource(R.string.settings_color_channel_blue),
+                    value = blue,
+                    color = Color.Blue,
+                    onValueChange = { newBlue ->
                         selectedColor =
                             0xFF000000 or (red.toLong() shl 16) or (green.toLong() shl 8) or newBlue.toLong()
                         hexInput = String.format("%06X", selectedColor.toInt() and 0xFFFFFF)
@@ -240,6 +256,7 @@ fun ColorPickerDialog(
 @Composable
 private fun ColorChannelSlider(
     label: String,
+    description: String,
     value: Int,
     color: Color,
     onValueChange: (Int) -> Unit,
@@ -254,10 +271,18 @@ private fun ColorChannelSlider(
             color = color,
             modifier = Modifier.width(20.dp)
         )
-        Slider(state = rememberSliderState(
-            value = value.toFloat(),
-            steps = 0, trackRange = 0f..255f
-        ), onValueChange = { onValueChange(it.toInt()) }, modifier = Modifier.weight(1f), enabled = true, onValueChangeFinished = null, colors = SliderDefaults.colors(), interactionSource = remember<androidx.compose.foundation.interaction.MutableInteractionSource> { MutableInteractionSource() })
+        Slider(
+            state = rememberSliderState(
+            value = value.toFloat(), steps = 0, trackRange = 0f..255f
+        ),
+            onValueChange = { onValueChange(it.toInt()) },
+            modifier = Modifier
+                .weight(1f)
+                .semantics { contentDescription = description },
+            enabled = true,
+            onValueChangeFinished = null,
+            colors = SliderDefaults.colors(),
+            interactionSource = remember { MutableInteractionSource() })
         Text(
             "$value", style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(32.dp)
         )

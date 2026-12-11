@@ -23,6 +23,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,8 +56,16 @@ fun SettingSlider(
             }
         }
         Slider(
-            value = value, onValueChange = onValueChange, valueRange = valueRange, steps = steps
-        )
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            steps = steps,
+            modifier = Modifier.semantics {
+                contentDescription = title
+                if (valueText != null) {
+                    stateDescription = valueText
+                }
+            })
     }
 }
 
@@ -108,7 +120,8 @@ fun SettingSection(
                         title,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.semantics { heading() }
                     )
                 }
             } else {
@@ -116,7 +129,9 @@ fun SettingSection(
                     title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(bottom = 12.dp)
+                    modifier = Modifier
+                        .semantics { heading() }
+                        .padding(bottom = 12.dp)
                 )
             }
             content()

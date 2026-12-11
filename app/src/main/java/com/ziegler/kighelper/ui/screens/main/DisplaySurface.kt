@@ -29,6 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -100,97 +103,116 @@ internal fun DisplaySurface(
         customColor?.let { contrastColor(Color(it.toInt())) } ?: MaterialTheme.colorScheme.onPrimary
     }
 
-    Surface(
-        modifier = modifier
-            .fillMaxSize()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        shape = RoundedCornerShape(24.dp),
-        color = surfaceColor,
-        tonalElevation = 8.dp,
-        shadowElevation = 4.dp
-    ) {
-        BoxWithConstraints(
-            contentAlignment = Alignment.Center, modifier = Modifier
+    val hasContent = text.isNotEmpty() || imagePath != null || videoPath != null
+    val clearFocusRequester = remember { FocusRequester() }
+
+    // 清除按钮放在可点击展示区的兄弟层级，避免嵌套 clickable 使其失去独立的无障碍焦点。
+    Box(modifier = modifier.fillMaxSize()) {
+        Surface(
+            modifier = Modifier
                 .fillMaxSize()
-                .padding(10.dp)
-        ) {
-            val contentPadding = layoutMode.contentPadding
-            val mediaModifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding)
+                .then(
+                    if (hasContent && !isSubtle) {
+                    Modifier.focusProperties {
+                        right = clearFocusRequester
+                        down = clearFocusRequester
+                    }
+                } else {
+                    Modifier
+                })
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            shape = RoundedCornerShape(24.dp),
+            color = surfaceColor,
+            tonalElevation = 8.dp,
+            shadowElevation = 4.dp) {
+            BoxWithConstraints(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(10.dp)
+            ) {
+                val contentPadding = layoutMode.contentPadding
+                val mediaModifier = Modifier
+                    .fillMaxSize()
+                    .padding(contentPadding)
 
-            when {
-                videoPath != null && playVideo -> {
-                    MediaVideoSurface(path = videoPath, modifier = mediaModifier)
-                }
+                when {
+                    videoPath != null && playVideo -> {
+                        MediaVideoSurface(path = videoPath, modifier = mediaModifier)
+                    }
 
-                videoPath != null -> {
-                    Icon(
-                        imageVector = Icons.Default.PlayCircle,
-                        contentDescription = null,
-                        modifier = Modifier.size(96.dp),
-                        tint = textColor.copy(alpha = 0.7f)
-                    )
-                }
-
-                imagePath != null -> {
-                    AsyncImage(
-                        model = File(imagePath),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = mediaModifier
-                    )
-                }
-
-                else -> {
-                    val displayTextStyle = MaterialTheme.typography.displayLarge
-
-                    AnimatedContent(
-                        targetState = text, transitionSpec = {
-                            (fadeIn() + scaleIn()).togetherWith(fadeOut() + scaleOut())
-                        }, label = "textAnimation"
-                    ) { targetText ->
-                        val baseFontSize = rememberDisplayFontSize(
-                            text = targetText,
-                            containerWidth = maxWidth - contentPadding * 2,
-                            containerHeight = maxHeight - contentPadding * 2,
-                            baseStyle = displayTextStyle,
-                            layoutMode = layoutMode
+                    videoPath != null -> {
+                        Icon(
+                            imageVector = Icons.Default.PlayCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(96.dp),
+                            tint = textColor.copy(alpha = 0.7f)
                         )
-                        val scaledFontSize = baseFontSize * fontSizeMultiplier
-                        val lineHeight = scaledFontSize * DisplayLineHeightMultiplier
+                    }
 
-                        val currentTextIsHint = targetText == text && isSubtle
+                    imagePath != null -> {
+                        AsyncImage(
+                            model = File(imagePath),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = mediaModifier
+                        )
+                    }
 
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(contentPadding)
-                                .verticalScroll(scrollState), contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = targetText, style = displayTextStyle.copy(
-                                    fontSize = scaledFontSize, lineHeight = lineHeight
-                                ), textAlign = TextAlign.Center, color = textColor.copy(
-                                    alpha = if (currentTextIsHint) 0.55f else 1f
-                                )
+                    else -> {
+                        val displayTextStyle = MaterialTheme.typography.displayLarge
+
+                        AnimatedContent(
+                            targetState = text, transitionSpec = {
+                                (fadeIn() + scaleIn()).togetherWith(fadeOut() + scaleOut())
+                            }, label = "textAnimation"
+                        ) { targetText ->
+                            val baseFontSize = rememberDisplayFontSize(
+                                text = targetText,
+                                containerWidth = maxWidth - contentPadding * 2,
+                                containerHeight = maxHeight - contentPadding * 2,
+                                baseStyle = displayTextStyle,
+                                layoutMode = layoutMode
                             )
+                            val scaledFontSize = baseFontSize * fontSizeMultiplier
+                            val lineHeight = scaledFontSize * DisplayLineHeightMultiplier
+
+                            val currentTextIsHint = targetText == text && isSubtle
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(contentPadding)
+                                    .verticalScroll(scrollState),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = targetText, style = displayTextStyle.copy(
+                                        fontSize = scaledFontSize, lineHeight = lineHeight
+                                    ), textAlign = TextAlign.Center, color = textColor.copy(
+                                        alpha = if (currentTextIsHint) 0.55f else 1f
+                                    )
+                                )
+                            }
                         }
                     }
                 }
             }
+        }
 
-            val hasContent = text.isNotEmpty() || imagePath != null || videoPath != null
-            if (hasContent && !isSubtle) {
-                IconButton(
-                    onClick = onClear, modifier = Modifier.align(Alignment.BottomEnd)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Clear,
-                        contentDescription = stringResource(R.string.common_clear),
-                        tint = textColor
-                    )
-                }
+        if (hasContent && !isSubtle) {
+            IconButton(
+                onClick = onClear,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(10.dp)
+                    .focusRequester(clearFocusRequester)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Clear,
+                    contentDescription = stringResource(R.string.common_clear),
+                    tint = textColor
+                )
             }
         }
     }

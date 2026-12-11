@@ -108,12 +108,14 @@ internal fun PhraseManagementItem(
             Row(
                 modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
-                    modifier = modifier.size(40.dp), onClick = {}) {
+                Box(
+                    modifier = modifier.size(48.dp), contentAlignment = Alignment.Center
+                ) {
                     Icon(
                         imageVector = Icons.Default.DragIndicator,
                         contentDescription = stringResource(R.string.common_drag_to_reorder),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
 

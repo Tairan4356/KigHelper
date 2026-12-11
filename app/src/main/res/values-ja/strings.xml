@@ -29,6 +29,9 @@
     <string name="settings_color_mode_preset">プリセット</string>
     <string name="settings_color_mode_custom">カスタム</string>
     <string name="settings_color_choose">色を選択</string>
+    <string name="settings_color_channel_red">赤チャンネル</string>
+    <string name="settings_color_channel_green">緑チャンネル</string>
+    <string name="settings_color_channel_blue">青チャンネル</string>
     <string name="settings_display_color_inverted_title">表示エリアの色を反転</string>
     <string name="settings_display_color_inverted_desc">明るい背景に濃い文字で表示します</string>
     <string name="settings_display_hint_title">表示エリアのヒントテキスト</string>
@@ -505,6 +508,7 @@
     <string name="camera_flash_on">フラッシュをオン</string>
     <string name="camera_pick_qr">ギャラリーからQRを選択</string>
     <string name="camera_switch_lens">カメラを切り替え</string>
+    <string name="camera_shutter">写真を撮影</string>
     <string name="camera_mode_photo">写真</string>
     <string name="camera_mode_scan">スキャン</string>
     <string name="camera_permission_title">カメラの権限が必要です</string>

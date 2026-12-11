@@ -3,6 +3,7 @@ package com.ziegler.kighelper.ui.screens.main
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,12 +43,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -95,6 +103,9 @@ internal fun PhraseGrid(
     cardHeight: Dp = 80.dp,
     hapticFeedback: Boolean = true
 ) {
+    val firstPhraseId = groupedSections.firstOrNull()?.second?.firstOrNull()?.id
+    val firstPhraseFocusRequester = remember { FocusRequester() }
+
     LazyVerticalGrid(
         columns = columns,
         state = state,
@@ -116,7 +127,7 @@ internal fun PhraseGrid(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 16.dp, bottom = 8.dp)
-                    )
+                            .semantics { heading() })
                 }
             }
 
@@ -130,7 +141,8 @@ internal fun PhraseGrid(
                     onDisplayShouldExpand = onDisplayShouldExpand,
                     cardFontSize = cardFontSize,
                     cardHeight = cardHeight,
-                    hapticFeedback = hapticFeedback
+                    hapticFeedback = hapticFeedback,
+                    focusRequester = if (phrase.id == firstPhraseId) firstPhraseFocusRequester else null
                 )
             }
         }
@@ -158,13 +170,23 @@ private fun PhraseButton(
     onDisplayShouldExpand: () -> Unit,
     cardFontSize: TextUnit,
     cardHeight: Dp,
-    hapticFeedback: Boolean = true
+    hapticFeedback: Boolean = true,
+    focusRequester: FocusRequester? = null
 ) {
     val performButtonHaptic = rememberPhysicalButtonHaptics(enabled = hapticFeedback)
     val buttonShape = MaterialTheme.shapes.large
     val density = LocalDensity.current
+    val view = LocalView.current
+    var isFocused by remember(phrase.id) { mutableStateOf(false) }
     var isMenuExpanded by remember(phrase.id) { mutableStateOf(false) }
     var buttonSize by remember(phrase.id) { mutableStateOf(IntSize.Zero) }
+
+    // 电视遥控器/键盘等非触摸设备进入页面时，直接把焦点放在第一张短语卡片上。
+    LaunchedEffect(focusRequester) {
+        if (focusRequester != null && !view.isInTouchMode) {
+            focusRequester.requestFocus()
+        }
+    }
     val menuMinWidth = with(density) { buttonSize.width.toDp() }
     val menuGapPx = with(density) { PhraseContextMenuGap.roundToPx() }
     // 播报内容标识：视频 > 图片，仅当短语包含媒体时显示
@@ -182,6 +204,15 @@ private fun PhraseButton(
         Surface(
             modifier = Modifier
                 .fillMaxSize()
+                .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                .onFocusChanged { isFocused = it.isFocused }
+                .then(
+                    if (isFocused) {
+                        Modifier.border(2.dp, MaterialTheme.colorScheme.primary, buttonShape)
+                    } else {
+                        Modifier
+                    }
+                )
                 .combinedClickable(role = Role.Button, onClick = {
                     performButtonHaptic()
                     onDisplayShouldExpand()
@@ -224,13 +255,10 @@ private fun PhraseButton(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = badgeIcon,
-                    contentDescription = stringResource(
+                    imageVector = badgeIcon, contentDescription = stringResource(
                         if (phrase.hasVideo) R.string.phrase_media_video
                         else R.string.phrase_media_image
-                    ),
-                    tint = Color.White,
-                    modifier = Modifier.size(12.dp)
+                    ), tint = Color.White, modifier = Modifier.size(12.dp)
                 )
             }
         }

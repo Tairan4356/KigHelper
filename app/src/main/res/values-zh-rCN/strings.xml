@@ -29,6 +29,9 @@
     <string name="settings_color_mode_preset">预设颜色</string>
     <string name="settings_color_mode_custom">自定义</string>
     <string name="settings_color_choose">选择颜色</string>
+    <string name="settings_color_channel_red">红色通道</string>
+    <string name="settings_color_channel_green">绿色通道</string>
+    <string name="settings_color_channel_blue">蓝色通道</string>
     <string name="settings_display_color_inverted_title">反转文字显示区颜色</string>
     <string name="settings_display_color_inverted_desc">文字显示区背景为浅色，文字颜色为深色</string>
     <string name="settings_display_hint_title">显示区提示词</string>
@@ -505,6 +508,7 @@
     <string name="camera_flash_on">打开闪光灯</string>
     <string name="camera_pick_qr">从相册选择二维码</string>
     <string name="camera_switch_lens">切换镜头</string>
+    <string name="camera_shutter">拍照</string>
     <string name="camera_mode_photo">拍照</string>
     <string name="camera_mode_scan">扫码</string>
     <string name="camera_permission_title">需要相机权限</string>

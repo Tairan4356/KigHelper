@@ -26,6 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.camera.CameraMode
@@ -130,6 +132,7 @@ private fun FlashButton(
 
 @Composable
 private fun ShutterButton(enabled: Boolean, onCapture: () -> Unit) {
+    val shutterDescription = stringResource(R.string.camera_shutter)
     Box(
         modifier = Modifier
             .size(80.dp)
@@ -141,7 +144,11 @@ private fun ShutterButton(enabled: Boolean, onCapture: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         FilledIconButton(
-            onClick = onCapture, enabled = enabled, modifier = Modifier.size(72.dp),
+            onClick = onCapture,
+            enabled = enabled,
+            modifier = Modifier
+                .size(72.dp)
+                .semantics { contentDescription = shutterDescription },
         ) {}
     }
 }

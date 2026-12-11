@@ -51,6 +51,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -135,15 +137,23 @@ private val DesaturateColorFilter = ColorFilter.colorMatrix(
 
 @Composable
 internal fun rememberCardBackground(profile: SocialCardProfile): Color {
-    return if (profile.templateIndex == SocialCardProfile.CUSTOM_TEMPLATE_INDEX && !profile.customBackgroundPath.isNullOrBlank()) {
-        Color.Transparent
-    } else if (profile.templateIndex == SocialCardProfile.ADAPTIVE_TEMPLATE_INDEX) {
-        MaterialTheme.colorScheme.primary
-    } else if (profile.templateIndex == SocialCardProfile.CUSTOM_COLOR_TEMPLATE_INDEX) {
-        Color(profile.customColor)
-    } else {
-        val index = profile.templateIndex.coerceIn(0, CardTemplates.presets.lastIndex)
-        CardTemplates.presets[index].background
+    return when (profile.templateIndex) {
+        SocialCardProfile.CUSTOM_TEMPLATE_INDEX if !profile.customBackgroundPath.isNullOrBlank() -> {
+            Color.Transparent
+        }
+
+        SocialCardProfile.ADAPTIVE_TEMPLATE_INDEX -> {
+            MaterialTheme.colorScheme.primary
+        }
+
+        SocialCardProfile.CUSTOM_COLOR_TEMPLATE_INDEX -> {
+            Color(profile.customColor)
+        }
+
+        else -> {
+            val index = profile.templateIndex.coerceIn(0, CardTemplates.presets.lastIndex)
+            CardTemplates.presets[index].background
+        }
     }
 }
 
@@ -287,9 +297,7 @@ fun SocialCard(
     val currentSelectedIndex = selectedIndex ?: internalSelectedIndex
     val onSelectedChange = onSelectedIndexChange ?: { internalSelectedIndex = it }
     val safeIndex = currentSelectedIndex.coerceIn(0, entries.lastIndex.coerceAtLeast(0))
-    val selectedEntry = entries.getOrNull(safeIndex)
-
-    val selectedDisplay = when (selectedEntry) {
+    val selectedDisplay = when (val selectedEntry = entries.getOrNull(safeIndex)) {
         SocialCardEntry.Aggregate -> QrDisplay(
             name = stringResource(R.string.social_card_aggregate_qr), handle = when {
                 aggregateState.overflow -> stringResource(R.string.social_card_capacity_exceeded_short)
@@ -603,7 +611,8 @@ private fun ContactIcon(
     Surface(
         modifier = Modifier
             .size(52.dp)
-            .border(borderWidth, borderColor, CircleShape),
+            .border(borderWidth, borderColor, CircleShape)
+            .semantics { this.selected = selected },
         shape = CircleShape,
         color = if (selected) Color(0x99FFFFFF) else Color(0x55FFFFFF),
         onClick = onClick
