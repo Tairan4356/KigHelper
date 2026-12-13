@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -12,7 +13,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,11 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.NetworkTtsConfig
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedSecureTextField
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 
 /**
  * 网络 API 合成引擎配置卡片：填写 OpenAI 兼容接口的地址、模型、音色和自己的 key。
@@ -48,40 +48,35 @@ fun NetworkApiConfigCard(
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(
+        ExpressiveOutlinedTextField(
             value = baseUrl,
             onValueChange = { baseUrl = it },
             label = { Text(stringResource(R.string.voice_network_url)) },
             placeholder = { Text("https://api.openai.com/v1") },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedTextField(
+        ExpressiveOutlinedTextField(
             value = modelId,
             onValueChange = { modelId = it },
             label = { Text(stringResource(R.string.voice_network_model)) },
             placeholder = { Text("tts-1") },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedTextField(
+        ExpressiveOutlinedTextField(
             value = voiceId,
             onValueChange = { voiceId = it },
             label = { Text(stringResource(R.string.voice_network_voice)) },
             placeholder = { Text("alloy") },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedTextField(
+        ExpressiveOutlinedSecureTextField(
             value = apiKey,
             onValueChange = { apiKey = it },
+            obscured = !showKey,
             label = { Text("API Key") },
-            singleLine = true,
-            visualTransformation = if (showKey) {
-                VisualTransformation.None
-            } else {
-                PasswordVisualTransformation()
-            },
             trailingIcon = {
                 IconButton(onClick = { showKey = !showKey }) {
                     Icon(

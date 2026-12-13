@@ -35,6 +35,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -50,7 +53,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,7 +68,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,9 +91,8 @@ fun InputScreen(
     onStop: () -> Unit,
     fontSizeMultiplier: Float = 1.0f
 ) {
-    var textFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(""))
-    }
+    val textFieldState = rememberTextFieldState()
+    val text = textFieldState.text.toString()
     val scrollState = rememberScrollState()
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -100,7 +100,6 @@ fun InputScreen(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val text = textFieldValue.text
     val performButtonHaptic = rememberPhysicalButtonHaptics()
 
     // 焦点状态：用于驱动占位符颜色与文本缩放强调动画
@@ -202,8 +201,7 @@ fun InputScreen(
         modifier = modifier.fillMaxSize()
     ) {
         BasicTextField(
-            value = textFieldValue,
-            onValueChange = { textFieldValue = it },
+            state = textFieldState,
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding()
@@ -217,7 +215,8 @@ fun InputScreen(
                 color = Color.Transparent
             ),
             cursorBrush = SolidColor(inputTextColor),
-            decorationBox = { innerTextField ->
+            lineLimits = TextFieldLineLimits.MultiLine(),
+            decorator = { innerTextField ->
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -292,7 +291,7 @@ fun InputScreen(
             if (text.isNotEmpty()) {
                 IconButton(
                     onClick = {
-                        textFieldValue = TextFieldValue("")
+                        textFieldState.clearText()
                         onStop()
                     }) {
                     Icon(

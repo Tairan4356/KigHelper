@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
@@ -21,12 +23,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -189,21 +191,29 @@ fun ColorPickerDialog(
                 ) {
                     Text("#", style = MaterialTheme.typography.bodyLarge)
                     Spacer(modifier = Modifier.width(4.dp))
-                    OutlinedTextField(
+                    ExpressiveOutlinedTextField(
                         value = hexInput,
                         onValueChange = { input ->
-                            val filtered =
-                                input.filter { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
-                            if (filtered.length <= 6) {
-                                hexInput = filtered
-                                if (filtered.length == 6) {
-                                    val colorLong = filtered.toLong(16) or 0xFF000000
-                                    selectedColor = colorLong
+                            hexInput = input
+                            if (input.length == 6) {
+                                selectedColor = input.toLong(16) or 0xFF000000
+                            }
+                        },
+                        inputTransformation = remember {
+                            InputTransformation {
+                                val current = asCharSequence().toString()
+                                val filtered = current.filter {
+                                    it.isDigit() || it.lowercaseChar() in 'a'..'f'
+                                }
+                                if (filtered.length > 6) {
+                                    revertAllChanges()
+                                } else if (filtered != current) {
+                                    replace(0, length, filtered)
                                 }
                             }
                         },
                         modifier = Modifier.weight(1f),
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         textStyle = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -262,6 +272,12 @@ private fun ColorChannelSlider(
     onValueChange: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val sliderState = rememberSliderState(
+        value = value.toFloat(), steps = 0, trackRange = 0f..255f
+    )
+    LaunchedEffect(value) {
+        if (sliderState.value != value.toFloat()) sliderState.value = value.toFloat()
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()
     ) {
@@ -272,10 +288,11 @@ private fun ColorChannelSlider(
             modifier = Modifier.width(20.dp)
         )
         Slider(
-            state = rememberSliderState(
-            value = value.toFloat(), steps = 0, trackRange = 0f..255f
-        ),
-            onValueChange = { onValueChange(it.toInt()) },
+            state = sliderState,
+            onValueChange = {
+                sliderState.value = it
+                onValueChange(it.toInt())
+            },
             modifier = Modifier
                 .weight(1f)
                 .semantics { contentDescription = description },

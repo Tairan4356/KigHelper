@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -25,7 +26,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +49,7 @@ import coil.request.ImageRequest
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.SocialContact
 import com.ziegler.kighelper.data.SocialPlatformIcons
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 
 /**
  * 单个社交平台的联系人编辑器。
@@ -166,11 +167,11 @@ internal fun ContactEditor(
             }
 
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
+            ExpressiveOutlinedTextField(
                 value = contact.handle,
                 onValueChange = onHandleChange,
                 label = { Text(stringResource(R.string.contact_handle)) },
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -254,10 +255,10 @@ internal fun ContactEditor(
             onDismissRequest = { showRenameDialog = false },
             title = { Text(stringResource(R.string.contact_rename_title)) },
             text = {
-                OutlinedTextField(
+                ExpressiveOutlinedTextField(
                     value = renameValue,
                     onValueChange = { renameValue = it },
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     label = { Text(stringResource(R.string.contact_platform_name)) })
             },
             confirmButton = {

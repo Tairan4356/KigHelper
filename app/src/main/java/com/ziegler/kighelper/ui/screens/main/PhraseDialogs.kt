@@ -4,11 +4,11 @@ package com.ziegler.kighelper.ui.screens.main
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ziegler.kighelper.R
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 
 /**
  * 在不离开 AAC 面板的情况下，从主界面创建短语的弹窗。
@@ -39,20 +40,20 @@ internal fun AddPhraseDialog(
         Icon(imageVector = Icons.Default.Add, contentDescription = null)
     }, title = { Text(stringResource(R.string.phrase_add_title)) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(
+            ExpressiveOutlinedTextField(
                 value = label,
                 onValueChange = { label = it },
                 label = { Text(stringResource(R.string.phrase_field_label)) },
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedTextField(
+            ExpressiveOutlinedTextField(
                 value = speech,
                 onValueChange = { speech = it },
                 label = { Text(stringResource(R.string.phrase_field_speech)) },
                 modifier = Modifier.fillMaxWidth(),
-                minLines = 3
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3)
             )
         }
     }, confirmButton = {

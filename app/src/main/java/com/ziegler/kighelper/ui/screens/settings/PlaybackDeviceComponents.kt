@@ -2,6 +2,7 @@ package com.ziegler.kighelper.ui.screens.settings
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -11,7 +12,6 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.PLAYBACK_DEVICE_SYSTEM_DEFAULT_ID
 import com.ziegler.kighelper.data.PlaybackDevice
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 
 /**
  * 播放设备下拉选择器。
@@ -61,11 +62,12 @@ fun PlaybackDeviceSelector(
             onExpandedChange = { expanded = it },
             modifier = Modifier.weight(1f)
         ) {
-            OutlinedTextField(
+            ExpressiveOutlinedTextField(
                 value = selectedLabel,
                 onValueChange = {},
                 readOnly = true,
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier
                     .fillMaxWidth()
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)

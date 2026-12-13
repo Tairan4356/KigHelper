@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -47,7 +48,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -85,6 +85,7 @@ import com.ziegler.kighelper.data.socialshare.SocialCardShareCodec
 import com.ziegler.kighelper.ui.components.ColorPickerDialog
 import com.ziegler.kighelper.ui.components.CropRequest
 import com.ziegler.kighelper.ui.components.CropShape
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 import com.ziegler.kighelper.ui.components.ImageCropperDialog
 import com.ziegler.kighelper.ui.components.SocialCard
 import com.ziegler.kighelper.ui.screens.settings.SettingSection
@@ -373,15 +374,15 @@ fun SocialCardEditScreen(
                 title = stringResource(R.string.social_edit_basic_info),
                 icon = Icons.Filled.AccountCircle
             ) {
-                OutlinedTextField(
+                ExpressiveOutlinedTextField(
                     value = nickname,
                     onValueChange = { nickname = it },
                     label = { Text(stringResource(R.string.social_edit_nickname)) },
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
+                ExpressiveOutlinedTextField(
                     value = signature,
                     onValueChange = { signature = it },
                     label = { Text(stringResource(R.string.social_edit_signature)) },

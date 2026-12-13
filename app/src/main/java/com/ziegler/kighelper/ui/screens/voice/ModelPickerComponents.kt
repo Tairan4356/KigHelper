@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
@@ -21,7 +22,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +35,7 @@ import com.lhtstudio.kigtts.app.data.EspeakData
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.RemoteAssets
 import com.ziegler.kighelper.i18n.asString
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 import com.ziegler.kighelper.utils.OfflineVoiceModelFormat
 import com.ziegler.kighelper.utils.OfflineVoiceModelStatus
 import com.ziegler.kighelper.utils.OnnxEngineInstallPhase
@@ -232,12 +233,12 @@ fun ModelPickerDialog(
                     }
                 } else {
                     item {
-                        OutlinedTextField(
+                        ExpressiveOutlinedTextField(
                             value = downloadUrl,
                             onValueChange = onDownloadUrlChange,
                             label = { Text(stringResource(R.string.voice_model_download_url)) },
                             enabled = !isInstalling,
-                            singleLine = true,
+                            lineLimits = TextFieldLineLimits.SingleLine,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -502,19 +503,21 @@ fun RemoteModelItem(
             }
             Text(
                 when {
-                needsEngine -> stringResource(R.string.voice_model_needs_engine)
-                partiallyInstalled -> stringResource(
-                    R.string.voice_model_partial_after_import,
-                    entry.pack.requiredFiles.filterNot { it == "config.json" }.joinToString())
+                    needsEngine -> stringResource(R.string.voice_model_needs_engine)
+                    partiallyInstalled -> stringResource(
+                        R.string.voice_model_partial_after_import,
+                        entry.pack.requiredFiles.filterNot { it == "config.json" }.joinToString()
+                    )
 
-                else -> stringResource(
-                    R.string.voice_model_meta,
-                    stringResource(entry.pack.format.labelRes),
-                    entry.pack.speakerCount
-                )
-            },
+                    else -> stringResource(
+                        R.string.voice_model_meta,
+                        stringResource(entry.pack.format.labelRes),
+                        entry.pack.speakerCount
+                    )
+                },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,6 +23,7 @@ import com.ziegler.kighelper.data.AppSettings
 import com.ziegler.kighelper.data.camera.CameraAppInfo
 import com.ziegler.kighelper.data.camera.CameraProvider
 import com.ziegler.kighelper.ui.SettingsViewModel
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 
 /**
  * 相机来源与拍照选项。
@@ -98,7 +99,7 @@ internal fun SettingsCameraSection(
             }
             if (settings.thirdPartyCameraPackage != null) {
                 Spacer(modifier = Modifier.height(10.dp))
-                OutlinedTextField(
+                ExpressiveOutlinedTextField(
                     value = settings.thirdPartyCameraActivity.orEmpty(),
                     onValueChange = { value ->
                         viewModel.updateThirdPartyCamera(
@@ -108,7 +109,7 @@ internal fun SettingsCameraSection(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.settings_camera_activity_label)) },
                     placeholder = { Text(stringResource(R.string.settings_camera_activity_placeholder)) },
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     isError = activityInvalid
                 )
                 if (activityInvalid) {

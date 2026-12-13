@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -33,7 +34,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.PhraseGroup
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -116,7 +117,7 @@ internal fun AddGroupDialog(
             imageVector = Icons.Default.Folder, contentDescription = null
         )
     }, title = { Text(stringResource(R.string.group_new_title)) }, text = {
-        OutlinedTextField(
+        ExpressiveOutlinedTextField(
             value = name,
             onValueChange = { name = it },
             label = { Text(stringResource(R.string.group_name)) },
@@ -126,7 +127,7 @@ internal fun AddGroupDialog(
                     Text(stringResource(R.string.group_duplicate_name))
                 }
             },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.fillMaxWidth()
         )
     }, confirmButton = {
@@ -308,11 +309,11 @@ private fun AddGroupRow(
     val normalized = name.trim()
     val isDuplicate = isGroupNameDuplicate(groups, normalized)
     Column {
-        OutlinedTextField(
+        ExpressiveOutlinedTextField(
             value = name,
             onValueChange = onNameChange,
             label = { Text(stringResource(R.string.group_new_name)) },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             isError = isDuplicate,
             supportingText = {
                 if (isDuplicate) Text(stringResource(R.string.group_duplicate_name))
@@ -438,11 +439,11 @@ private fun RowScope.GroupManagementRowEditor(
 ) {
     val normalized = editingName.trim()
     val canConfirm = normalized.isNotEmpty() && normalized != group.name && !isDuplicate
-    OutlinedTextField(
+    ExpressiveOutlinedTextField(
         value = editingName,
         onValueChange = onEditingNameChange,
         label = { Text(stringResource(R.string.group_name)) },
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         isError = isDuplicate,
         supportingText = {
             if (isDuplicate) Text(stringResource(R.string.group_duplicate_name))

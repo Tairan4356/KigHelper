@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -27,7 +28,6 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.Phrase
 import com.ziegler.kighelper.data.PhraseGroup
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 import com.ziegler.kighelper.ui.screens.addedit.AudioImportSection
 import com.ziegler.kighelper.ui.screens.addedit.ImageImportSection
 import com.ziegler.kighelper.ui.screens.addedit.PhraseColorSection
@@ -253,12 +254,13 @@ fun AddEditPhraseScreen(
             ExposedDropdownMenuBox(
                 expanded = groupMenuExpanded,
                 onExpandedChange = { groupMenuExpanded = !groupMenuExpanded }) {
-                OutlinedTextField(
+                ExpressiveOutlinedTextField(
                     value = selectedGroupName,
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(stringResource(R.string.phrase_group)) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = groupMenuExpanded) },
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier
                         .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                         .fillMaxWidth()
@@ -269,18 +271,19 @@ fun AddEditPhraseScreen(
                     sortedGroups.forEach { group ->
                         DropdownMenuItem(
                             text = { Text(group.name) }, onClick = {
-                            selectedGroupId = group.id
-                            groupMenuExpanded = false
-                        }, contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                                selectedGroupId = group.id
+                                groupMenuExpanded = false
+                            }, contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
                         )
                     }
                 }
             }
 
-            OutlinedTextField(
+            ExpressiveOutlinedTextField(
                 value = label,
                 onValueChange = { label = it },
                 label = { Text(stringResource(R.string.phrase_field_label)) },
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -311,12 +314,12 @@ fun AddEditPhraseScreen(
                 }
 
                 when (selectedTab) {
-                    TAB_TEXT -> OutlinedTextField(
+                    TAB_TEXT -> ExpressiveOutlinedTextField(
                         value = speech,
                         onValueChange = { speech = it },
                         label = { Text(stringResource(R.string.phrase_field_speech)) },
                         modifier = Modifier.fillMaxWidth(),
-                        minLines = 3
+                        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3)
                     )
 
                     TAB_IMAGE -> ImageImportSection(

@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.camera.CameraAppInfo
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 
 /** 设置页内置的常见相机预设。 */
 internal data class CameraPreset(
@@ -108,14 +109,14 @@ internal fun CameraAppPickerDialog(
         text = {
             LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
                 item {
-                    OutlinedTextField(
+                    ExpressiveOutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 8.dp),
                         placeholder = { Text(stringResource(R.string.settings_camera_picker_search)) },
-                        singleLine = true
+                        lineLimits = TextFieldLineLimits.SingleLine
                     )
                 }
                 if (filteredPresets.isNotEmpty()) {

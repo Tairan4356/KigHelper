@@ -19,7 +19,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -40,6 +42,12 @@ fun SettingSlider(
     steps: Int = 0,
     valueText: String? = null
 ) {
+    val sliderState = rememberSliderState(
+        value = value, steps = steps, trackRange = valueRange
+    )
+    LaunchedEffect(value) {
+        if (sliderState.value != value) sliderState.value = value
+    }
     Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -55,17 +63,15 @@ fun SettingSlider(
                 )
             }
         }
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = valueRange,
-            steps = steps,
-            modifier = Modifier.semantics {
-                contentDescription = title
-                if (valueText != null) {
-                    stateDescription = valueText
-                }
-            })
+        Slider(state = sliderState, onValueChange = {
+            sliderState.value = it
+            onValueChange(it)
+        }, modifier = Modifier.semantics {
+            contentDescription = title
+            if (valueText != null) {
+                stateDescription = valueText
+            }
+        })
     }
 }
 
@@ -121,8 +127,7 @@ fun SettingSection(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.semantics { heading() }
-                    )
+                        modifier = Modifier.semantics { heading() })
                 }
             } else {
                 Text(
@@ -131,8 +136,7 @@ fun SettingSection(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .semantics { heading() }
-                        .padding(bottom = 12.dp)
-                )
+                        .padding(bottom = 12.dp))
             }
             content()
         }

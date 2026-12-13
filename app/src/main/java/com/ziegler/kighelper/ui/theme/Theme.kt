@@ -4,7 +4,7 @@ import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -110,7 +110,8 @@ fun KigHelperTheme(
         resolveFontFamily(context, fontType, selectedCustomFont)
     }
 
-    MaterialTheme(
+    // MD3 Expressive：启用 expressive 形状系统与 motion scheme。
+    MaterialExpressiveTheme(
         colorScheme = colorScheme, typography = createTypography(
             fontFamily, if (fontType == 0) FontWeight.Bold else FontWeight(fontWeight)
         ), content = content

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -15,7 +16,6 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +32,7 @@ import com.ziegler.kighelper.data.AppSettings
 import com.ziegler.kighelper.data.TtsLanguageOption
 import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.ui.SettingsViewModel
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 import com.ziegler.kighelper.ui.components.LanguagePickerDialog
 import com.ziegler.kighelper.ui.components.LanguageSelectionSurface
 
@@ -62,13 +63,14 @@ internal fun SettingsLanguageSection(
         Spacer(modifier = Modifier.height(8.dp))
         ExposedDropdownMenuBox(
             expanded = ttsLanguageExpanded, onExpandedChange = { ttsLanguageExpanded = it }) {
-            OutlinedTextField(
+            ExpressiveOutlinedTextField(
                 value = stringResource(settings.ttsLanguage.labelRes),
                 onValueChange = {},
                 readOnly = true,
                 trailingIcon = {
                     ExposedDropdownMenuDefaults.TrailingIcon(ttsLanguageExpanded)
                 },
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier
                     .fillMaxWidth()
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)

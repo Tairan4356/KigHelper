@@ -4,10 +4,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +22,7 @@ import com.ziegler.kighelper.data.AppSettings
 import com.ziegler.kighelper.ui.SettingsViewModel
 import com.ziegler.kighelper.ui.components.ColorPickerDialog
 import com.ziegler.kighelper.ui.components.CustomColorSelector
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 import com.ziegler.kighelper.ui.components.PresetColorGrid
 
 /** 深色模式、主题色和显示区样式设置。 */
@@ -81,12 +82,13 @@ internal fun SettingsAppearanceSection(
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(bottom = 8.dp)
         )
-        OutlinedTextField(
+        ExpressiveOutlinedTextField(
             value = settings.displayHintText.orEmpty(),
             onValueChange = viewModel::updateDisplayHintText,
             modifier = Modifier.fillMaxWidth(),
-            minLines = 2,
-            maxLines = 3,
+            lineLimits = TextFieldLineLimits.MultiLine(
+                minHeightInLines = 2, maxHeightInLines = 3
+            ),
             placeholder = { Text(stringResource(R.string.settings_display_hint_placeholder)) })
         Text(
             stringResource(R.string.settings_display_hint_desc),

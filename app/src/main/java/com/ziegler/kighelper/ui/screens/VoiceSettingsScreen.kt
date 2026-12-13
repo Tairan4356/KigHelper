@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -37,7 +38,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -67,6 +67,7 @@ import com.ziegler.kighelper.data.NetworkTtsConfig
 import com.ziegler.kighelper.data.VoiceEngineType
 import com.ziegler.kighelper.data.VoiceProfile
 import com.ziegler.kighelper.ui.VoiceViewModel
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 import com.ziegler.kighelper.ui.screens.settings.SettingSection
 import com.ziegler.kighelper.ui.screens.voice.EngineSelector
 import com.ziegler.kighelper.ui.screens.voice.ModelComplianceDialog
@@ -313,7 +314,9 @@ fun VoiceSettingsScreen(
             )
         }) { padding ->
         Box(
-            modifier = Modifier.fillMaxSize().padding(padding)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(
@@ -412,10 +415,11 @@ fun VoiceSettingsScreen(
                                     activeProfile = profile,
                                     importMessage = presetMessage,
                                     onClick = { showPresetPicker = true })
-                                OutlinedTextField(
+                                ExpressiveOutlinedTextField(
                                     value = profile.name,
                                     onValueChange = { viewModel.updateActiveProfile(name = it) },
                                     label = { Text(stringResource(R.string.voice_preset_name)) },
+                                    lineLimits = TextFieldLineLimits.SingleLine,
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 FilledTonalButton(
@@ -584,7 +588,9 @@ fun VoiceSettingsScreen(
             if (profile.engineOrDefault != VoiceEngineType.DISABLED) {
                 Button(
                     onClick = { onPreview(resources.getString(R.string.voice_preview_text)) },
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                 ) {
                     Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)

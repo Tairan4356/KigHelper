@@ -11,6 +11,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,12 @@ fun VoiceSlider(
     steps: Int = 0,
     onValueChange: (Float) -> Unit
 ) {
+    val sliderState = rememberSliderState(
+        value = value, steps = steps, trackRange = valueRange
+    )
+    LaunchedEffect(value) {
+        if (sliderState.value != value) sliderState.value = value
+    }
     Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -65,8 +72,11 @@ fun VoiceSlider(
             )
         }
         Slider(
-            state = rememberSliderState(value = value, steps = steps, trackRange = valueRange),
-            onValueChange = onValueChange,
+            state = sliderState,
+            onValueChange = {
+                sliderState.value = it
+                onValueChange(it)
+            },
             modifier = Modifier.semantics {
                 contentDescription = title
                 stateDescription = valueText

@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.PhraseGroup
+import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 
 @Composable
 fun PhraseExportDialog(
@@ -45,11 +46,11 @@ fun PhraseExportDialog(
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
-                OutlinedTextField(
+                ExpressiveOutlinedTextField(
                     value = fileName,
                     onValueChange = { fileName = it },
                     label = { Text(stringResource(R.string.export_file_name)) },
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     suffix = { Text(".kigphrase") },
                     modifier = Modifier.fillMaxWidth()
                 )

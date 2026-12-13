@@ -42,7 +42,7 @@ object TtsLanguageResolver {
         preferred: Locale, appLanguageTag: String, systemLanguageTag: String
     ): List<Locale> {
         val preferredLanguageOnly = if (preferred.country.isNotBlank()) {
-            Locale(preferred.language)
+            Locale.forLanguageTag(preferred.language)
         } else {
             null
         }
