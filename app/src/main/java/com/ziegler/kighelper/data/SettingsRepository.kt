@@ -27,6 +27,8 @@ data class AppSettings(
     val customColor: Long = 0xFF6650A4,
     val hapticFeedback: Boolean = true,
     val notificationEnabled: Boolean = true,
+    val bluetoothLyricsEnabled: Boolean = true,
+    val bluetoothLyricsTimeoutSeconds: Long = 10L,
     val lockScreenEnabled: Boolean = false,
     val displayColorInverted: Boolean = false,
     val playbackDeviceId: Int = PLAYBACK_DEVICE_SYSTEM_DEFAULT_ID,
@@ -88,6 +90,8 @@ class SettingsRepository @Inject constructor(
         const val CUSTOM_COLOR = "custom_color"
         const val HAPTIC_FEEDBACK = "haptic_feedback"
         const val NOTIFICATION_ENABLED = "notification_enabled"
+        const val BLUETOOTH_LYRICS_ENABLED = "bluetooth_lyrics_enabled"
+        const val BLUETOOTH_LYRICS_TIMEOUT_SECONDS = "bluetooth_lyrics_timeout_seconds"
         const val LOCK_SCREEN_ENABLED = "lock_screen_enabled"
         const val DISPLAY_COLOR_INVERTED = "display_color_inverted"
         const val PLAYBACK_DEVICE_ID = "playback_device_id"
@@ -130,6 +134,10 @@ class SettingsRepository @Inject constructor(
             customColor = prefs.getLong(Keys.CUSTOM_COLOR, 0xFF6650A4),
             hapticFeedback = prefs.getBoolean(Keys.HAPTIC_FEEDBACK, true),
             notificationEnabled = prefs.getBoolean(Keys.NOTIFICATION_ENABLED, true),
+            bluetoothLyricsEnabled = prefs.getBoolean(Keys.BLUETOOTH_LYRICS_ENABLED, true),
+            bluetoothLyricsTimeoutSeconds = prefs.getLong(
+                Keys.BLUETOOTH_LYRICS_TIMEOUT_SECONDS, 10L
+            ).coerceAtLeast(1L),
             lockScreenEnabled = prefs.getBoolean(Keys.LOCK_SCREEN_ENABLED, false),
             displayColorInverted = prefs.getBoolean(Keys.DISPLAY_COLOR_INVERTED, false),
             playbackDeviceId = prefs.getInt(
@@ -228,6 +236,18 @@ class SettingsRepository @Inject constructor(
 
     fun updateNotificationEnabled(enabled: Boolean) {
         prefs.edit { putBoolean(Keys.NOTIFICATION_ENABLED, enabled) }
+        saveAndEmit()
+    }
+
+    fun updateBluetoothLyricsEnabled(enabled: Boolean) {
+        prefs.edit { putBoolean(Keys.BLUETOOTH_LYRICS_ENABLED, enabled) }
+        saveAndEmit()
+    }
+
+    fun updateBluetoothLyricsTimeoutSeconds(seconds: Long) {
+        prefs.edit {
+            putLong(Keys.BLUETOOTH_LYRICS_TIMEOUT_SECONDS, seconds.coerceAtLeast(1L))
+        }
         saveAndEmit()
     }
 

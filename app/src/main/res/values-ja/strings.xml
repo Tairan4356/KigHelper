@@ -143,6 +143,10 @@
     <string name="settings_haptic_desc">フレーズをタップしたときに振動します</string>
     <string name="settings_predictive_back_title">予測型戻るアニメーション</string>
     <string name="settings_predictive_back_desc">Android 14+ では戻るジェスチャーに合わせて画面が動きます</string>
+    <string name="settings_bluetooth_lyrics_title">字幕の表示</string>
+    <string name="settings_bluetooth_lyrics_desc">システムの歌詞インターフェースを通して読み上げ文字を表示する</string>
+    <string name="settings_bluetooth_lyrics_timeout_title">表示時間</string>
+    <string name="settings_bluetooth_lyrics_timeout_unit">秒</string>
     <string name="playback_device_speaker">スピーカー</string>
     <string name="playback_device_earpiece">受話口</string>
     <string name="playback_device_wired_headset">有線ヘッドセット</string>
@@ -299,6 +303,9 @@
     <string name="notification_playing_media">メディアを再生中</string>
     <string name="notification_return_home">タップしてアプリに戻る</string>
     <string name="notification_replay">再生</string>
+    <string name="notification_lyrics_channel_name">Bluetooth 歌詞</string>
+    <string name="notification_lyrics_channel_description">Bluetooth デバイスやシステムのメディアコントロールに読み上げ中のテキストを表示します</string>
+    <string name="notification_stop_lyrics">停止</string>
 
     <!-- 新規インストール時のデフォルト内容 -->
     <string name="default_group_name">デフォルト</string>

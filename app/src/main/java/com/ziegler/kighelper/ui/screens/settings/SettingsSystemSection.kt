@@ -63,5 +63,19 @@ internal fun SettingsSystemSection(
             checked = settings.predictiveBackEnabled,
             onCheckedChange = viewModel::updatePredictiveBackEnabled
         )
+        Spacer(modifier = Modifier.height(8.dp))
+        SettingSwitch(
+            title = stringResource(R.string.settings_bluetooth_lyrics_title),
+            subtitle = stringResource(R.string.settings_bluetooth_lyrics_desc),
+            checked = settings.bluetoothLyricsEnabled,
+            onCheckedChange = viewModel::updateBluetoothLyricsEnabled
+        )
+        if (settings.bluetoothLyricsEnabled) {
+            Spacer(modifier = Modifier.height(12.dp))
+            BluetoothLyricsTimeoutSetting(
+                timeoutSeconds = settings.bluetoothLyricsTimeoutSeconds,
+                onTimeoutChange = viewModel::updateBluetoothLyricsTimeoutSeconds
+            )
+        }
     }
 }

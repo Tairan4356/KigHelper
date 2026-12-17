@@ -269,6 +269,14 @@ class SettingsViewModel @Inject constructor(
         settingsRepository.updateNotificationEnabled(enabled)
     }
 
+    fun updateBluetoothLyricsEnabled(enabled: Boolean) {
+        settingsRepository.updateBluetoothLyricsEnabled(enabled)
+    }
+
+    fun updateBluetoothLyricsTimeoutSeconds(seconds: Long) {
+        settingsRepository.updateBluetoothLyricsTimeoutSeconds(seconds)
+    }
+
     fun updateLockScreenEnabled(enabled: Boolean) {
         settingsRepository.updateLockScreenEnabled(enabled)
     }

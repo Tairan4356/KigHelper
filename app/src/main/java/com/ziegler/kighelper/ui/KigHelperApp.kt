@@ -109,6 +109,7 @@ fun KigHelperApp(
     notificationHelper: NotificationHelper,
     onboardingViewModel: OnboardingViewModel,
     onSpeak: (String) -> Unit,
+    onSpeakWithLyrics: (String) -> Unit = onSpeak,
     onStop: () -> Unit,
     onPhraseSpoken: (Phrase) -> Unit = {},
     onPlayAudio: (String) -> Unit = {},
@@ -344,7 +345,7 @@ fun KigHelperApp(
 
                                     else -> {
                                         if (phrase.speech.isNotBlank()) {
-                                            onSpeak(phrase.speech)
+                                            onSpeakWithLyrics(phrase.speech)
                                         }
                                     }
                                 }
@@ -373,7 +374,7 @@ fun KigHelperApp(
                     composable(AppRoutes.INPUT) {
                         InputScreen(
                             contentPadding = innerPadding,
-                            onSpeak = onSpeak,
+                            onSpeak = onSpeakWithLyrics,
                             onStop = onStop,
                             fontSizeMultiplier = settings.fontSize
                         )

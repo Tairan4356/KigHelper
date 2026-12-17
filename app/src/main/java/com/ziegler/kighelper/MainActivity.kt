@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ziegler.kighelper.data.OnboardingState
 import com.ziegler.kighelper.data.PlaybackDeviceProvider
 import com.ziegler.kighelper.i18n.AppLocaleStore
+import com.ziegler.kighelper.media.BluetoothLyricsController
 import com.ziegler.kighelper.ui.KigHelperApp
 import com.ziegler.kighelper.ui.MainViewModel
 import com.ziegler.kighelper.ui.OnboardingViewModel
@@ -55,6 +56,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var playbackDeviceProvider: PlaybackDeviceProvider
+
+    @Inject
+    lateinit var bluetoothLyricsController: BluetoothLyricsController
 
     private lateinit var audioPlayerManager: AudioPlayerManager
 
@@ -116,6 +120,13 @@ class MainActivity : ComponentActivity() {
                 notificationHelper.setNotificationsEnabled(settings.notificationEnabled)
             }
 
+            // 关闭蓝牙歌词时立即撤下当前会话与通知
+            LaunchedEffect(settings.bluetoothLyricsEnabled) {
+                if (!settings.bluetoothLyricsEnabled) {
+                    bluetoothLyricsController.clear()
+                }
+            }
+
             KigHelperTheme(
                 darkMode = settings.darkMode,
                 colorMode = settings.colorMode,
@@ -141,9 +152,15 @@ class MainActivity : ComponentActivity() {
                         audioPlayerManager.stop()
                         ttsManager.speak(text, voiceViewModel.activeProfile)
                     },
+                    onSpeakWithLyrics = { text ->
+                        bluetoothLyricsController.publish(text)
+                        audioPlayerManager.stop()
+                        ttsManager.speak(text, voiceViewModel.activeProfile)
+                    },
                     onStop = {
                         ttsManager.stop()
                         audioPlayerManager.stop()
+                        bluetoothLyricsController.clear()
                     },
                     onPhraseSpoken = { phrase ->
                         val mediaPath = if (phrase.hasVideo) phrase.videoPath
@@ -156,6 +173,7 @@ class MainActivity : ComponentActivity() {
                         )
                     },
                     onPlayAudio = { audioPath ->
+                        bluetoothLyricsController.clear()
                         ttsManager.stop()
                         val deviceInfo =
                             playbackDeviceProvider.resolveAudioDeviceInfo(settings.playbackDeviceId)
@@ -209,6 +227,7 @@ class MainActivity : ComponentActivity() {
             screenReceiverRegistered = false
         }
         audioPlayerManager.release()
+        bluetoothLyricsController.release()
         ttsManager.shutDown()
         super.onDestroy()
     }

@@ -144,6 +144,10 @@
     <string name="settings_haptic_desc">Vibrate when a phrase is tapped</string>
     <string name="settings_predictive_back_title">Predictive back animation</string>
     <string name="settings_predictive_back_desc">On Android 14+, pages follow the back gesture</string>
+    <string name="settings_bluetooth_lyrics_title">External subtitles</string>
+    <string name="settings_bluetooth_lyrics_desc">Display the read-aloud text through the system lyrics interface</string>
+    <string name="settings_bluetooth_lyrics_timeout_title">Display duration</string>
+    <string name="settings_bluetooth_lyrics_timeout_unit">s</string>
     <string name="playback_device_speaker">Speaker</string>
     <string name="playback_device_earpiece">Earpiece</string>
     <string name="playback_device_wired_headset">Wired headset</string>
@@ -300,6 +304,9 @@
     <string name="notification_playing_media">Playing media</string>
     <string name="notification_return_home">Tap to return to the app</string>
     <string name="notification_replay">Replay</string>
+    <string name="notification_lyrics_channel_name">Bluetooth lyrics</string>
+    <string name="notification_lyrics_channel_description">Show the text being spoken on Bluetooth devices and in system media controls</string>
+    <string name="notification_stop_lyrics">Stop</string>
 
     <!-- Default content for new installs -->
     <string name="default_group_name">Default</string>

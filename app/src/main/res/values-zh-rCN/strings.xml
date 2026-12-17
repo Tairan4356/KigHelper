@@ -143,6 +143,10 @@
     <string name="settings_haptic_desc">点击短语时震动</string>
     <string name="settings_predictive_back_title">预见式返回动画</string>
     <string name="settings_predictive_back_desc">Android 14+ 手势返回时页面跟随手势动画</string>
+    <string name="settings_bluetooth_lyrics_title">字幕外显</string>
+    <string name="settings_bluetooth_lyrics_desc">通过系统歌词接口显示朗读文字</string>
+    <string name="settings_bluetooth_lyrics_timeout_title">显示时长</string>
+    <string name="settings_bluetooth_lyrics_timeout_unit">秒</string>
     <string name="playback_device_speaker">扬声器</string>
     <string name="playback_device_earpiece">听筒</string>
     <string name="playback_device_wired_headset">有线耳机</string>
@@ -299,6 +303,9 @@
     <string name="notification_playing_media">播放媒体中</string>
     <string name="notification_return_home">点击返回主界面</string>
     <string name="notification_replay">重播</string>
+    <string name="notification_lyrics_channel_name">蓝牙歌词</string>
+    <string name="notification_lyrics_channel_description">在蓝牙设备和系统媒体控制中显示正在朗读的文字</string>
+    <string name="notification_stop_lyrics">停止</string>
 
     <!-- 新安装默认内容 -->
     <string name="default_group_name">默认分组</string>

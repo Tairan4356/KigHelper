@@ -8,6 +8,8 @@ import com.ziegler.kighelper.data.PlaybackDeviceProvider
 import com.ziegler.kighelper.data.SettingsRepository
 import com.ziegler.kighelper.data.SharedPreferencesVoiceProfileRepository
 import com.ziegler.kighelper.data.VoiceProfile
+import com.ziegler.kighelper.media.BluetoothLyricsController
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -15,29 +17,35 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * BroadcastReceiver 用于处理通知中的 TTS 重播按钮
  */
+@AndroidEntryPoint
 class NotificationActionReceiver : BroadcastReceiver() {
+    @Inject
+    lateinit var bluetoothLyricsController: BluetoothLyricsController
+
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_REPLAY_PHRASE -> {
                 val mediaPath = intent.getStringExtra(EXTRA_PHRASE_MEDIA_PATH)
                 val phraseText = intent.getStringExtra(EXTRA_PHRASE_TEXT)
                 when {
-                    !mediaPath.isNullOrEmpty() -> replayMedia(context.applicationContext, mediaPath)
+                    !mediaPath.isNullOrEmpty() -> replayMedia(mediaPath)
                     !phraseText.isNullOrEmpty() -> replayPhrase(
-                        context.applicationContext,
-                        phraseText
+                        context.applicationContext, phraseText
                     )
                 }
             }
+
+            ACTION_STOP_LYRICS -> bluetoothLyricsController.stopAndClear()
         }
     }
 
-    private fun replayMedia(context: Context, mediaPath: String) {
+    private fun replayMedia(mediaPath: String) {
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching {
@@ -78,6 +86,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_REPLAY_PHRASE = "com.ziegler.kighelper.ACTION_REPLAY_PHRASE"
+        const val ACTION_STOP_LYRICS = "com.ziegler.kighelper.ACTION_STOP_LYRICS"
         const val EXTRA_PHRASE_TEXT = "phrase_text"
         const val EXTRA_PHRASE_MEDIA_PATH = "phrase_media_path"
         private const val TAG = "NotificationReceiver"
