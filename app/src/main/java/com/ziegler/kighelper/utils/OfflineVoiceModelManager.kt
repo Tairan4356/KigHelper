@@ -28,14 +28,24 @@ class OfflineVoiceModelManager(context: Context) {
     private val gson = Gson()
     private val customModelListType = object : TypeToken<List<CustomVoiceModelRecord>>() {}.type
 
-    fun getModelStatuses(): List<OfflineVoiceModelStatus> {
-        return supportedModels().map { pack ->
+    fun getModelStatuses(forceRefresh: Boolean = false): List<OfflineVoiceModelStatus> {
+        val rootPath = modelRoot.absolutePath
+        if (!forceRefresh) {
+            cachedStatuses?.takeIf { it.first == rootPath }?.let { return it.second }
+        }
+        val statuses = supportedModels().map { pack ->
             val directory = File(modelRoot, pack.directoryName)
             val missingFiles = pack.requiredFiles.filterNot { File(directory, it).exists() }
             OfflineVoiceModelStatus(
                 pack = pack, directory = directory, missingFiles = missingFiles
             )
         }
+        cachedStatuses = rootPath to statuses
+        return statuses
+    }
+
+    fun invalidateCache() {
+        OfflineVoiceModelManager.invalidateCache()
     }
 
     fun findReadyModel(modelId: String?): OfflineVoiceModelStatus? {
@@ -89,9 +99,9 @@ class OfflineVoiceModelManager(context: Context) {
     ): OfflineVoiceModelStatus {
         val id = "custom_${UUID.randomUUID()}"
         val sanitizedName = displayName.substringBeforeLast('.', displayName).trim().ifEmpty {
-                AppLocaleStore.currentLocalizedContext(appContext)
-                    .getString(R.string.voice_model_imported_default_name)
-            }
+            AppLocaleStore.currentLocalizedContext(appContext)
+                .getString(R.string.voice_model_imported_default_name)
+        }
         val record = CustomVoiceModelRecord(
             id = id,
             name = sanitizedName,
@@ -105,6 +115,7 @@ class OfflineVoiceModelManager(context: Context) {
         prefs.edit(commit = true) {
             putString(CUSTOM_MODELS_KEY, gson.toJson(records))
         }
+        invalidateCache()
         return getModelStatus(id) ?: error("自定义模型注册失败")
     }
 
@@ -122,6 +133,7 @@ class OfflineVoiceModelManager(context: Context) {
                 putString(CUSTOM_MODELS_KEY, gson.toJson(records))
             }
         }
+        invalidateCache()
 
         return true
     }
@@ -137,10 +149,17 @@ class OfflineVoiceModelManager(context: Context) {
         }.getOrDefault(emptyList())
     }
 
-    private companion object {
+    companion object {
         private const val MODEL_ROOT_DIR = "voice_models"
         private const val PREFS_NAME = "offline_voice_models"
         private const val CUSTOM_MODELS_KEY = "custom_models"
+
+        @Volatile
+        private var cachedStatuses: Pair<String, List<OfflineVoiceModelStatus>>? = null
+
+        fun invalidateCache() {
+            cachedStatuses = null
+        }
 
         private val remoteModelCatalog = listOf(
             RemoteVoiceModelCatalogEntry(
@@ -277,8 +296,7 @@ data class OfflineVoiceModelStatus(
     /** 新导入模型写入 pack；旧模型从 config.json 补读，避免 Kokoro 继续使用空语言。 */
     val languageTag: String?
         get() = pack.languageTag?.takeIf { it.isNotBlank() } ?: File(
-            directory,
-            "config.json"
+            directory, "config.json"
         ).readJsonStringField("languageTag")
 
     val sourceUrl: String?

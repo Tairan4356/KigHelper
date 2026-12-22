@@ -145,6 +145,7 @@ class OfflineVoiceModelInstaller(context: Context) {
                 File(tempDir, fileName).copyTo(target, overwrite = true)
             }
             status.directory.writeModelConfig(status.pack, sourceUrl = entry.sourceUrl)
+            OfflineVoiceModelManager.invalidateCache()
             tempDir.deleteRecursively()
 
             ModelInstallResult.Success(
@@ -389,6 +390,7 @@ class OfflineVoiceModelInstaller(context: Context) {
         }
         copySupplementalFiles(tempDir, status.directory)
         status.directory.writeModelConfig(status.pack, sourceUrl = sourceUrl)
+        OfflineVoiceModelManager.invalidateCache()
         if (missingFiles.isNotEmpty()) {
             return ModelInstallResult.Partial(
                 message = resources.getString(

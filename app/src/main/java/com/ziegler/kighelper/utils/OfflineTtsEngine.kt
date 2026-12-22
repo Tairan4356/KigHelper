@@ -1,6 +1,7 @@
 package com.ziegler.kighelper.utils
 
 import android.content.Context
+import android.media.AudioDeviceInfo
 import com.ziegler.kighelper.data.PlaybackDeviceProvider
 import com.ziegler.kighelper.data.SettingsRepository
 import com.ziegler.kighelper.data.VoiceProfile
@@ -14,9 +15,13 @@ sealed interface OfflineTtsResult {
 }
 
 interface OfflineTtsEngine {
-    fun speak(text: String, profile: VoiceProfile): OfflineTtsResult
+    fun speak(
+        text: String, profile: VoiceProfile, targetDevice: AudioDeviceInfo? = null
+    ): OfflineTtsResult
 
     suspend fun generateToCache(text: String, profile: VoiceProfile): File?
+
+    fun warmUp(profile: VoiceProfile) = Unit
 
     fun stop()
 

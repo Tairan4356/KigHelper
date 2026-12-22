@@ -172,8 +172,9 @@ class KigvpkTtsEngine(context: Context, val packDir: File) {
     private val env = OrtEnvironment.getEnvironment()
     private val session: OrtSession = env.createSession(
         voicePack.modelPath.absolutePath, OrtSession.SessionOptions().apply {
-            setIntraOpNumThreads(1)
+            setIntraOpNumThreads(TtsRuntimeTuning.recommendedCpuThreads())
             setInterOpNumThreads(1)
+            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
         })
 
     @Volatile
@@ -197,7 +198,7 @@ class KigvpkTtsEngine(context: Context, val packDir: File) {
         this.sentenceSilenceSec = sentenceSilenceSec.coerceIn(0f, 2f)
     }
 
-    fun synthesize(text: String, sentenceSilenceSec: Float = 0f): FloatArray {
+    fun synthesize(text: String, sentenceSilenceSec: Float = 0f, speakerId: Int = 0): FloatArray {
         val ids = toIds(text)
         if (ids.isEmpty()) return FloatArray(0)
 
@@ -222,8 +223,11 @@ class KigvpkTtsEngine(context: Context, val packDir: File) {
         }
         val sidName = session.inputNames.firstOrNull { it.contains("sid") }
         if (sidName != null) {
-            inputs[sidName] =
-                OnnxTensor.createTensor(env, LongBuffer.wrap(longArrayOf(0)), longArrayOf(1))
+            inputs[sidName] = OnnxTensor.createTensor(
+                env,
+                LongBuffer.wrap(longArrayOf(speakerId.coerceAtLeast(0).toLong())),
+                longArrayOf(1)
+            )
         }
 
         session.run(inputs).use { results ->

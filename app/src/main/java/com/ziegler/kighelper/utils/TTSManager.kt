@@ -111,14 +111,14 @@ class TTSManager(
 
         if (profile.engineOrDefault == VoiceEngineType.OFFLINE_NEURAL) {
             stopSystemTts()
-            when (val result = offlineNeuralTtsEngine.speak(content, profile)) {
+            when (val result = offlineNeuralTtsEngine.speak(content, profile, targetDevice)) {
                 is OfflineTtsResult.Handled -> return
                 is OfflineTtsResult.Fallback -> showFallbackToast(result.message)
             }
         }
         if (profile.engineOrDefault == VoiceEngineType.CLOUD_API) {
             stopSystemTts()
-            if (networkTtsEngine.speak(content, profile)) return
+            if (networkTtsEngine.speak(content, profile, targetDevice)) return
             showFallbackToast(UiText.resource(R.string.tts_fallback_network_config_incomplete))
         }
 
@@ -142,6 +142,15 @@ class TTSManager(
 
             VoiceEngineType.CLOUD_API -> networkTtsEngine.generateToCache(content, profile)
             VoiceEngineType.SYSTEM_TTS, VoiceEngineType.DISABLED -> null
+        }
+    }
+
+    /**
+     * 后台预热端侧 TTS 模型，消除首次点击短语卡片时的冷加载延迟。
+     */
+    fun warmUp(profile: VoiceProfile) {
+        if (profile.engineOrDefault == VoiceEngineType.OFFLINE_NEURAL) {
+            offlineNeuralTtsEngine.warmUp(profile)
         }
     }
 

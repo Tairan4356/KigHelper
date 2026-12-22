@@ -127,6 +127,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            // 后台异步预热当前激活的端侧 TTS 模型，避免首次朗读冷启动卡顿
+            val activeVoiceProfile = voiceViewModel.activeProfile
+            LaunchedEffect(activeVoiceProfile.engineOrDefault, activeVoiceProfile.modelId) {
+                ttsManager.warmUp(activeVoiceProfile)
+            }
+
             KigHelperTheme(
                 darkMode = settings.darkMode,
                 colorMode = settings.colorMode,
@@ -228,7 +234,9 @@ class MainActivity : ComponentActivity() {
         }
         audioPlayerManager.release()
         bluetoothLyricsController.release()
-        ttsManager.shutDown()
+        // TTSManager 为应用级 @Singleton，仅停止当前播放而不能销毁协程池，
+        // 避免切换语言或配置变更触发 Activity recreate() 后离线引擎永久失效。
+        ttsManager.stop()
         super.onDestroy()
     }
 

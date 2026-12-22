@@ -4,10 +4,18 @@ import android.content.Context
 import com.ziegler.kighelper.data.VoiceProfile
 import java.io.File
 import java.security.MessageDigest
+import java.util.UUID
 
-class SpeechAudioCache(context: Context) {
-    private val cacheDir = File(context.applicationContext.cacheDir, CACHE_DIR_NAME).apply {
-        mkdirs()
+class SpeechAudioCache internal constructor(
+    private val cacheDir: File, private val systemOutputFile: File?
+) {
+    constructor(context: Context) : this(
+        cacheDir = File(context.applicationContext.cacheDir, CACHE_DIR_NAME),
+        systemOutputFile = File(context.applicationContext.cacheDir, SYSTEM_OUTPUT_FILE)
+    )
+
+    init {
+        cacheDir.mkdirs()
     }
 
     fun resolve(text: String, profile: VoiceProfile, extraKey: String = ""): File {
@@ -18,18 +26,46 @@ class SpeechAudioCache(context: Context) {
         return resolve(text, profile, extraKey).takeIf { it.exists() && it.length() > 0L }
     }
 
+    /**
+     * 先写入临时文件再原子重命名，避免合成中途异常或进程终止在缓存中留下损坏音频。
+     */
+    fun writeWavAtomically(targetFile: File, chunks: List<FloatArray>, sampleRate: Int): File? {
+        if (chunks.isEmpty() || chunks.all { it.isEmpty() } || sampleRate <= 0) return null
+        targetFile.parentFile?.mkdirs()
+        val tempFile = File(targetFile.parentFile, "${targetFile.name}.${UUID.randomUUID()}.tmp")
+        return runCatching {
+            VoiceAudioProcessor.writeWavChunks(tempFile, chunks, sampleRate)
+            if (!tempFile.exists() || tempFile.length() <= 0L) {
+                tempFile.delete()
+                return null
+            }
+            if (targetFile.exists()) {
+                targetFile.delete()
+            }
+            if (!tempFile.renameTo(targetFile)) {
+                tempFile.copyTo(targetFile, overwrite = true)
+                tempFile.delete()
+            }
+            targetFile.takeIf { it.exists() && it.length() > 0L }
+        }.onFailure {
+            tempFile.delete()
+        }.getOrNull()
+    }
+
+    fun writeWavAtomically(targetFile: File, samples: FloatArray, sampleRate: Int): File? {
+        return writeWavAtomically(targetFile, listOf(samples), sampleRate)
+    }
+
     fun clear() {
         cacheDir.listFiles()?.forEach { it.delete() }
-        cacheDir.parentFile?.let { parent ->
-            File(parent, SYSTEM_OUTPUT_FILE).delete()
-        }
+        systemOutputFile?.delete()
     }
 
     fun cacheSizeBytes(): Long {
         return cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
     }
 
-    private fun cacheKey(text: String, profile: VoiceProfile, extraKey: String): String {
+    internal fun cacheKey(text: String, profile: VoiceProfile, extraKey: String): String {
         val rawKey = buildString {
             append(CACHE_VERSION)
             append('|')
@@ -40,6 +76,14 @@ class SpeechAudioCache(context: Context) {
             append(profile.speakerId)
             append('|')
             append(profile.toTtsParams())
+            append('|')
+            append(profile.pitch)
+            append('|')
+            append(profile.warmth)
+            append('|')
+            append(profile.expressiveness)
+            append('|')
+            append(profile.age)
             append('|')
             append(extraKey)
             append('|')
@@ -55,7 +99,7 @@ class SpeechAudioCache(context: Context) {
 
     private companion object {
         private const val CACHE_DIR_NAME = "tts_audio"
-        private const val CACHE_VERSION = "v2"
+        private const val CACHE_VERSION = "v3"
         private const val SYSTEM_OUTPUT_FILE = "tts_system_output.wav"
     }
 }

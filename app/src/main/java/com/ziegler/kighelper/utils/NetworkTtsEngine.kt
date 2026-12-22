@@ -1,6 +1,7 @@
 package com.ziegler.kighelper.utils
 
 import android.content.Context
+import android.media.AudioDeviceInfo
 import android.util.Log
 import com.google.gson.Gson
 import com.ziegler.kighelper.R
@@ -33,7 +34,6 @@ class NetworkTtsEngine(
     private val settingsRepository: SettingsRepository,
     private val onError: (UiText) -> Unit = {}
 ) {
-    private val appContext = context.applicationContext
     private val audioCache = SpeechAudioCache(context)
     private val audioPlayer = SpeechAudioPlayer()
     private val client =
@@ -43,10 +43,12 @@ class NetworkTtsEngine(
     private var requestToken: Long = 0L
 
     /** 朗读文本；成功处理（命中缓存并播放，或已发起异步合成）返回 true，配置缺失返回 false */
-    fun speak(text: String, profile: VoiceProfile): Boolean {
+    fun speak(
+        text: String, profile: VoiceProfile, targetDevice: AudioDeviceInfo? = null
+    ): Boolean {
         val cachedAudio = audioCache.getIfExists(text, profile, configSalt())
         if (cachedAudio != null) {
-            return audioPlayer.play(cachedAudio, resolvePreferredDevice())
+            return audioPlayer.play(cachedAudio, targetDevice ?: resolvePreferredDevice())
         }
         if (!networkTtsRepository.getConfig().isUsable) return false
 
@@ -54,9 +56,9 @@ class NetworkTtsEngine(
         engineScope.launch {
             runCatching {
                 val targetFile = audioCache.resolve(text, profile, configSalt())
-                synthesizeToFile(text, profile, targetFile)
+                synthesizeToFile(text, targetFile)
                 if (token == requestToken) {
-                    audioPlayer.play(targetFile, resolvePreferredDevice())
+                    audioPlayer.play(targetFile, targetDevice ?: resolvePreferredDevice())
                 }
             }.onFailure { error ->
                 Log.w(TAG, "network TTS synthesis failed", error)
@@ -73,7 +75,7 @@ class NetworkTtsEngine(
             if (!networkTtsRepository.getConfig().isUsable) return@withContext null
             val targetFile = audioCache.resolve(text, profile, configSalt())
             runCatching {
-                synthesizeToFile(text, profile, targetFile)
+                synthesizeToFile(text, targetFile)
                 targetFile.takeIf { it.exists() && it.length() > 0L }
             }.getOrNull()
         }
@@ -97,7 +99,7 @@ class NetworkTtsEngine(
         }
     }
 
-    private fun synthesizeToFile(text: String, profile: VoiceProfile, targetFile: File) {
+    private fun synthesizeToFile(text: String, targetFile: File) {
         val config = networkTtsRepository.getConfig()
         check(config.isUsable) { "Network TTS configuration is incomplete" }
         val payload = Gson().toJson(
@@ -124,7 +126,7 @@ class NetworkTtsEngine(
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun resolvePreferredDevice(): android.media.AudioDeviceInfo? {
+    private fun resolvePreferredDevice(): AudioDeviceInfo? {
         val settings =
             (settingsRepository.settings as kotlinx.coroutines.flow.StateFlow<com.ziegler.kighelper.data.AppSettings>).value
         return playbackDeviceProvider.resolveAudioDeviceInfo(settings.playbackDeviceId)
