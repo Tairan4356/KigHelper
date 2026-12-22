@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.utils.UpdateConfig
 import com.ziegler.kighelper.utils.UpdateManager
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @Composable
@@ -37,7 +38,7 @@ fun UpdateHandler(
             AlertDialog(
                 onDismissRequest = { viewModel.dismissUpdate() },
                 title = { Text(stringResource(R.string.update_available_title, info.versionName)) },
-                text = { Text(info.localizedUpdateContent(context)) },
+                text = { Text(info.updateContent) },
                 confirmButton = {
                     Button(onClick = {
                         val intent = Intent(Intent.ACTION_VIEW, info.downloadUrl.toUri())
@@ -60,15 +61,22 @@ class UpdateViewModel : ViewModel() {
     var updateInfo by mutableStateOf<UpdateConfig?>(null)
         private set
 
-    private var hasStartedCheck = false
+    private var checkedLanguageTag: String? = null
+    private var checkJob: Job? = null
 
     fun checkUpdateOnce(context: Context) {
-        if (hasStartedCheck) return
-        hasStartedCheck = true
-
         val appContext = context.applicationContext
-        viewModelScope.launch {
-            updateInfo = UpdateManager.checkUpdate(appContext)
+        val languageTag = UpdateManager.resolveLanguageTag(appContext)
+        if (checkedLanguageTag == languageTag && checkJob != null) return
+
+        val languageChanged = checkedLanguageTag != null && checkedLanguageTag != languageTag
+        checkedLanguageTag = languageTag
+        checkJob?.cancel()
+        if (languageChanged) {
+            updateInfo = null
+        }
+        checkJob = viewModelScope.launch {
+            updateInfo = UpdateManager.checkUpdate(appContext, languageTag)
         }
     }
 

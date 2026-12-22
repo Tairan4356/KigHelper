@@ -1,0 +1,6 @@
+{
+  "versionCode": 12,
+  "versionName": "1.4.1",
+  "updateContent": "1. Added zoom controls\n2. Added navigation bar customization\n3. Redesigned social card scanning\n4. Fixed some QR codes not being recognized\n5. Reduced app size",
+  "downloadUrl": "https://kighelper.pages.dev/"
+}

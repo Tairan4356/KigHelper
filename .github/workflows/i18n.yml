@@ -7,7 +7,6 @@ on:
       - "app/src/main/res/xml/locales_config.xml"
       - "app/src/main/assets/i18n/**"
       - "tools/**"
-      - "update.json"
       - "docs/i18n/**"
       - ".github/workflows/i18n.yml"
   push:
@@ -20,7 +19,6 @@ on:
       - "app/src/main/res/xml/locales_config.xml"
       - "app/src/main/assets/i18n/**"
       - "tools/**"
-      - "update.json"
       - "docs/i18n/**"
       - ".github/workflows/i18n.yml"
   workflow_dispatch:

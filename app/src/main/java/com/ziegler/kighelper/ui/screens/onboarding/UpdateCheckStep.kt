@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,7 +40,6 @@ fun UpdateCheckStep(
     viewModel: OnboardingViewModel, modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val updateInfo by viewModel.updateInfo.collectAsStateWithLifecycle()
     val isChecking by viewModel.isCheckingUpdate.collectAsStateWithLifecycle()
 
@@ -108,7 +106,7 @@ fun UpdateCheckStep(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = info.localizedUpdateContent(languageTag),
+                        text = info.updateContent,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Left

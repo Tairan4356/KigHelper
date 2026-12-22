@@ -165,6 +165,7 @@ fun OnboardingScreen(
     }
 
     LaunchedEffect(Unit) {
+        onboardingViewModel.refreshUpdateIfLanguageChanged()
         if (onboardingViewModel.pendingAdvanceAfterLocaleChange) {
             onboardingViewModel.pendingAdvanceAfterLocaleChange = false
             if (steps.size > 1) {

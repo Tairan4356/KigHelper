@@ -40,7 +40,7 @@ step. It automatically finds the repository root from the current directory, so 
 invoked from a subdirectory.
 
 The Java port uses only the JDK: DOM for Android XML and a small built-in JSON parser for
-`languages.json` and `update.json`. It does not need Gson, Gradle, or the Android SDK.
+`languages.json`. It does not need Gson, Gradle, or the Android SDK.
 
 ## Python workflow
 
@@ -68,5 +68,4 @@ python -m unittest discover -s tools -p "test_*.py"
 - `<plurals>` names, quantities, and the required `other` item.
 - `translatable="false"` and `formatted="false"`.
 - `languages.json`, `locales_config.xml`, and `values-*` directory consistency.
-- `update.json` language coverage and legacy single-string format.
 - Legacy `KigHelper` branding in user-visible strings.

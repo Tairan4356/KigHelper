@@ -133,12 +133,11 @@ Also verify:
 
 ## 8. Release sign-off
 
-| Check                                     | Owner      | Result |
-|-------------------------------------------|------------|--------|
-| Automated gates pass                      | maintainer | ☐      |
-| Device/OS matrix completed                | maintainer | ☐      |
-| All four locales smoke-tested             | maintainer | ☐      |
-| 320dp + 2.0x layout checked               | maintainer | ☐      |
-| TTS matrix checked                        | maintainer | ☐      |
-| `update.json` deployed with all languages | maintainer | ☐      |
-| Translation quality labels reviewed       | maintainer | ☐      |
+| Check                               | Owner      | Result |
+|-------------------------------------|------------|--------|
+| Automated gates pass                | maintainer | ☐      |
+| Device/OS matrix completed          | maintainer | ☐      |
+| All four locales smoke-tested       | maintainer | ☐      |
+| 320dp + 2.0x layout checked         | maintainer | ☐      |
+| TTS matrix checked                  | maintainer | ☐      |
+| Translation quality labels reviewed | maintainer | ☐      |

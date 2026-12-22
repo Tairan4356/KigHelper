@@ -65,7 +65,6 @@ public final class CheckI18n {
     private static final Path RES_DIR = ROOT.resolve("app/src/main/res");
     private static final Path LANGUAGES_FILE = ROOT.resolve("app/src/main/assets/i18n/languages.json");
     private static final Path LOCALES_CONFIG = RES_DIR.resolve("xml/locales_config.xml");
-    private static final Path UPDATE_JSON = ROOT.resolve("update.json");
 
     private CheckI18n() {
     }
@@ -134,7 +133,6 @@ public final class CheckI18n {
         }
 
         checkMetadata(report, languages);
-        checkUpdateJson(report, languages);
 
         List<StatusRow> rows = statusRows(languages, resources, base);
         if (showStatus || statusPath != null) {
@@ -805,44 +803,6 @@ public final class CheckI18n {
             }
         } catch (IOException exception) {
             report.error(rel(RES_DIR) + ": cannot list directory (" + exception.getMessage() + ")");
-        }
-    }
-
-    private static void checkUpdateJson(Report report, List<Language> languages) {
-        Object data = readJson(UPDATE_JSON, report);
-        Map<String, Object> root = asObject(data);
-        if (root == null) {
-            if (data != null) {
-                report.error(rel(UPDATE_JSON) + ": expected a JSON object");
-            }
-            return;
-        }
-        Object content = root.get("updateContent");
-        if (content instanceof String) {
-            report.warning(rel(UPDATE_JSON) + ": legacy single-language updateContent; use an object " + "keyed by language tag");
-            return;
-        }
-        Map<String, Object> bodies = asObject(content);
-        if (bodies == null) {
-            report.error(rel(UPDATE_JSON) + ": updateContent must be an object or string");
-            return;
-        }
-        Object english = bodies.get("en");
-        if (!(english instanceof String) || ((String) english).trim().isEmpty()) {
-            report.error(rel(UPDATE_JSON) + ": updateContent must provide an 'en' fallback");
-        }
-        for (Map.Entry<String, Object> entry : bodies.entrySet()) {
-            String key = entry.getKey();
-            if (!BCP47_RE.matcher(key).matches()) {
-                report.error(rel(UPDATE_JSON) + ": invalid updateContent key '" + key + "'");
-            }
-            if (!(entry.getValue() instanceof String) || ((String) entry.getValue()).trim().isEmpty()) {
-                report.error(rel(UPDATE_JSON) + ": updateContent['" + key + "'] must be non-empty");
-            }
-        }
-        Set<String> declaredTags = languages.stream().map(language -> language.tag).collect(Collectors.toCollection(TreeSet::new));
-        for (String tag : new TreeSet<>(difference(declaredTags, bodies.keySet()))) {
-            report.warning(rel(UPDATE_JSON) + ": updateContent has no '" + tag + "' body; the app will fall back to English");
         }
     }
 

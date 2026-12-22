@@ -8,7 +8,6 @@ Checks performed:
   * Plural resources keep the same name and always provide ``other``.
   * ``translatable="false"`` entries are not translated.
   * ``languages.json`` matches ``res/values-*`` and ``locales_config.xml``.
-  * ``update.json`` provides a body for every supported language.
 
 Usage:
   python tools/check_i18n.py
@@ -34,7 +33,6 @@ ROOT = Path(__file__).resolve().parents[1]
 RES_DIR = ROOT / "app" / "src" / "main" / "res"
 LANGUAGES_FILE = ROOT / "app" / "src" / "main" / "assets" / "i18n" / "languages.json"
 LOCALES_CONFIG = RES_DIR / "xml" / "locales_config.xml"
-UPDATE_JSON = ROOT / "update.json"
 
 PLACEHOLDER_RE = re.compile(
     r"%(?:(\d+)\$)?([-+0#,(]*)(\d+)?(?:\.(\d+))?([tT][A-Za-z]|[A-Za-z])"
@@ -121,9 +119,9 @@ def read_json(path: Path, report: Report) -> object | None:
         with path.open("r", encoding="utf-8") as handle:
             return json.load(handle)
     except FileNotFoundError:
-        report.error(f"{path.relative_to(ROOT)}: file not found")
+        report.error(f"{rel(path)}: file not found")
     except json.JSONDecodeError as exc:
-        report.error(f"{path.relative_to(ROOT)}: invalid JSON ({exc})")
+        report.error(f"{rel(path)}: invalid JSON ({exc})")
     return None
 
 
@@ -514,37 +512,6 @@ def check_metadata(report: Report, languages: list[Language]) -> None:
             )
 
 
-def check_update_json(report: Report, languages: list[Language]) -> None:
-    data = read_json(UPDATE_JSON, report)
-    if not isinstance(data, dict):
-        if data is not None:
-            report.error(f"{rel(UPDATE_JSON)}: expected a JSON object")
-        return
-    content = data.get("updateContent")
-    if isinstance(content, str):
-        report.warning(
-            f"{rel(UPDATE_JSON)}: legacy single-language updateContent; "
-            "use an object keyed by language tag"
-        )
-        return
-    if not isinstance(content, dict):
-        report.error(f"{rel(UPDATE_JSON)}: updateContent must be an object or string")
-        return
-    if not content.get("en"):
-        report.error(f"{rel(UPDATE_JSON)}: updateContent must provide an 'en' fallback")
-    declared_tags = {language.tag for language in languages}
-    for key, value in content.items():
-        if not isinstance(key, str) or not BCP47_RE.match(key):
-            report.error(f"{rel(UPDATE_JSON)}: invalid updateContent key {key!r}")
-        if not isinstance(value, str) or not value.strip():
-            report.error(f"{rel(UPDATE_JSON)}: updateContent['{key}'] must be non-empty")
-    for tag in sorted(declared_tags - set(content)):
-        report.warning(
-            f"{rel(UPDATE_JSON)}: updateContent has no '{tag}' body; "
-            "the app will fall back to English"
-        )
-
-
 def check_legacy_brand(report: Report, resource: ResourceFile) -> None:
     for name, text in sorted(resource.strings.items()):
         if any(brand in text for brand in LEGACY_BRANDS):
@@ -694,7 +661,6 @@ def main() -> int:
         check_locale(report, language.tag, base, resource)
 
     check_metadata(report, languages)
-    check_update_json(report, languages)
 
     rows = status_rows(languages, resources, base)
     if args.status or args.write_status:

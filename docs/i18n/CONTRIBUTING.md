@@ -61,7 +61,6 @@ The checker validates:
 - `<plurals>` names, quantities, and the required `other` item.
 - `translatable="false"` entries.
 - `languages.json`, `locales_config.xml`, and `values-*` directories.
-- `update.json` language coverage.
 - Legacy `KigHelper` branding in user-visible strings.
 
 Run the Android build after resource changes:

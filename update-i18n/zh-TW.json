@@ -1,0 +1,6 @@
+{
+  "versionCode": 12,
+  "versionName": "1.4.1",
+  "updateContent": "1. 新增變焦控制\n2. 新增自訂導覽列設定\n3. 重構擴列卡片掃描頁\n4. 修正部分 QR Code 無法辨識的問題\n5. 最佳化應用程式大小",
+  "downloadUrl": "https://kighelper.pages.dev/"
+}

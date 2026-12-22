@@ -3,13 +3,14 @@ package com.ziegler.kighelper.utils
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import com.google.gson.JsonElement
+import com.google.gson.JsonParser
 import com.ziegler.kighelper.i18n.AppLocaleStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -19,47 +20,57 @@ import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 data class UpdateConfig(
-    val versionCode: Int, val versionName: String,
-    /** 语言标签 -> 更新正文；空字符串键表示旧版单语言正文。 */
-    val updateContent: Map<String, String>, val downloadUrl: String
-) {
-    /**
-     * 依次匹配应用语言、主语言和英文；旧版单语言字段直接返回。
-     * 不在数据层固定语言，避免切换应用语言后仍显示旧文案。
-     */
-    fun localizedUpdateContent(context: Context): String {
-        val tag = AppLocaleStore.readTag(context) ?: AppLocaleStore.systemLanguageTag(context)
-        return localizedUpdateContent(tag)
-    }
-
-    /** 欢迎页预览语言时直接传入当前 Compose 配置的语言标签。 */
-    fun localizedUpdateContent(languageTag: String): String {
-        if (updateContent.isEmpty()) return ""
-        updateContent[""]?.let { return it }
-        val normalized = AppLocaleStore.normalizeTag(languageTag) ?: languageTag
-        return updateContent[normalized] ?: updateContent[normalized.substringBefore('-')]
-        ?: updateContent["en"] ?: updateContent.values.first()
-    }
-}
+    val versionCode: Int,
+    val versionName: String,
+    val updateContent: String,
+    val downloadUrl: String
+)
 
 /**
- * 更新管理器：负责从远程 JSON 获取版本信息并与本地对比
+ * 更新管理器：负责从远程 JSON 获取版本信息并与本地对比。
+ *
+ * 简体中文直接请求根目录的 `update.json`（同时保留原结构供未国际化的旧版本读取）；
+ * 其他语言请求 `update/<languageTag>.json`。
  */
 object UpdateManager {
     private const val TAG = "UpdateManager"
-    private val UPDATE_URLS = listOf(
-        "https://gitee.com/tairan_4356/kig-helper/raw/master/update.json",
-        "https://raw.giteeusercontent.com/tairan_4356/kig-helper/raw/master/update.json"
+    private const val SOURCE_LANGUAGE_TAG = "zh-CN"
+    private const val LEGACY_UPDATE_FILE = "update.json"
+    private const val LOCALIZED_UPDATE_DIR = "update"
+    private val UPDATE_BASE_URLS = listOf(
+        "https://gitee.com/tairan_4356/kig-helper/raw/master/",
+        "https://raw.giteeusercontent.com/tairan_4356/kig-helper/raw/master/"
     )
     private val client = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS).dns(UpdateDns).build()
 
+    /** 当前应用语言；跟随系统且系统语言不受支持时回退到英文。 */
+    internal fun resolveLanguageTag(context: Context): String {
+        val tag = AppLocaleStore.readTag(context) ?: AppLocaleStore.systemLanguageTag(context)
+        return AppLocaleStore.normalizeTag(tag) ?: AppLocaleStore.DEFAULT_LANGUAGE_TAG
+    }
+
+    internal fun updateFileForLanguage(languageTag: String?): String {
+        val normalized = AppLocaleStore.normalizeTag(languageTag)
+            ?: AppLocaleStore.DEFAULT_LANGUAGE_TAG
+        return if (normalized == SOURCE_LANGUAGE_TAG) {
+            LEGACY_UPDATE_FILE
+        } else {
+            "$LOCALIZED_UPDATE_DIR/$normalized.json"
+        }
+    }
+
     suspend fun checkUpdate(context: Context): UpdateConfig? {
+        return checkUpdate(context, resolveLanguageTag(context))
+    }
+
+    internal suspend fun checkUpdate(context: Context, languageTag: String): UpdateConfig? {
         return withContext(Dispatchers.IO) {
             val appContext = context.applicationContext
             val currentVersionCode = getAppVersionCode(appContext)
-            for (url in UPDATE_URLS) {
-                val config = fetchUpdateConfig(url) ?: continue
+            val fileName = updateFileForLanguage(languageTag)
+            for (baseUrl in UPDATE_BASE_URLS) {
+                val config = fetchUpdateConfig(baseUrl + fileName) ?: continue
                 if (config.versionCode.toLong() > currentVersionCode) {
                     return@withContext config
                 }
@@ -87,28 +98,21 @@ object UpdateManager {
         }
     }
 
-    private fun parseUpdateConfig(json: String): UpdateConfig {
-        val jsonObject = JSONObject(json)
+    internal fun parseUpdateConfig(json: String): UpdateConfig {
+        val jsonObject = JsonParser.parseString(json).asJsonObject
         return UpdateConfig(
-            versionCode = jsonObject.getInt("versionCode"),
-            versionName = jsonObject.getString("versionName"),
-            updateContent = parseUpdateContent(jsonObject.opt("updateContent")),
-            downloadUrl = jsonObject.getString("downloadUrl")
+            versionCode = jsonObject.get("versionCode").asInt,
+            versionName = jsonObject.get("versionName").asString,
+            updateContent = parseUpdateContent(jsonObject.get("updateContent")),
+            downloadUrl = jsonObject.get("downloadUrl").asString
         )
     }
 
-    private fun parseUpdateContent(value: Any?): Map<String, String> {
-        return when (value) {
-            is JSONObject -> buildMap {
-                value.keys().forEach { key ->
-                    val localized = value.optString(key).takeIf { it.isNotBlank() }
-                    if (localized != null) put(key, localized)
-                }
-            }
-
-            is String -> if (value.isBlank()) emptyMap() else mapOf("" to value)
-            else -> emptyMap()
+    private fun parseUpdateContent(element: JsonElement?): String {
+        if (element == null || !element.isJsonPrimitive || !element.asJsonPrimitive.isString) {
+            return ""
         }
+        return element.asString.takeIf { it.isNotBlank() } ?: ""
     }
 
     private fun getAppVersionCode(context: Context): Long {
