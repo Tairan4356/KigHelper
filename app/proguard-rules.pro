@@ -34,7 +34,7 @@
 # release 混淆如果改名这些字段或方法，native 层会拿到 null 并直接 abort。
 -keep class com.k2fsa.sherpa.onnx.** { *; }
 -dontwarn com.k2fsa.sherpa.onnx.**
--keep class com.ziegler.kighelper.utils.SherpaAudioChunkCallback {
+-keep class com.ziegler.kighelper.utils.voice.SherpaAudioChunkCallback {
     public java.lang.Integer invoke(float[]);
 }
 

@@ -21,9 +21,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.ziegler.kighelper.R
-import com.ziegler.kighelper.data.VoiceEngineType
+import com.ziegler.kighelper.data.voice.VoiceEngineType
 import com.ziegler.kighelper.ui.screens.settings.SettingConnectedButtonGroup
-import com.ziegler.kighelper.utils.OfflineVoiceModelFormat
+import com.ziegler.kighelper.utils.voice.OfflineVoiceModelFormat
 
 /**
  * 引擎选择器组件

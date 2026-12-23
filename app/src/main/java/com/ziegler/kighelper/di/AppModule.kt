@@ -1,18 +1,18 @@
 package com.ziegler.kighelper.di
 
 import android.content.Context
-import com.ziegler.kighelper.data.NetworkTtsRepository
 import com.ziegler.kighelper.data.PhraseRepository
 import com.ziegler.kighelper.data.PlaybackDeviceProvider
 import com.ziegler.kighelper.data.SettingsRepository
-import com.ziegler.kighelper.data.SharedPreferencesNetworkTtsRepository
 import com.ziegler.kighelper.data.SharedPreferencesPhraseRepository
-import com.ziegler.kighelper.data.SharedPreferencesVoiceProfileRepository
-import com.ziegler.kighelper.data.VoiceProfileRepository
-import com.ziegler.kighelper.utils.BundledOnnxEngineInstaller
+import com.ziegler.kighelper.data.voice.NetworkTtsRepository
+import com.ziegler.kighelper.data.voice.SharedPreferencesNetworkTtsRepository
+import com.ziegler.kighelper.data.voice.SharedPreferencesVoiceProfileRepository
+import com.ziegler.kighelper.data.voice.VoiceProfileRepository
 import com.ziegler.kighelper.utils.NotificationHelper
-import com.ziegler.kighelper.utils.OnnxEngineInstaller
-import com.ziegler.kighelper.utils.TTSManager
+import com.ziegler.kighelper.utils.voice.BundledOnnxEngineInstaller
+import com.ziegler.kighelper.utils.voice.OnnxEngineInstaller
+import com.ziegler.kighelper.utils.voice.TTSManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

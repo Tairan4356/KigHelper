@@ -35,8 +35,8 @@ import com.ziegler.kighelper.ui.navigation.homeRoute
 import com.ziegler.kighelper.ui.theme.KigHelperTheme
 import com.ziegler.kighelper.utils.AudioPlayerManager
 import com.ziegler.kighelper.utils.NotificationHelper
-import com.ziegler.kighelper.utils.TTSManager
 import com.ziegler.kighelper.utils.VolumeKeyDispatcher
+import com.ziegler.kighelper.utils.voice.TTSManager
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 

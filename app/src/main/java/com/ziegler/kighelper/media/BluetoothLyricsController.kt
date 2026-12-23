@@ -23,7 +23,7 @@ import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.SettingsRepository
 import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.utils.NotificationActionReceiver
-import com.ziegler.kighelper.utils.TTSManager
+import com.ziegler.kighelper.utils.voice.TTSManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
@@ -139,10 +139,10 @@ class BluetoothLyricsController @Inject constructor(
 
     private fun buildPlayingState(): PlaybackState {
         return PlaybackState.Builder().setActions(
-                PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_STOP
-            ).setState(
-                PlaybackState.STATE_PLAYING, 0L, 1f, SystemClock.elapsedRealtime()
-            ).build()
+            PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_STOP
+        ).setState(
+            PlaybackState.STATE_PLAYING, 0L, 1f, SystemClock.elapsedRealtime()
+        ).build()
     }
 
     private fun scheduleClear(timeoutSeconds: Long) {
@@ -157,8 +157,8 @@ class BluetoothLyricsController @Inject constructor(
         runCatching {
             session.setPlaybackState(
                 PlaybackState.Builder().setState(
-                        PlaybackState.STATE_STOPPED, 0L, 0f, SystemClock.elapsedRealtime()
-                    ).build()
+                    PlaybackState.STATE_STOPPED, 0L, 0f, SystemClock.elapsedRealtime()
+                ).build()
             )
             session.setMetadata(null)
             session.isActive = false

@@ -32,11 +32,11 @@ import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.RemoteAssets
 import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.i18n.asString
-import com.ziegler.kighelper.utils.OfflineVoiceModelStatus
-import com.ziegler.kighelper.utils.OnnxEngineInstallPhase
-import com.ziegler.kighelper.utils.OnnxEngineState
-import com.ziegler.kighelper.utils.TtsLanguageResolver
-import com.ziegler.kighelper.utils.canonicalLanguageBucket
+import com.ziegler.kighelper.utils.voice.OfflineVoiceModelStatus
+import com.ziegler.kighelper.utils.voice.OnnxEngineInstallPhase
+import com.ziegler.kighelper.utils.voice.OnnxEngineState
+import com.ziegler.kighelper.utils.voice.TtsLanguageResolver
+import com.ziegler.kighelper.utils.voice.canonicalLanguageBucket
 import java.util.Locale
 
 /**

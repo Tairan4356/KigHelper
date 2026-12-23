@@ -12,10 +12,10 @@ import com.ziegler.kighelper.data.FontRepository
 import com.ziegler.kighelper.data.PlaybackDevice
 import com.ziegler.kighelper.data.PlaybackDeviceProvider
 import com.ziegler.kighelper.data.SettingsRepository
-import com.ziegler.kighelper.data.TtsLanguageOption
 import com.ziegler.kighelper.data.camera.CameraAppInfo
 import com.ziegler.kighelper.data.camera.CameraAppResolver
 import com.ziegler.kighelper.data.camera.CameraProvider
+import com.ziegler.kighelper.data.voice.TtsLanguageOption
 import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.utils.FontManager
 import com.ziegler.kighelper.utils.InstalledFont

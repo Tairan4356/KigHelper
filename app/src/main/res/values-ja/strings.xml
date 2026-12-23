@@ -611,46 +611,36 @@
     <string name="timeline_clear">消去</string>
 
     <!-- Voice: model picker -->
-    <string name="voice_model_picker_title">オンデバイスモデルを選択</string>
-    <string name="voice_model_card_click">タップしてモデルを選択またはインポート</string>
     <string name="voice_model_current">現在のモデル：%1$s</string>
-    <string name="voice_model_partial">ONNX 重みはインポート済みですが、不足しています：%1$s</string>
-    <string name="voice_model_not_selected">モデル未インストール</string>
+    <string name="voice_model_not_selected">モデル未選択</string>
     <string name="voice_model_frontend_hint">テキストフロントエンドファイルがないと中国語をモデルトークンに変換できず、オンデバイス推論はシステム TTS にフォールバックします。</string>
-    <string name="voice_model_engine_required">このモデルには共有音素データ（espeak-ng-data）が必要です。モデル選択画面でダウンロードしてください。</string>
-    <string name="voice_model_engine_not_configured">このモデルには共有音素データ（espeak-ng-data）が必要ですが、このバージョンではダウンロード URL が設定されていません。</string>
-    <string name="voice_model_user_imported">インポートしたモデル</string>
-    <string name="voice_model_manual_install">手動インストール</string>
+    <string name="voice_model_engine_required">このモデルには音素データが必要です。先にモデル選択画面でダウンロードしてください。</string>
+    <string name="voice_model_engine_not_configured">このモデルには音素データが必要ですが、このバージョンではダウンロード URL が設定されていません。</string>
     <string name="voice_model_download_url">モデルアーカイブのダウンロード URL</string>
-    <string name="voice_model_import_archive">アーカイブをインポート</string>
-    <string name="voice_model_import_files">ファイル</string>
+    <string name="voice_model_import_files">ファイルをインポート</string>
     <string name="voice_model_import_folder">フォルダをインポート</string>
-    <string name="voice_model_import_auto_hint">アーカイブ（.zip / .tar.bz2 / .kigvpk）、複数選択した生モデルファイル（.onnx + .onnx.json など）、または展開済みフォルダを選ぶだけで形式を自動判別します。</string>
-    <string name="voice_model_advanced_options">詳細オプション（形式を手動指定）</string>
-    <string name="voice_model_advanced_current_format">現在：%1$s</string>
+    <string name="voice_model_import_auto_hint">オンデバイスエンジンは Sherpa-ONNX を使用し、VITS、Piper、Kokoro、Matcha、Kitten モデルに対応しています。</string>
+    <string name="voice_model_advanced_options">モデル形式</string>
+    <string name="voice_model_advanced_current_format">%1$s</string>
     <string name="voice_model_download_archive">アーカイブをダウンロード</string>
     <string name="voice_model_installing_progress">モデルパックをインストール中（%1$d%%）…</string>
     <string name="voice_model_installing_prepare">モデルパックのインストールを準備中…</string>
-    <string name="voice_engine_title">共有音素データ（espeak-ng-data）が必要です</string>
-    <string name="voice_engine_installed_hint">共有音素データはインストール済みです。Piper、Kokoro、Kitten モデルで共有して利用できます。</string>
-    <string name="voice_engine_not_installed_hint">一部のモデルは共有音素データ（espeak-ng-data）を利用します。一度ダウンロードすれば複数モデルで共有できます。</string>
+    <string name="voice_engine_title">音素データが必要です</string>
+    <string name="voice_engine_installed_hint">音素データはインストール済みです</string>
+    <string name="voice_engine_not_installed_hint">一部のインストール済みモデルには音素データが必要です。先にダウンロードしてください。</string>
     <string name="voice_engine_download">音素データをダウンロード</string>
-    <string name="voice_engine_failed">音素データのインストールに失敗しました：%1$s</string>
     <string name="voice_engine_downloading">音素データをダウンロード中…</string>
     <string name="voice_engine_verifying">音素データを検証中…</string>
     <string name="voice_engine_installing">音素データをインストール中…</string>
-    <string name="voice_model_needs_engine">先に共有音素データをダウンロードしてください</string>
+    <string name="voice_model_needs_engine">先に音素データをダウンロードしてください</string>
     <string name="voice_model_needs_engine_short">音素データ必要</string>
-    <string name="voice_model_installed_format">インストール済み · %1$s</string>
     <string name="voice_model_missing">不足：%1$s</string>
     <string name="voice_model_incomplete">インストール不完全</string>
     <string name="voice_model_selected">選択済み</string>
-    <string name="voice_model_select">選択</string>
     <string name="voice_model_delete">モデルを削除</string>
     <string name="voice_model_fill_files">不足ファイルを補完</string>
     <string name="voice_model_install">インストール</string>
     <string name="voice_model_partial_after_import">ONNX はインポート済みですが、まだ不足しています：%1$s</string>
-    <string name="voice_model_meta">%1$s · 話者：%2$d</string>
     <string name="voice_model_compliance_title">モデル使用に関する注意</string>
     <string name="voice_model_compliance_body">続行する前に、インポートまたはダウンロードするモデルが合法的な入手元であり、ライセンスが本アプリでのオフラインオンデバイス推論を許可し、無断の音声クローンや制限されたデータを含まないことを確認してください。</string>
     <string name="voice_model_compliance_confirm">確認しました</string>
@@ -679,7 +669,6 @@
     <string name="voice_preset_import_model_missing">プリセットが参照するオンデバイスモデルがインストールされていないか利用できません：%1$s。先にモデルをインストールしてからインポートしてください。</string>
     <string name="voice_preset_share_subject">着ぐ声 音声プリセット：%1$s</string>
     <string name="voice_preset_share_chooser">音声設定ファイルを共有</string>
-    <string name="voice_format_kigtts">KIGTTS トレーナー形式</string>
 
     <!-- Voice settings screen -->
     <string name="voice_import_zip_message">モデルアーカイブをインポート中（数分かかる場合があります）</string>
@@ -712,11 +701,6 @@
     <string name="voice_pitch">ピッチ</string>
     <string name="voice_warmth">暖かさ</string>
     <string name="voice_expressiveness">表現力</string>
-    <string name="voice_kigvpk_params">KIGVPK パラメータ</string>
-    <string name="voice_intonation_range">抑揚の幅</string>
-    <string name="voice_intonation_strength">抑揚の強さ</string>
-    <string name="voice_model_speed">モデル速度</string>
-    <string name="voice_sentence_pause">文末の間</string>
     <string name="voice_pregen_section">プリセットフレーズ音声</string>
     <string name="voice_pregen_desc">設定済みのプリセットフレーズの音声を一括生成してキャッシュし、フレーズをタップしたときに直接再生します。システム TTS エンジンは事前生成に対応していません。</string>
     <string name="voice_pregen_button_running">生成中…</string>
@@ -756,7 +740,7 @@
     <string name="card_template_final_white">終焉ホワイト</string>
     <string name="voice_engine_disabled">オフ</string>
     <string name="voice_engine_system_tts">システム</string>
-    <string name="voice_engine_offline">オンデバイスモデル</string>
+    <string name="voice_engine_offline">モデル</string>
 
     <string name="voice_profile_summary">%1$s · 話者 %2$d · 速度 %3$d%%</string>
 
@@ -801,21 +785,18 @@
     <string name="voice_format_kigvpk">KIGVPK</string>
     <string name="voice_format_unsupported">未対応</string>
     <string name="voice_import_folder_none">モデルフォルダが選択されていません</string>
-    <string name="voice_model_unsupported_checkpoint">PyTorch の学習チェックポイント（.pth / .ckpt / .safetensors）には対応していません。エクスポート済みの ONNX 音声モデルをインポートしてください。</string>
+    <string name="voice_model_unsupported_checkpoint">学習用チェックポイントファイルには対応していません。ONNX 音声モデルをインポートしてください。</string>
     <string name="voice_model_unsupported_format">このモデルパッケージの形式を認識できないか、未対応です。対応している ONNX 音声モデルパッケージをインポートしてください。</string>
-    <string name="voice_model_matcha_missing_vocoder">Matcha モデルを検出しましたが、ボコーダー（vocos や hifigan などの .onnx）が見つかりません。</string>
-    <string name="voice_model_installed_needs_espeak">%1$s をインストールしましたが、共有音素データ（espeak-ng-data）のダウンロードが未完了です。オンライン時にダウンロードしてください。</string>
+    <string name="voice_model_matcha_missing_vocoder">Matcha モデルを検出しましたが、ボコーダーファイルが見つかりません。</string>
+    <string name="voice_model_installed_needs_espeak">%1$s をインストールしましたが、音素データのダウンロードが完了していません。オンライン時にダウンロードしてください。</string>
     <string name="voice_model_format_mismatch">モデルファイルは %1$s のようですが、現在は %2$s として登録されています。削除して正しい形式で再インポートしてください。</string>
-    <string name="voice_model_piper_missing_frontend">Piper モデルには sherpa-onnx 変換パックが必要です：espeak-ng-data がありません</string>
     <string name="voice_model_imported_description">インポートしたオンデバイス音声モデル</string>
     <string name="voice_model_catalog_description">k2-fsa/sherpa-onnx が公開している中国語 VITS オンデバイス TTS モデル</string>
     <string name="voice_model_imported_default_name">インポートしたモデル</string>
     <string name="voice_model_import_unreadable">選択したモデルアーカイブを読み取れませんでした</string>
     <string name="voice_model_imported">%1$s をインポートしました</string>
     <string name="voice_model_import_failed">モデルアーカイブをインポートできませんでした</string>
-    <string name="voice_model_config_missing">インストール可能なモデル設定が見つかりません</string>
     <string name="voice_model_installed">%1$s をインストールしました</string>
-    <string name="voice_model_source_missing_files">モデル配布元にファイルがありません：%1$s</string>
     <string name="voice_model_url_invalid">有効な http または https のダウンロード URL を入力してください</string>
     <string name="voice_model_downloaded_installed">%1$s をダウンロードしてインストールしました</string>
     <string name="voice_model_download_failed">モデルのダウンロードに失敗しました</string>
@@ -828,7 +809,6 @@
     <string name="voice_model_archive_empty">モデルアーカイブにインポート可能なファイルがありません</string>
     <string name="voice_model_onnx_missing">アーカイブに .onnx モデルファイルが見つかりません</string>
     <string name="voice_model_partial_import">ONNX の重みはインポートしましたが、次のファイルが不足しています：%1$s。対応するテキストフロントエンドを追加するまでモデルは実行できません。</string>
-    <string name="voice_model_format_mismatch_import">選択した形式がアーカイブと一致しません：検出された形式は %1$s、選択した形式は %2$s です。正しい形式に切り替えて再インポートしてください。</string>
     <string name="voice_model_file_download_failed">%1$s のダウンロードに失敗：HTTP %2$d</string>
     <string name="voice_model_file_too_large">%1$s が大きすぎるため、インストールを中止しました</string>
     <string name="voice_model_file_empty">%1$s のダウンロード内容が空です</string>
@@ -841,7 +821,7 @@
     <string name="tts_fallback_format_unsupported">このモデル形式はサポートされていません。システム TTS に切り替えました。</string>
     <string name="tts_fallback_model_failed">オンデバイス TTS モデルの実行に失敗しました。システム TTS に切り替えました。</string>
     <string name="tts_fallback_compatibility">%1$s システム TTS に切り替えました。</string>
-    <string name="tts_fallback_engine_missing">共有音素データ（espeak-ng-data）がインストールされていません。モデル画面でダウンロードしてください。システム TTS に切り替えました。</string>
+    <string name="tts_fallback_engine_missing">音素データがインストールされていません。モデル画面でダウンロードしてください。システム TTS に切り替えました。</string>
     <string name="tts_fallback_preflight_failed">オンデバイス TTS モデルの検証に失敗しました。システム TTS に切り替えました。</string>
     <string name="tts_fallback_engine_not_ready">TTS エンジンの準備ができていません。しばらくしてから再試行してください。</string>
     <string name="tts_fallback_synthesis_failed">オンデバイス TTS の合成に失敗しました。</string>
@@ -850,18 +830,15 @@
     <string name="tts_fallback_language_unsupported">インストール済みのオンデバイスモデルは %1$s に対応していません。システム TTS に切り替えました。</string>
     <string name="tts_language_unavailable">TTS 言語 %1$s は利用できません。システムの TTS 設定を確認してください。</string>
 
-    <string name="voice_model_filter_all">すべて</string>
     <string name="voice_model_filter_zh">中国語</string>
     <string name="voice_model_filter_ja">日本語</string>
     <string name="voice_model_filter_en">英語</string>
-    <string name="voice_model_filter_empty">この言語のオンデバイスモデルはまだありません。システム TTS が自動的に使用されます。</string>
-    <string name="voice_language_routing_title">多言語自動ルーティング</string>
-    <string name="voice_language_routing_desc">言語に応じて導入済みモデルを自動切替し</string>
+    <string name="voice_language_routing_title">言語を自動切替</string>
+    <string name="voice_language_routing_desc">テキストの言語に応じてモデルを自動切替</string>
     <string name="voice_language_routing_no_languages">対応言語を持つ導入済みモデルがありません。未対応言語はシステム TTS へ切替わります。</string>
     <string name="voice_language_routing_auto">自動</string>
     <string name="voice_language_routing_pick_title">%1$s の優先オンデバイスモデル</string>
     <string name="voice_model_select_entry_title">モデルを選択</string>
-    <string name="voice_model_select_entry_installed_count">%1$d 件のモデルをインストール済み（タップして管理）</string>
     <string name="voice_model_install_entry_title">モデルをインストール</string>
     <string name="voice_model_select_dialog_title">モデルを選択</string>
     <string name="voice_model_install_dialog_title">モデルをインストール</string>
@@ -871,15 +848,10 @@
     <string name="voice_model_installed_empty">オンデバイスモデルがまだインストールされていません。オンライン導入またはローカルからインポートしてください。</string>
     <string name="voice_model_go_install">モデルをインストールへ</string>
     <string name="voice_model_speakers_count">話者 %1$d 名</string>
-    <string name="voice_model_storage_with_cache">%1$s（キャッシュ %2$s 含む）</string>
-    <string name="voice_model_preview_action">モデルプレビューを再生</string>
     <string name="voice_model_preview_failed">このモデルのプレビュー音声を再生できませんでした。</string>
     <string name="voice_model_generating_preview">モデルプレビュー音声を生成中…</string>
     <string name="voice_model_alias_edit">別名を編集</string>
-    <string name="voice_model_alias_dialog_title">モデルの別名</string>
-    <string name="voice_model_alias_original_label">元の名前：%1$s</string>
-    <string name="voice_model_alias_hint">別名・メモ（空欄で元の名前を表示）</string>
-    <string name="voice_model_alias_clear">別名をクリア</string>
+    <string name="voice_model_alias_dialog_title">モデル名を変更</string>
     <string name="voice_model_delete_confirm_title">モデルを削除しますか？</string>
     <string name="voice_model_delete_confirm_body">「%1$s」とこのモデルの音声キャッシュ（合計 %2$s）を削除しますか？</string>
     <string name="voice_model_checksum_failed">アーカイブの SHA-256 検証に失敗しました。再試行してください。</string>

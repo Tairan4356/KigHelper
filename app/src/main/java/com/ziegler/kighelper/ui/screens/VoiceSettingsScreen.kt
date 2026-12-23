@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -23,22 +21,16 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -62,12 +54,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ziegler.kighelper.R
-import com.ziegler.kighelper.data.NetworkTtsConfig
-import com.ziegler.kighelper.data.VoiceEngineType
-import com.ziegler.kighelper.data.VoiceProfile
-import com.ziegler.kighelper.i18n.AppLocaleStore
+import com.ziegler.kighelper.data.voice.VoiceEngineType
+import com.ziegler.kighelper.data.voice.VoiceProfile
 import com.ziegler.kighelper.ui.VoiceViewModel
-import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 import com.ziegler.kighelper.ui.screens.settings.SettingSection
 import com.ziegler.kighelper.ui.screens.voice.EngineSelector
 import com.ziegler.kighelper.ui.screens.voice.ModelComplianceDialog
@@ -77,27 +66,30 @@ import com.ziegler.kighelper.ui.screens.voice.ModelInstallerEntryCard
 import com.ziegler.kighelper.ui.screens.voice.ModelSelectorDialog
 import com.ziegler.kighelper.ui.screens.voice.ModelSelectorEntryCard
 import com.ziegler.kighelper.ui.screens.voice.NetworkApiConfigCard
+import com.ziegler.kighelper.ui.screens.voice.VoiceParamsSection
+import com.ziegler.kighelper.ui.screens.voice.VoicePregenSection
 import com.ziegler.kighelper.ui.screens.voice.VoicePresetPickerDialog
-import com.ziegler.kighelper.ui.screens.voice.VoicePresetSummaryCard
-import com.ziegler.kighelper.ui.screens.voice.VoiceSlider
+import com.ziegler.kighelper.ui.screens.voice.VoiceSettingsActionResult
+import com.ziegler.kighelper.ui.screens.voice.VoiceSpeakerSlider
 import com.ziegler.kighelper.ui.screens.voice.deleteVoiceModel
 import com.ziegler.kighelper.ui.screens.voice.downloadModelArchive
+import com.ziegler.kighelper.ui.screens.voice.formatStorageSize
 import com.ziegler.kighelper.ui.screens.voice.importModelFiles
 import com.ziegler.kighelper.ui.screens.voice.importModelFolder
 import com.ziegler.kighelper.ui.screens.voice.importVoicePresetConfig
 import com.ziegler.kighelper.ui.screens.voice.installRemoteVoiceModel
+import com.ziegler.kighelper.ui.screens.voice.resolvePreviewSentence
 import com.ziegler.kighelper.ui.screens.voice.shareVoicePresetFile
-import com.ziegler.kighelper.utils.OfflineVoiceModelFormat
-import com.ziegler.kighelper.utils.OfflineVoiceModelInstaller
-import com.ziegler.kighelper.utils.OfflineVoiceModelManager
-import com.ziegler.kighelper.utils.OfflineVoiceModelStatus
-import com.ziegler.kighelper.utils.SpeechAudioCache
-import com.ziegler.kighelper.utils.canonicalLanguageBucket
+import com.ziegler.kighelper.ui.screens.voice.synthFingerprint
+import com.ziegler.kighelper.utils.voice.OfflineVoiceModelFormat
+import com.ziegler.kighelper.utils.voice.OfflineVoiceModelInstaller
+import com.ziegler.kighelper.utils.voice.OfflineVoiceModelManager
+import com.ziegler.kighelper.utils.voice.SpeechAudioCache
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
+import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
@@ -106,9 +98,9 @@ fun VoiceSettingsScreen(
     viewModel: VoiceViewModel,
     onBack: () -> Unit,
     onPreview: (String) -> Unit,
-    onSynthesizeOnly: suspend (String, VoiceProfile) -> java.io.File? = { _, _ -> null },
-    onEnsureModelPreview: suspend (String) -> java.io.File? = { null },
-    onPlayPreviewFile: (java.io.File, () -> Unit) -> Boolean = { _, _ -> false },
+    onSynthesizeOnly: suspend (String, VoiceProfile) -> File? = { _, _ -> null },
+    onEnsureModelPreview: suspend (String) -> File? = { null },
+    onPlayPreviewFile: (File, () -> Unit) -> Boolean = { _, _ -> false },
     onStopPreviewAudio: () -> Unit = {},
     onModelDeleted: (String) -> Unit = {},
     onWarmUpProfile: (VoiceProfile) -> Unit = {}
@@ -152,41 +144,55 @@ fun VoiceSettingsScreen(
             ?: modelStatuses.firstOrNull { it.isReady }
     val supportsPregen =
         profile.engineOrDefault == VoiceEngineType.OFFLINE_NEURAL || profile.engineOrDefault == VoiceEngineType.CLOUD_API
-    val cacheSize = remember(cacheRefreshKey) {
-        audioCache.cacheSizeBytes()
-    }
+    val cacheSize = remember(cacheRefreshKey) { audioCache.cacheSizeBytes() }
     val coroutineScope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
+    fun launchModelInstall(
+        startMessage: String,
+        openLocalTab: Boolean = false,
+        action: suspend (onProgress: (Float) -> Unit) -> VoiceSettingsActionResult
+    ) {
+        if (openLocalTab) {
+            installerInitialTab = 0
+            showModelInstaller = true
+        }
+        isInstalling = true
+        installProgress = 0f
+        coroutineScope.launch {
+            installMessage = startMessage
+            val result = action { installProgress = it * 0.92f }
+            result.installedModelId?.let { installedId ->
+                installProgress = 0.95f
+                installMessage = resources.getString(R.string.voice_model_generating_preview)
+                onEnsureModelPreview(installedId)
+            }
+            installProgress = 1f
+            installMessage = result.message
+            if (result.shouldRefreshModels) {
+                modelRefreshKey++
+            }
+            isInstalling = false
+        }
+    }
 
     val fileImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         if (uris.isNotEmpty()) {
-            installerInitialTab = 0
-            showModelInstaller = true
-            isInstalling = true
-            installProgress = 0f
-            coroutineScope.launch {
-                installMessage = resources.getString(R.string.voice_import_zip_message)
-                val result = importModelFiles(
+            launchModelInstall(
+                startMessage = resources.getString(R.string.voice_import_zip_message),
+                openLocalTab = true
+            ) { onProgress ->
+                importModelFiles(
                     uris = uris,
                     forcedFormat = selectedImportFormat,
                     installer = modelInstaller,
                     modelManager = modelManager,
                     viewModel = viewModel,
                     currentSpeakerId = profile.speakerId,
-                    onProgress = { installProgress = it * 0.92f })
-                result.installedModelId?.let { installedId ->
-                    installProgress = 0.95f
-                    installMessage = resources.getString(R.string.voice_model_generating_preview)
-                    onEnsureModelPreview(installedId)
-                }
-                installProgress = 1f
-                installMessage = result.message
-                if (result.shouldRefreshModels) {
-                    modelRefreshKey++
-                }
-                isInstalling = false
+                    onProgress = onProgress
+                )
             }
         } else {
             installerInitialTab = 0
@@ -199,31 +205,19 @@ fun VoiceSettingsScreen(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { treeUri ->
         if (treeUri != null) {
-            installerInitialTab = 0
-            showModelInstaller = true
-            isInstalling = true
-            installProgress = 0f
-            coroutineScope.launch {
-                installMessage = resources.getString(R.string.voice_import_zip_message)
-                val result = importModelFolder(
+            launchModelInstall(
+                startMessage = resources.getString(R.string.voice_import_zip_message),
+                openLocalTab = true
+            ) { onProgress ->
+                importModelFolder(
                     treeUri = treeUri,
                     forcedFormat = selectedImportFormat,
                     installer = modelInstaller,
                     modelManager = modelManager,
                     viewModel = viewModel,
                     currentSpeakerId = profile.speakerId,
-                    onProgress = { installProgress = it * 0.92f })
-                result.installedModelId?.let { installedId ->
-                    installProgress = 0.95f
-                    installMessage = resources.getString(R.string.voice_model_generating_preview)
-                    onEnsureModelPreview(installedId)
-                }
-                installProgress = 1f
-                installMessage = result.message
-                if (result.shouldRefreshModels) {
-                    modelRefreshKey++
-                }
-                isInstalling = false
+                    onProgress = onProgress
+                )
             }
         } else {
             installerInitialTab = 0
@@ -331,9 +325,7 @@ fun VoiceSettingsScreen(
                                     arrayOf("application/json", "text/*", "*/*")
                                 )
                             }, leadingIcon = {
-                                Icon(
-                                    Icons.Filled.FileOpen, contentDescription = null
-                                )
+                                Icon(Icons.Filled.FileOpen, contentDescription = null)
                             })
                             DropdownMenuItem(text = {
                                 Text(stringResource(R.string.voice_share_preset))
@@ -344,9 +336,7 @@ fun VoiceSettingsScreen(
                                     content = viewModel.exportActiveProfile(modelManager)
                                 )
                             }, leadingIcon = {
-                                Icon(
-                                    Icons.Filled.Share, contentDescription = null
-                                )
+                                Icon(Icons.Filled.Share, contentDescription = null)
                             })
                         }
                         DropdownMenuItem(text = {
@@ -413,32 +403,11 @@ fun VoiceSettingsScreen(
                                         showModelInstaller = true
                                     })
                                 if (activeModelStatus?.pack?.supportsSpeakerSelection == true) {
-                                    val clampedSpeaker = profile.speakerId.coerceIn(
-                                        0, activeModelStatus.pack.speakerCount - 1
-                                    )
-                                    val speakerMeta =
-                                        activeModelStatus.pack.speakerMeta(clampedSpeaker)
-                                    val speakerValueText = if (speakerMeta != null) {
-                                        val tags = speakerMeta.tags.takeIf { it.isNotEmpty() }
-                                            ?.joinToString(" · ")
-                                        if (tags != null) {
-                                            "${speakerMeta.name} (#$clampedSpeaker · $tags)"
-                                        } else {
-                                            "${speakerMeta.name} (#$clampedSpeaker)"
-                                        }
-                                    } else {
-                                        "$clampedSpeaker / ${activeModelStatus.pack.speakerCount - 1}"
-                                    }
-                                    VoiceSlider(
-                                        title = stringResource(R.string.voice_speaker),
-                                        valueText = speakerValueText,
-                                        value = clampedSpeaker.toFloat(),
-                                        valueRange = 0f..(activeModelStatus.pack.speakerCount - 1).toFloat(),
-                                        steps = (activeModelStatus.pack.speakerCount - 2).coerceAtLeast(
-                                            0
-                                        ),
-                                        onValueChange = {
-                                            viewModel.updateActiveProfile(speakerId = it.roundToInt())
+                                    VoiceSpeakerSlider(
+                                        activeModelStatus = activeModelStatus,
+                                        speakerId = profile.speakerId,
+                                        onSpeakerChange = {
+                                            viewModel.updateActiveProfile(speakerId = it)
                                         })
                                 }
                             }
@@ -469,136 +438,29 @@ fun VoiceSettingsScreen(
                 }
                 if (profile.engineOrDefault != VoiceEngineType.DISABLED) {
                     item {
-                        SettingSection(
-                            title = stringResource(R.string.voice_voice_params),
-                            icon = Icons.Filled.Tune
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                VoicePresetSummaryCard(
-                                    activeProfile = profile,
-                                    importMessage = presetMessage,
-                                    onClick = { showPresetPicker = true })
-                                ExpressiveOutlinedTextField(
-                                    value = profile.name,
-                                    onValueChange = { viewModel.updateActiveProfile(name = it) },
-                                    label = { Text(stringResource(R.string.voice_preset_name)) },
-                                    lineLimits = TextFieldLineLimits.SingleLine,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                FilledTonalButton(
-                                    onClick = viewModel::resetActiveProfileParameters,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Icon(Icons.Filled.Refresh, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(stringResource(R.string.voice_reset_params))
-                                }
-                                VoiceSlider(
-                                    title = stringResource(R.string.voice_age),
-                                    valueText = when {
-                                        profile.age < 0.35f -> stringResource(R.string.voice_age_younger)
-                                        profile.age > 0.68f -> stringResource(R.string.voice_age_mature)
-                                        else -> stringResource(R.string.voice_age_natural)
-                                    },
-                                    value = profile.age,
-                                    valueRange = 0f..1f,
-                                    onValueChange = { viewModel.updateActiveProfile(age = it) })
-                                VoiceSlider(
-                                    title = stringResource(R.string.voice_speed),
-                                    valueText = "${(profile.speechRate * 100).roundToInt()}%",
-                                    value = profile.speechRate,
-                                    valueRange = 0.75f..1.25f,
-                                    onValueChange = {
-                                        viewModel.updateActiveProfile(speechRate = it)
-                                    })
-                                VoiceSlider(
-                                    title = stringResource(R.string.voice_pitch),
-                                    valueText = "${(profile.pitch * 100).roundToInt()}%",
-                                    value = profile.pitch,
-                                    valueRange = 0.85f..1.15f,
-                                    onValueChange = {
-                                        viewModel.updateActiveProfile(pitch = it)
-                                    })
-                                VoiceSlider(
-                                    title = stringResource(R.string.voice_warmth),
-                                    valueText = "${(profile.warmth * 100).roundToInt()}%",
-                                    value = profile.warmth,
-                                    valueRange = 0f..1f,
-                                    onValueChange = {
-                                        viewModel.updateActiveProfile(warmth = it)
-                                    })
-                                VoiceSlider(
-                                    title = stringResource(R.string.voice_expressiveness),
-                                    valueText = "${(profile.expressiveness * 100).roundToInt()}%",
-                                    value = profile.expressiveness,
-                                    valueRange = 0f..1f,
-                                    onValueChange = {
-                                        viewModel.updateActiveProfile(expressiveness = it)
-                                    })
-                            }
-                        }
+                        VoiceParamsSection(
+                            profile = profile,
+                            presetMessage = presetMessage,
+                            onOpenPresetPicker = { showPresetPicker = true },
+                            onNameChange = { viewModel.updateActiveProfile(name = it) },
+                            onResetParams = viewModel::resetActiveProfileParameters,
+                            onAgeChange = { viewModel.updateActiveProfile(age = it) },
+                            onSpeedChange = { viewModel.updateActiveProfile(speechRate = it) },
+                            onPitchChange = { viewModel.updateActiveProfile(pitch = it) },
+                            onWarmthChange = { viewModel.updateActiveProfile(warmth = it) },
+                            onExpressivenessChange = {
+                                viewModel.updateActiveProfile(expressiveness = it)
+                            })
                     }
                     if (supportsPregen) {
                         item {
-                            SettingSection(
-                                title = stringResource(R.string.voice_pregen_section),
-                                icon = Icons.Filled.RecordVoiceOver
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Text(
-                                        stringResource(R.string.voice_pregen_desc),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Button(
-                                        onClick = ::generateAllPresetPhraseVoices,
-                                        enabled = !isPreGenerating,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        if (isPreGenerating) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.width(20.dp), strokeWidth = 2.dp
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                        }
-                                        Text(
-                                            if (isPreGenerating) {
-                                                stringResource(R.string.voice_pregen_button_running)
-                                            } else {
-                                                stringResource(R.string.voice_pregen_button)
-                                            }
-                                        )
-                                    }
-                                    preGenMessage?.let {
-                                        Text(
-                                            text = it,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                stringResource(R.string.voice_pregen_auto_title),
-                                                style = MaterialTheme.typography.bodyMedium
-                                            )
-                                            Text(
-                                                stringResource(R.string.voice_pregen_auto_desc),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        Switch(
-                                            checked = autoPregenEnabled,
-                                            onCheckedChange = viewModel::setAutoPregenEnabled
-                                        )
-                                    }
-                                }
-                            }
+                            VoicePregenSection(
+                                isPreGenerating = isPreGenerating,
+                                preGenMessage = preGenMessage,
+                                autoPregenEnabled = autoPregenEnabled,
+                                onGenerateAll = ::generateAllPresetPhraseVoices,
+                                onAutoPregenChange = viewModel::setAutoPregenEnabled
+                            )
                         }
                     }
                 }
@@ -634,7 +496,7 @@ fun VoiceSettingsScreen(
             text = {
                 Text(
                     stringResource(
-                        R.string.voice_clear_cache_message, cacheSize.formatBytes()
+                        R.string.voice_clear_cache_message, formatStorageSize(cacheSize)
                     )
                 )
             },
@@ -660,39 +522,19 @@ fun VoiceSettingsScreen(
     pendingInstallAction?.let { installAction ->
         ModelComplianceDialog(onDismiss = { pendingInstallAction = null }, onConfirm = {
             when (installAction) {
-                is ModelInstallAction.ImportFiles -> {
-                    fileImportLauncher.launch(arrayOf("*/*"))
-                }
-
-                is ModelInstallAction.ImportFolder -> {
-                    folderImportLauncher.launch(null)
-                }
-
+                is ModelInstallAction.ImportFiles -> fileImportLauncher.launch(arrayOf("*/*"))
+                is ModelInstallAction.ImportFolder -> folderImportLauncher.launch(null)
                 is ModelInstallAction.DownloadArchive -> {
-                    isInstalling = true
-                    installProgress = 0f
-                    coroutineScope.launch {
-                        installMessage = resources.getString(
-                            R.string.voice_download_install_message
-                        )
-                        val result = downloadModelArchive(
+                    launchModelInstall(
+                        startMessage = resources.getString(R.string.voice_download_install_message)
+                    ) { onProgress ->
+                        downloadModelArchive(
                             url = downloadUrl,
                             forcedFormat = selectedImportFormat,
                             installer = modelInstaller,
                             viewModel = viewModel,
-                            onProgress = { installProgress = it * 0.92f })
-                        result.installedModelId?.let { installedId ->
-                            installProgress = 0.95f
-                            installMessage =
-                                resources.getString(R.string.voice_model_generating_preview)
-                            onEnsureModelPreview(installedId)
-                        }
-                        installProgress = 1f
-                        installMessage = result.message
-                        if (result.shouldRefreshModels) {
-                            modelRefreshKey++
-                        }
-                        isInstalling = false
+                            onProgress = onProgress
+                        )
                     }
                 }
             }
@@ -786,98 +628,18 @@ fun VoiceSettingsScreen(
             onImportFolderClick = { pendingInstallAction = ModelInstallAction.ImportFolder },
             onDownloadClick = { pendingInstallAction = ModelInstallAction.DownloadArchive },
             onInstallRemote = { entry ->
-                isInstalling = true
-                installProgress = 0f
-                coroutineScope.launch {
-                    installMessage = resources.getString(
-                        R.string.voice_download_install_message
-                    )
-                    val result = installRemoteVoiceModel(
+                launchModelInstall(
+                    startMessage = resources.getString(R.string.voice_download_install_message)
+                ) { onProgress ->
+                    installRemoteVoiceModel(
                         entry = entry,
                         installer = modelInstaller,
                         viewModel = viewModel,
                         currentSpeakerId = profile.speakerId,
-                        onProgress = { installProgress = it * 0.92f })
-                    result.installedModelId?.let { installedId ->
-                        installProgress = 0.95f
-                        installMessage =
-                            resources.getString(R.string.voice_model_generating_preview)
-                        onEnsureModelPreview(installedId)
-                    }
-                    installProgress = 1f
-                    installMessage = result.message
-                    if (result.shouldRefreshModels) {
-                        modelRefreshKey++
-                    }
-                    isInstalling = false
+                        onProgress = onProgress
+                    )
                 }
             },
             onDismiss = { showModelInstaller = false })
-    }
-}
-
-private fun VoiceProfile.synthFingerprint(networkConfig: NetworkTtsConfig): String {
-    return buildString {
-        append(engineOrDefault.name).append('|')
-        append(modelId.orEmpty()).append('|')
-        append(speakerId).append('|')
-        append(age).append('|')
-        append(speechRate).append('|')
-        append(pitch).append('|')
-        append(warmth).append('|')
-        append(expressiveness).append('|')
-        append(isAutoLanguageRoutingEnabled).append('|')
-        languageOverridesOrEmpty.entries.sortedBy { it.key }.forEach { (lang, binding) ->
-            append(lang).append('=').append(binding.modelId).append(':').append(binding.speakerId)
-                .append(';')
-        }
-        if (engineOrDefault == VoiceEngineType.CLOUD_API) {
-            append(networkConfig.baseUrl).append('|')
-            append(networkConfig.modelId).append('|')
-            append(networkConfig.voiceId)
-        }
-    }
-}
-
-/**
- * 试听时按当前端侧模型支持的语言匹配试听句，避免在中文界面下试听英文/日文模型时误触发跨语言回退。
- */
-private fun resolvePreviewSentence(
-    context: android.content.Context,
-    resources: android.content.res.Resources,
-    profile: VoiceProfile,
-    activeModelStatus: OfflineVoiceModelStatus?
-): String {
-    if (profile.engineOrDefault != VoiceEngineType.OFFLINE_NEURAL || activeModelStatus == null || !activeModelStatus.isReady || activeModelStatus.isLanguageUnknown) {
-        return resources.getString(R.string.voice_preview_text)
-    }
-    val appTag = AppLocaleStore.readTag(context) ?: AppLocaleStore.systemLanguageTag(context)
-    if (activeModelStatus.supportsLanguage(appTag)) {
-        return resources.getString(R.string.voice_preview_text)
-    }
-    val primaryLang = activeModelStatus.supportedLanguages.firstOrNull().orEmpty()
-    val targetTag = when {
-        primaryLang.equals("zh-TW", ignoreCase = true) || primaryLang.equals(
-            "zh-HK",
-            ignoreCase = true
-        ) -> "zh-TW"
-
-        canonicalLanguageBucket(primaryLang) == "zh" -> "zh-CN"
-        canonicalLanguageBucket(primaryLang) == "ja" -> "ja"
-        canonicalLanguageBucket(primaryLang) == "en" -> "en"
-        else -> return resources.getString(R.string.voice_preview_text)
-    }
-    return runCatching {
-        val config = android.content.res.Configuration(context.resources.configuration)
-        config.setLocale(java.util.Locale.forLanguageTag(targetTag))
-        context.createConfigurationContext(config).getString(R.string.voice_preview_text)
-    }.getOrElse { resources.getString(R.string.voice_preview_text) }
-}
-
-private fun Long.formatBytes(): String {
-    return when {
-        this >= 1024 * 1024 -> "%.1f MB".format(this / (1024f * 1024f))
-        this >= 1024 -> "%.1f KB".format(this / 1024f)
-        else -> "$this B"
     }
 }

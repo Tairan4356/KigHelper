@@ -6,15 +6,15 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.ziegler.kighelper.R
-import com.ziegler.kighelper.data.VoiceEngineType
+import com.ziegler.kighelper.data.voice.VoiceEngineType
 import com.ziegler.kighelper.ui.VoicePresetImportResult
 import com.ziegler.kighelper.ui.VoiceViewModel
-import com.ziegler.kighelper.utils.ModelInstallResult
-import com.ziegler.kighelper.utils.OfflineVoiceModelFormat
-import com.ziegler.kighelper.utils.OfflineVoiceModelInstaller
-import com.ziegler.kighelper.utils.OfflineVoiceModelManager
-import com.ziegler.kighelper.utils.OfflineVoiceModelStatus
-import com.ziegler.kighelper.utils.RemoteVoiceModelCatalogEntry
+import com.ziegler.kighelper.utils.voice.ModelInstallResult
+import com.ziegler.kighelper.utils.voice.OfflineVoiceModelFormat
+import com.ziegler.kighelper.utils.voice.OfflineVoiceModelInstaller
+import com.ziegler.kighelper.utils.voice.OfflineVoiceModelManager
+import com.ziegler.kighelper.utils.voice.OfflineVoiceModelStatus
+import com.ziegler.kighelper.utils.voice.RemoteVoiceModelCatalogEntry
 import java.io.File
 
 internal sealed class ModelInstallAction {

@@ -299,9 +299,9 @@ def check_untranslatable(
 def check_locale(
     report: Report, tag: str, base: ResourceFile, locale: ResourceFile
 ) -> None:
-    missing_strings = sorted(set(base.strings) - set(locale.strings))
+    missing_strings = sorted(set(base.strings) - base.untranslatable - set(locale.strings))
     extra_strings = sorted(set(locale.strings) - set(base.strings))
-    missing_plurals = sorted(set(base.plurals) - set(locale.plurals))
+    missing_plurals = sorted(set(base.plurals) - base.untranslatable - set(locale.plurals))
     extra_plurals = sorted(set(locale.plurals) - set(base.plurals))
 
     for name in missing_strings:

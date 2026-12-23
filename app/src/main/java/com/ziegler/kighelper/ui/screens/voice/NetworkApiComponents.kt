@@ -23,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ziegler.kighelper.R
-import com.ziegler.kighelper.data.NetworkTtsConfig
+import com.ziegler.kighelper.data.voice.NetworkTtsConfig
 import com.ziegler.kighelper.ui.components.ExpressiveOutlinedSecureTextField
 import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 

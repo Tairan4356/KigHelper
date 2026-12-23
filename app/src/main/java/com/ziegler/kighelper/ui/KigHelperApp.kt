@@ -50,8 +50,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.Phrase
-import com.ziegler.kighelper.data.VoiceProfile
 import com.ziegler.kighelper.data.camera.CameraProvider
+import com.ziegler.kighelper.data.voice.VoiceProfile
 import com.ziegler.kighelper.ui.components.SocialCardShareSheet
 import com.ziegler.kighelper.ui.navigation.AppBottomBar
 import com.ziegler.kighelper.ui.navigation.AppNavigationRail

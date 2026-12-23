@@ -2,6 +2,9 @@ package com.ziegler.kighelper.data
 
 import android.content.Context
 import com.ziegler.kighelper.R
+import com.ziegler.kighelper.data.voice.DEFAULT_PROFILE_ID
+import com.ziegler.kighelper.data.voice.VoiceEngineType
+import com.ziegler.kighelper.data.voice.VoiceProfile
 
 /**
  * 新安装用户的默认内容。

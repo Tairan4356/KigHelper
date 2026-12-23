@@ -29,7 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.AppSettings
-import com.ziegler.kighelper.data.TtsLanguageOption
+import com.ziegler.kighelper.data.voice.TtsLanguageOption
 import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.ui.SettingsViewModel
 import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField

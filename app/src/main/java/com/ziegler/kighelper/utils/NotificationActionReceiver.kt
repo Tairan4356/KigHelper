@@ -6,9 +6,10 @@ import android.content.Intent
 import android.util.Log
 import com.ziegler.kighelper.data.PlaybackDeviceProvider
 import com.ziegler.kighelper.data.SettingsRepository
-import com.ziegler.kighelper.data.SharedPreferencesVoiceProfileRepository
-import com.ziegler.kighelper.data.VoiceProfile
+import com.ziegler.kighelper.data.voice.SharedPreferencesVoiceProfileRepository
+import com.ziegler.kighelper.data.voice.VoiceProfile
 import com.ziegler.kighelper.media.BluetoothLyricsController
+import com.ziegler.kighelper.utils.voice.TTSManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
