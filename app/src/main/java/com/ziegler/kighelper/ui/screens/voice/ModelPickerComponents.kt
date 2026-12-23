@@ -1,5 +1,7 @@
 package com.ziegler.kighelper.ui.screens.voice
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +16,8 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -25,13 +29,16 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.lhtstudio.kigtts.app.data.EspeakData
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.RemoteAssets
 import com.ziegler.kighelper.i18n.asString
@@ -54,9 +61,7 @@ fun OfflineModelStatusCard(
     val isPartial = activeModelStatus?.isPartiallyInstalled == true
     val compatibilityIssue = activeModelStatus?.runtimeCompatibilityIssue
     val needsEspeakData =
-        activeModelStatus?.pack?.format == OfflineVoiceModelFormat.KIGVPK && !EspeakData.isReady(
-            context
-        )
+        activeModelStatus != null && isReady && !activeModelStatus.hasAvailableEspeakData(context)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -147,13 +152,14 @@ fun ModelPickerDialog(
     isInstalling: Boolean,
     installProgress: Float,
     installMessage: String?,
-    selectedImportFormat: OfflineVoiceModelFormat,
+    selectedImportFormat: OfflineVoiceModelFormat?,
     downloadUrl: String,
     onnxEngineState: OnnxEngineState,
     onInstallEngine: () -> Unit,
-    onImportFormatSelect: (OfflineVoiceModelFormat) -> Unit,
+    onImportFormatSelect: (OfflineVoiceModelFormat?) -> Unit,
     onDownloadUrlChange: (String) -> Unit,
-    onImportClick: () -> Unit,
+    onImportFilesClick: () -> Unit,
+    onImportFolderClick: () -> Unit,
     onDownloadClick: () -> Unit,
     onDismiss: () -> Unit,
     onSelect: (RemoteVoiceModelCatalogEntry) -> Unit,
@@ -161,7 +167,13 @@ fun ModelPickerDialog(
     onDeleteModel: (OfflineVoiceModelStatus) -> Unit,
     onInstall: (RemoteVoiceModelCatalogEntry) -> Unit
 ) {
+    val context = LocalContext.current
     val engineReady = onnxEngineState is OnnxEngineState.Installed
+    var showAdvancedOptions by remember { mutableStateOf(false) }
+    val anyInstalledNeedsEspeak = remember(modelStatuses, engineReady) {
+        modelStatuses.any { it.isReady && !it.hasAvailableEspeakData(context) }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.voice_model_picker_title)) },
@@ -175,13 +187,15 @@ fun ModelPickerDialog(
                 }
                 items(remoteModelCatalog, key = { it.pack.id }) { entry ->
                     val status = modelStatuses.firstOrNull { it.pack.id == entry.pack.id }
+                    val needsEspeak =
+                        status != null && status.isReady && !status.hasAvailableEspeakData(context)
                     RemoteModelItem(
                         entry = entry,
                         selected = entry.pack.id == activeModelId,
                         installed = status?.isReady == true,
                         partiallyInstalled = status?.isPartiallyInstalled == true,
                         isInstalling = isInstalling,
-                        engineReady = engineReady,
+                        needsEspeak = needsEspeak,
                         onSelect = { onSelect(entry) },
                         onInstall = { onInstall(entry) })
                 }
@@ -200,9 +214,16 @@ fun ModelPickerDialog(
                             status = status,
                             selected = status.pack.id == activeModelId,
                             isInstalling = isInstalling,
-                            engineReady = engineReady,
+                            needsEspeak = status.isReady && !status.hasAvailableEspeakData(context),
                             onSelect = { onSelectStatus(status) },
                             onDelete = { onDeleteModel(status) })
+                    }
+                }
+                if (anyInstalledNeedsEspeak && !engineReady) {
+                    item {
+                        EspeakDataInstallCard(
+                            state = onnxEngineState, onInstall = onInstallEngine
+                        )
                     }
                 }
                 item {
@@ -214,49 +235,94 @@ fun ModelPickerDialog(
                 }
                 item {
                     Text(
-                        text = stringResource(R.string.voice_model_format_hint),
-                        style = MaterialTheme.typography.titleSmall
+                        text = stringResource(R.string.voice_model_import_auto_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 item {
-                    ImportFormatSelector(
-                        selected = selectedImportFormat, onSelect = onImportFormatSelect
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = onImportFilesClick,
+                            enabled = !isInstalling,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.voice_model_import_files))
+                        }
+                        OutlinedButton(
+                            onClick = onImportFolderClick,
+                            enabled = !isInstalling,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.voice_model_import_folder))
+                        }
+                    }
+                }
+                item {
+                    ExpressiveOutlinedTextField(
+                        value = downloadUrl,
+                        onValueChange = onDownloadUrlChange,
+                        label = { Text(stringResource(R.string.voice_model_download_url)) },
+                        enabled = !isInstalling,
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
-                val needsOnnxEngine =
-                    selectedImportFormat == OfflineVoiceModelFormat.KIGVPK && !engineReady
-                if (needsOnnxEngine) {
-                    item {
-                        OnnxEngineInstallCard(
-                            state = onnxEngineState, onInstall = onInstallEngine
-                        )
+                item {
+                    OutlinedButton(
+                        onClick = onDownloadClick,
+                        enabled = !isInstalling && downloadUrl.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.voice_model_download_archive))
                     }
-                } else {
-                    item {
-                        ExpressiveOutlinedTextField(
-                            value = downloadUrl,
-                            onValueChange = onDownloadUrlChange,
-                            label = { Text(stringResource(R.string.voice_model_download_url)) },
-                            enabled = !isInstalling,
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            modifier = Modifier.fillMaxWidth()
+                }
+                item {
+                    val currentFormatLabel = selectedImportFormat?.let {
+                        stringResource(it.labelRes)
+                    } ?: stringResource(R.string.voice_format_auto)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                         )
-                    }
-                    item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = onImportClick,
-                                enabled = !isInstalling,
-                                modifier = Modifier.weight(1f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showAdvancedOptions = !showAdvancedOptions },
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(stringResource(R.string.voice_model_import_archive))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.voice_model_advanced_options),
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.voice_model_advanced_current_format,
+                                            currentFormatLabel
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    imageVector = if (showAdvancedOptions) {
+                                        Icons.Filled.ExpandLess
+                                    } else {
+                                        Icons.Filled.ExpandMore
+                                    }, contentDescription = null
+                                )
                             }
-                            OutlinedButton(
-                                onClick = onDownloadClick,
-                                enabled = !isInstalling,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(R.string.voice_model_download_archive))
+                            AnimatedVisibility(visible = showAdvancedOptions) {
+                                ImportFormatSelector(
+                                    selected = selectedImportFormat, onSelect = onImportFormatSelect
+                                )
                             }
                         }
                     }
@@ -307,7 +373,7 @@ fun ModelPickerDialog(
 }
 
 @Composable
-private fun OnnxEngineInstallCard(
+private fun EspeakDataInstallCard(
     state: OnnxEngineState, onInstall: () -> Unit
 ) {
     Card(
@@ -390,11 +456,10 @@ fun ImportedModelItem(
     status: OfflineVoiceModelStatus,
     selected: Boolean,
     isInstalling: Boolean,
-    engineReady: Boolean,
+    needsEspeak: Boolean,
     onSelect: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val needsEngine = status.pack.format == OfflineVoiceModelFormat.KIGVPK && !engineReady
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -409,7 +474,7 @@ fun ImportedModelItem(
                 Text(status.pack.name, style = MaterialTheme.typography.titleSmall)
                 Text(
                     text = when {
-                        needsEngine -> stringResource(R.string.voice_model_needs_engine)
+                        needsEspeak -> stringResource(R.string.voice_model_needs_engine)
                         compatibilityIssue != null -> compatibilityIssue.asString()
                         status.isReady -> stringResource(
                             R.string.voice_model_installed_format,
@@ -428,11 +493,11 @@ fun ImportedModelItem(
             }
             OutlinedButton(
                 onClick = onSelect,
-                enabled = !isInstalling && !needsEngine && status.isReady && status.runtimeCompatibilityIssue == null
+                enabled = !isInstalling && !needsEspeak && status.isReady && status.runtimeCompatibilityIssue == null
             ) {
                 Text(
                     when {
-                        needsEngine -> stringResource(R.string.voice_model_needs_engine_short)
+                        needsEspeak -> stringResource(R.string.voice_model_needs_engine_short)
                         selected -> stringResource(R.string.voice_model_selected)
                         else -> stringResource(R.string.voice_model_select)
                     }
@@ -461,11 +526,10 @@ fun RemoteModelItem(
     installed: Boolean,
     partiallyInstalled: Boolean,
     isInstalling: Boolean,
-    engineReady: Boolean,
+    needsEspeak: Boolean,
     onSelect: () -> Unit,
     onInstall: () -> Unit
 ) {
-    val needsEngine = entry.pack.format == OfflineVoiceModelFormat.KIGVPK && !engineReady
     Card(
         modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
@@ -488,11 +552,11 @@ fun RemoteModelItem(
                 }
                 OutlinedButton(
                     onClick = if (installed) onSelect else onInstall,
-                    enabled = !isInstalling && !needsEngine,
+                    enabled = !isInstalling && !needsEspeak,
                 ) {
                     Text(
                         when {
-                            needsEngine -> stringResource(R.string.voice_model_needs_engine_short)
+                            needsEspeak -> stringResource(R.string.voice_model_needs_engine_short)
                             installed && selected -> stringResource(R.string.voice_model_selected)
                             installed -> stringResource(R.string.voice_model_select)
                             partiallyInstalled -> stringResource(R.string.voice_model_fill_files)
@@ -503,7 +567,7 @@ fun RemoteModelItem(
             }
             Text(
                 when {
-                    needsEngine -> stringResource(R.string.voice_model_needs_engine)
+                    needsEspeak -> stringResource(R.string.voice_model_needs_engine)
                     partiallyInstalled -> stringResource(
                         R.string.voice_model_partial_after_import,
                         entry.pack.requiredFiles.filterNot { it == "config.json" }.joinToString()

@@ -1,7 +1,6 @@
 package com.ziegler.kighelper.utils
 
 import android.content.Context
-import androidx.core.content.edit
 import com.lhtstudio.kigtts.app.data.EspeakData
 import com.lhtstudio.kigtts.app.data.EspeakInstallProgress
 import com.ziegler.kighelper.R
@@ -28,20 +27,24 @@ sealed interface OnnxEngineState {
     data class Failed(val message: UiText) : OnnxEngineState
 }
 
+/**
+ * 管理全局共享的 espeak-ng-data 音素前端数据（供 Piper / Kokoro / Kitten / 部分 Matcha 模型复用）。
+ */
 interface OnnxEngineInstaller {
     val state: StateFlow<OnnxEngineState>
 
     fun isInstalled(): Boolean
+
+    fun refreshState()
 
     suspend fun install()
 }
 
 class BundledOnnxEngineInstaller(context: Context) : OnnxEngineInstaller {
     private val appContext = context.applicationContext
-    private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    private val _state = MutableStateFlow<OnnxEngineState>(
-        if (isInstalled()) {
-            OnnxEngineState.Installed(version = "bundled")
+    private val _state = MutableStateFlow(
+        if (EspeakData.isReady(appContext)) {
+            OnnxEngineState.Installed(version = "shared-espeak")
         } else {
             OnnxEngineState.NotInstalled
         }
@@ -49,18 +52,21 @@ class BundledOnnxEngineInstaller(context: Context) : OnnxEngineInstaller {
     override val state: StateFlow<OnnxEngineState> = _state.asStateFlow()
 
     override fun isInstalled(): Boolean {
-        return prefs.getBoolean(KEY_INSTALLED, false) && EspeakData.isReady(appContext)
+        return EspeakData.isReady(appContext)
+    }
+
+    override fun refreshState() {
+        if (_state.value is OnnxEngineState.Installing) return
+        _state.value = if (EspeakData.isReady(appContext)) {
+            OnnxEngineState.Installed(version = "shared-espeak")
+        } else {
+            OnnxEngineState.NotInstalled
+        }
     }
 
     override suspend fun install() {
-        if (isInstalled()) {
-            _state.value = OnnxEngineState.Installed(version = "bundled")
-            return
-        }
-
         if (EspeakData.isReady(appContext)) {
-            prefs.edit { putBoolean(KEY_INSTALLED, true) }
-            _state.value = OnnxEngineState.Installed(version = "bundled")
+            _state.value = OnnxEngineState.Installed(version = "shared-espeak")
             return
         }
 
@@ -72,26 +78,18 @@ class BundledOnnxEngineInstaller(context: Context) : OnnxEngineInstaller {
                 _state.value = OnnxEngineState.Installing(
                     phase = when (progress.phase) {
                         EspeakInstallProgress.Phase.DOWNLOADING -> OnnxEngineInstallPhase.DOWNLOADING
-
                         EspeakInstallProgress.Phase.VERIFYING -> OnnxEngineInstallPhase.VERIFYING
-
                         EspeakInstallProgress.Phase.EXTRACTING -> OnnxEngineInstallPhase.INSTALLING
                     }, progress = progress.progress.coerceIn(0f, 1f)
                 )
             }
         }
-        if (result != null) {
-            prefs.edit { putBoolean(KEY_INSTALLED, true) }
-            _state.value = OnnxEngineState.Installed(version = "bundled")
+        _state.value = if (result != null) {
+            OnnxEngineState.Installed(version = "shared-espeak")
         } else {
-            _state.value = OnnxEngineState.Failed(
+            OnnxEngineState.Failed(
                 UiText.resource(R.string.voice_engine_install_failed_detail)
             )
         }
-    }
-
-    private companion object {
-        private const val PREFS_NAME = "onnx_engine"
-        private const val KEY_INSTALLED = "installed"
     }
 }

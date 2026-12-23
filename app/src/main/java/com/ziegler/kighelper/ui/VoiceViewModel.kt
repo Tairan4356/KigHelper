@@ -56,7 +56,9 @@ class VoiceViewModel @Inject constructor(
 
     val onnxEngineState: StateFlow<OnnxEngineState> = onnxEngineInstaller.state
 
-    fun isOnnxEngineInstalled(): Boolean = onnxEngineInstaller.isInstalled()
+    fun refreshOnnxEngineState() {
+        onnxEngineInstaller.refreshState()
+    }
 
     fun installOnnxEngine() {
         if (onnxEngineState.value is OnnxEngineState.Installing) return

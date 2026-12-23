@@ -70,9 +70,6 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            pickFirsts += setOf(
-                "**/libonnxruntime.so", "**/libonnxruntime4j_jni.so"
-            )
         }
     }
 }
@@ -95,7 +92,6 @@ dependencies {
     implementation(libs.material)
     implementation(libs.okhttp)
     implementation(libs.commons.compress)
-    implementation(libs.onnxruntime.android)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.compose.foundation)

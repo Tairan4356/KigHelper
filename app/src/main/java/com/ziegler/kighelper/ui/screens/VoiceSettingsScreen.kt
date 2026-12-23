@@ -26,7 +26,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.ShutterSpeed
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -80,12 +79,11 @@ import com.ziegler.kighelper.ui.screens.voice.VoicePresetSummaryCard
 import com.ziegler.kighelper.ui.screens.voice.VoiceSlider
 import com.ziegler.kighelper.ui.screens.voice.deleteVoiceModel
 import com.ziegler.kighelper.ui.screens.voice.downloadModelArchive
-import com.ziegler.kighelper.ui.screens.voice.importModelArchive
+import com.ziegler.kighelper.ui.screens.voice.importModelFiles
+import com.ziegler.kighelper.ui.screens.voice.importModelFolder
 import com.ziegler.kighelper.ui.screens.voice.importVoicePresetConfig
 import com.ziegler.kighelper.ui.screens.voice.installRemoteVoiceModel
 import com.ziegler.kighelper.ui.screens.voice.shareVoicePresetFile
-import com.ziegler.kighelper.utils.KigvpkModelParams
-import com.ziegler.kighelper.utils.KigvpkParamsManager
 import com.ziegler.kighelper.utils.OfflineVoiceModelFormat
 import com.ziegler.kighelper.utils.OfflineVoiceModelInstaller
 import com.ziegler.kighelper.utils.OfflineVoiceModelManager
@@ -124,7 +122,8 @@ fun VoiceSettingsScreen(
     var isInstalling by remember { mutableStateOf(false) }
     var installProgress by remember { mutableFloatStateOf(0f) }
     var pendingInstallAction by remember { mutableStateOf<ModelInstallAction?>(null) }
-    var selectedImportFormat by remember { mutableStateOf(OfflineVoiceModelFormat.VITS) }
+    // 默认 null = 自动识别格式；仅当用户在高级选项中手动覆盖时才非空
+    var selectedImportFormat by remember { mutableStateOf<OfflineVoiceModelFormat?>(null) }
     var showModelPicker by remember { mutableStateOf(false) }
     var showPresetPicker by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
@@ -136,37 +135,26 @@ fun VoiceSettingsScreen(
     val activeModelStatus =
         modelStatuses.firstOrNull { it.pack.id == modelManager.normalizeModelId(profile.modelId) }
             ?: modelStatuses.firstOrNull()
-    val isKigvpk = activeModelStatus?.pack?.format == OfflineVoiceModelFormat.KIGVPK
     val supportsPregen =
         profile.engineOrDefault == VoiceEngineType.OFFLINE_NEURAL || profile.engineOrDefault == VoiceEngineType.CLOUD_API
-    val kigvpkParamsManager = remember(context) { KigvpkParamsManager(context) }
-    val kigvpkParams = remember(modelRefreshKey, activeModelStatus?.pack?.id) {
-        activeModelStatus?.let {
-            kigvpkParamsManager.loadDefaults(it.directory, it.pack.id)
-        } ?: KigvpkModelParams()
-    }
-    val displayNoiseScale = profile.kigvpkNoiseScale ?: kigvpkParams.noiseScale
-    val displayNoiseW = profile.kigvpkNoiseW ?: kigvpkParams.noiseW
-    val displayLengthScale = profile.kigvpkLengthScale ?: kigvpkParams.lengthScale
-    val displaySentenceSilenceSec =
-        profile.kigvpkSentenceSilenceSec ?: kigvpkParams.sentenceSilenceSec
     val cacheSize = remember(cacheRefreshKey) {
         audioCache.cacheSizeBytes()
     }
     val coroutineScope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    val archiveImportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri != null) {
+
+    val fileImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
             showModelPicker = true
             isInstalling = true
             installProgress = 0f
             coroutineScope.launch {
                 installMessage = resources.getString(R.string.voice_import_zip_message)
-                val result = importModelArchive(
-                    archiveUri = uri,
-                    format = selectedImportFormat,
+                val result = importModelFiles(
+                    uris = uris,
+                    forcedFormat = selectedImportFormat,
                     installer = modelInstaller,
                     modelManager = modelManager,
                     viewModel = viewModel,
@@ -183,6 +171,36 @@ fun VoiceSettingsScreen(
             installMessage = resources.getString(R.string.voice_import_zip_none)
         }
     }
+
+    val folderImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { treeUri ->
+        if (treeUri != null) {
+            showModelPicker = true
+            isInstalling = true
+            installProgress = 0f
+            coroutineScope.launch {
+                installMessage = resources.getString(R.string.voice_import_zip_message)
+                val result = importModelFolder(
+                    treeUri = treeUri,
+                    forcedFormat = selectedImportFormat,
+                    installer = modelInstaller,
+                    modelManager = modelManager,
+                    viewModel = viewModel,
+                    currentSpeakerId = profile.speakerId,
+                    onProgress = { installProgress = it })
+                installMessage = result.message
+                if (result.shouldRefreshModels) {
+                    modelRefreshKey++
+                }
+                isInstalling = false
+            }
+        } else {
+            showModelPicker = true
+            installMessage = resources.getString(R.string.voice_import_folder_none)
+        }
+    }
+
     val configImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -430,93 +448,48 @@ fun VoiceSettingsScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(stringResource(R.string.voice_reset_params))
                                 }
-                                if (!isKigvpk) {
-                                    VoiceSlider(
-                                        title = stringResource(R.string.voice_age),
-                                        valueText = when {
-                                            profile.age < 0.35f -> stringResource(R.string.voice_age_younger)
-
-                                            profile.age > 0.68f -> stringResource(R.string.voice_age_mature)
-
-                                            else -> stringResource(R.string.voice_age_natural)
-                                        },
-                                        value = profile.age,
-                                        valueRange = 0f..1f,
-                                        onValueChange = { viewModel.updateActiveProfile(age = it) })
-                                    VoiceSlider(
-                                        title = stringResource(R.string.voice_speed),
-                                        valueText = "${(profile.speechRate * 100).roundToInt()}%",
-                                        value = profile.speechRate,
-                                        valueRange = 0.75f..1.25f,
-                                        onValueChange = {
-                                            viewModel.updateActiveProfile(speechRate = it)
-                                        })
-                                    VoiceSlider(
-                                        title = stringResource(R.string.voice_pitch),
-                                        valueText = "${(profile.pitch * 100).roundToInt()}%",
-                                        value = profile.pitch,
-                                        valueRange = 0.85f..1.15f,
-                                        onValueChange = {
-                                            viewModel.updateActiveProfile(pitch = it)
-                                        })
-                                    VoiceSlider(
-                                        title = stringResource(R.string.voice_warmth),
-                                        valueText = "${(profile.warmth * 100).roundToInt()}%",
-                                        value = profile.warmth,
-                                        valueRange = 0f..1f,
-                                        onValueChange = {
-                                            viewModel.updateActiveProfile(warmth = it)
-                                        })
-                                    VoiceSlider(
-                                        title = stringResource(R.string.voice_expressiveness),
-                                        valueText = "${(profile.expressiveness * 100).roundToInt()}%",
-                                        value = profile.expressiveness,
-                                        valueRange = 0f..1f,
-                                        onValueChange = {
-                                            viewModel.updateActiveProfile(expressiveness = it)
-                                        })
-                                }
-                            }
-                        }
-                    }
-                    if (isKigvpk) {
-                        item {
-                            SettingSection(
-                                title = stringResource(R.string.voice_kigvpk_params),
-                                icon = Icons.Filled.ShutterSpeed
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    VoiceSlider(
-                                        title = stringResource(R.string.voice_intonation_range),
-                                        valueText = "${(displayNoiseScale * 100).roundToInt()}%",
-                                        value = displayNoiseScale,
-                                        valueRange = 0.3f..1.5f,
-                                        onValueChange = {
-                                            viewModel.updateActiveProfile(kigvpkNoiseScale = it)
-                                        })
-                                    VoiceSlider(
-                                        title = stringResource(R.string.voice_intonation_strength),
-                                        valueText = "${(displayNoiseW * 100).roundToInt()}%",
-                                        value = displayNoiseW,
-                                        valueRange = 0.3f..1.5f,
-                                        onValueChange = { viewModel.updateActiveProfile(kigvpkNoiseW = it) })
-                                    VoiceSlider(
-                                        title = stringResource(R.string.voice_model_speed),
-                                        valueText = "${(displayLengthScale * 100).roundToInt()}%",
-                                        value = displayLengthScale,
-                                        valueRange = 0.5f..2.0f,
-                                        onValueChange = {
-                                            viewModel.updateActiveProfile(kigvpkLengthScale = it)
-                                        })
-                                    VoiceSlider(
-                                        title = stringResource(R.string.voice_sentence_pause),
-                                        valueText = "${(displaySentenceSilenceSec * 1000).roundToInt()}ms",
-                                        value = displaySentenceSilenceSec,
-                                        valueRange = 0f..1f,
-                                        onValueChange = {
-                                            viewModel.updateActiveProfile(kigvpkSentenceSilenceSec = it)
-                                        })
-                                }
+                                VoiceSlider(
+                                    title = stringResource(R.string.voice_age),
+                                    valueText = when {
+                                        profile.age < 0.35f -> stringResource(R.string.voice_age_younger)
+                                        profile.age > 0.68f -> stringResource(R.string.voice_age_mature)
+                                        else -> stringResource(R.string.voice_age_natural)
+                                    },
+                                    value = profile.age,
+                                    valueRange = 0f..1f,
+                                    onValueChange = { viewModel.updateActiveProfile(age = it) })
+                                VoiceSlider(
+                                    title = stringResource(R.string.voice_speed),
+                                    valueText = "${(profile.speechRate * 100).roundToInt()}%",
+                                    value = profile.speechRate,
+                                    valueRange = 0.75f..1.25f,
+                                    onValueChange = {
+                                        viewModel.updateActiveProfile(speechRate = it)
+                                    })
+                                VoiceSlider(
+                                    title = stringResource(R.string.voice_pitch),
+                                    valueText = "${(profile.pitch * 100).roundToInt()}%",
+                                    value = profile.pitch,
+                                    valueRange = 0.85f..1.15f,
+                                    onValueChange = {
+                                        viewModel.updateActiveProfile(pitch = it)
+                                    })
+                                VoiceSlider(
+                                    title = stringResource(R.string.voice_warmth),
+                                    valueText = "${(profile.warmth * 100).roundToInt()}%",
+                                    value = profile.warmth,
+                                    valueRange = 0f..1f,
+                                    onValueChange = {
+                                        viewModel.updateActiveProfile(warmth = it)
+                                    })
+                                VoiceSlider(
+                                    title = stringResource(R.string.voice_expressiveness),
+                                    valueText = "${(profile.expressiveness * 100).roundToInt()}%",
+                                    value = profile.expressiveness,
+                                    valueRange = 0f..1f,
+                                    onValueChange = {
+                                        viewModel.updateActiveProfile(expressiveness = it)
+                                    })
                             }
                         }
                     }
@@ -634,8 +607,12 @@ fun VoiceSettingsScreen(
     pendingInstallAction?.let { installAction ->
         ModelComplianceDialog(onDismiss = { pendingInstallAction = null }, onConfirm = {
             when (installAction) {
-                is ModelInstallAction.ImportArchive -> {
-                    archiveImportLauncher.launch("*/*")
+                is ModelInstallAction.ImportFiles -> {
+                    fileImportLauncher.launch(arrayOf("*/*"))
+                }
+
+                is ModelInstallAction.ImportFolder -> {
+                    folderImportLauncher.launch(null)
                 }
 
                 is ModelInstallAction.DownloadArchive -> {
@@ -647,7 +624,7 @@ fun VoiceSettingsScreen(
                         )
                         val result = downloadModelArchive(
                             url = downloadUrl,
-                            format = selectedImportFormat,
+                            forcedFormat = selectedImportFormat,
                             installer = modelInstaller,
                             viewModel = viewModel,
                             onProgress = { installProgress = it })
@@ -692,7 +669,8 @@ fun VoiceSettingsScreen(
             onInstallEngine = viewModel::installOnnxEngine,
             onImportFormatSelect = { selectedImportFormat = it },
             onDownloadUrlChange = { downloadUrl = it },
-            onImportClick = { pendingInstallAction = ModelInstallAction.ImportArchive },
+            onImportFilesClick = { pendingInstallAction = ModelInstallAction.ImportFiles },
+            onImportFolderClick = { pendingInstallAction = ModelInstallAction.ImportFolder },
             onDownloadClick = { pendingInstallAction = ModelInstallAction.DownloadArchive },
             onDismiss = { showModelPicker = false },
             onSelect = { entry ->
@@ -757,10 +735,6 @@ private fun VoiceProfile.synthFingerprint(networkConfig: NetworkTtsConfig): Stri
         append(pitch).append('|')
         append(warmth).append('|')
         append(expressiveness).append('|')
-        append(kigvpkNoiseScale).append('|')
-        append(kigvpkNoiseW).append('|')
-        append(kigvpkLengthScale).append('|')
-        append(kigvpkSentenceSilenceSec).append('|')
         if (engineOrDefault == VoiceEngineType.CLOUD_API) {
             append(networkConfig.baseUrl).append('|')
             append(networkConfig.modelId).append('|')

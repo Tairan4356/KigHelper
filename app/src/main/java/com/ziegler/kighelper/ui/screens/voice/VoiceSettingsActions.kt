@@ -18,7 +18,8 @@ import com.ziegler.kighelper.utils.RemoteVoiceModelCatalogEntry
 import java.io.File
 
 internal sealed class ModelInstallAction {
-    data object ImportArchive : ModelInstallAction()
+    data object ImportFiles : ModelInstallAction()
+    data object ImportFolder : ModelInstallAction()
     data object DownloadArchive : ModelInstallAction()
 }
 
@@ -27,20 +28,46 @@ internal data class VoiceSettingsActionResult(
 )
 
 /**
- * 导入本地模型压缩包，并在成功或部分成功时切换当前声线到新模型。
+ * 导入本地模型压缩包或多选原始模型文件，并在成功或部分成功时切换当前声线到新模型。
  */
-internal suspend fun importModelArchive(
-    archiveUri: Uri,
-    format: OfflineVoiceModelFormat,
+internal suspend fun importModelFiles(
+    uris: List<Uri>,
+    forcedFormat: OfflineVoiceModelFormat?,
     installer: OfflineVoiceModelInstaller,
     modelManager: OfflineVoiceModelManager,
     viewModel: VoiceViewModel,
     currentSpeakerId: Int,
     onProgress: (Float) -> Unit
 ): VoiceSettingsActionResult {
-    val result = installer.importFromArchiveFile(
-        archiveUri = archiveUri, format = format, progressCallback = onProgress
+    val result = installer.importFromUris(
+        uris = uris, forcedFormat = forcedFormat, progressCallback = onProgress
     )
+    viewModel.refreshOnnxEngineState()
+    val message = applyManualInstallResult(
+        result = result,
+        modelManager = modelManager,
+        viewModel = viewModel,
+        speakerId = currentSpeakerId
+    )
+    return VoiceSettingsActionResult(message = message, shouldRefreshModels = true)
+}
+
+/**
+ * 导入已解压的本地模型文件夹，并在成功或部分成功时切换当前声线到新模型。
+ */
+internal suspend fun importModelFolder(
+    treeUri: Uri,
+    forcedFormat: OfflineVoiceModelFormat?,
+    installer: OfflineVoiceModelInstaller,
+    modelManager: OfflineVoiceModelManager,
+    viewModel: VoiceViewModel,
+    currentSpeakerId: Int,
+    onProgress: (Float) -> Unit
+): VoiceSettingsActionResult {
+    val result = installer.importFromDirectoryTree(
+        treeUri = treeUri, forcedFormat = forcedFormat, progressCallback = onProgress
+    )
+    viewModel.refreshOnnxEngineState()
     val message = applyManualInstallResult(
         result = result,
         modelManager = modelManager,
@@ -55,14 +82,15 @@ internal suspend fun importModelArchive(
  */
 internal suspend fun downloadModelArchive(
     url: String,
-    format: OfflineVoiceModelFormat,
+    forcedFormat: OfflineVoiceModelFormat?,
     installer: OfflineVoiceModelInstaller,
     viewModel: VoiceViewModel,
     onProgress: (Float) -> Unit
 ): VoiceSettingsActionResult {
     val result = installer.downloadAndInstallArchive(
-        url = url, format = format, progressCallback = onProgress
+        url = url, format = forcedFormat, progressCallback = onProgress
     )
+    viewModel.refreshOnnxEngineState()
     val message = applyDownloadedArchiveResult(result, viewModel)
     return VoiceSettingsActionResult(message = message, shouldRefreshModels = true)
 }
@@ -80,6 +108,7 @@ internal suspend fun installRemoteVoiceModel(
     val result = installer.installRemoteModel(
         entry, progressCallback = onProgress
     )
+    viewModel.refreshOnnxEngineState()
     val message = when (result) {
         is ModelInstallResult.Success -> {
             viewModel.updateActiveProfile(

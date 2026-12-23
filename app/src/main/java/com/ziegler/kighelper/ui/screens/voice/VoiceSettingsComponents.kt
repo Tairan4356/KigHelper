@@ -89,29 +89,27 @@ fun VoiceSlider(
 }
 
 /**
- * 导入格式选择器组件
+ * 高级选项中的导入格式覆盖选择器（null 代表自动识别）。
  */
 @Composable
 fun ImportFormatSelector(
-    selected: OfflineVoiceModelFormat, onSelect: (OfflineVoiceModelFormat) -> Unit
+    selected: OfflineVoiceModelFormat?, onSelect: (OfflineVoiceModelFormat?) -> Unit
 ) {
-    val row1 = listOf(OfflineVoiceModelFormat.VITS, OfflineVoiceModelFormat.PIPER)
-    val row2 = listOf(OfflineVoiceModelFormat.KOKORO, OfflineVoiceModelFormat.KIGVPK)
+    val row1: List<OfflineVoiceModelFormat?> = listOf(
+        null, OfflineVoiceModelFormat.VITS, OfflineVoiceModelFormat.PIPER
+    )
+    val row2: List<OfflineVoiceModelFormat?> = listOf(
+        OfflineVoiceModelFormat.KOKORO,
+        OfflineVoiceModelFormat.MATCHA,
+        OfflineVoiceModelFormat.KITTEN
+    )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SettingConnectedButtonGroup(
-            options = row1.map { stringResource(it.labelRes) },
-            selectedIndex = row1.indexOf(selected),
-            onSelected = { onSelect(row1[it]) })
-        SettingConnectedButtonGroup(
-            options = row2.map { stringResource(it.labelRes) },
-            selectedIndex = row2.indexOf(selected),
-            onSelected = { onSelect(row2[it]) })
-        if (selected == OfflineVoiceModelFormat.KIGVPK) {
-            Text(
-                text = stringResource(R.string.voice_format_kigtts),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        SettingConnectedButtonGroup(options = row1.map { format ->
+            format?.let { stringResource(it.labelRes) }
+                ?: stringResource(R.string.voice_format_auto)
+        }, selectedIndex = row1.indexOf(selected), onSelected = { onSelect(row1[it]) })
+        SettingConnectedButtonGroup(options = row2.map { format ->
+            stringResource(format!!.labelRes)
+        }, selectedIndex = row2.indexOf(selected), onSelected = { onSelect(row2[it]) })
     }
 }

@@ -2,9 +2,11 @@ package com.ziegler.kighelper.utils
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
+import com.lhtstudio.kigtts.app.data.EspeakData
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.i18n.AppLocaleStore
 import kotlinx.coroutines.Dispatchers
@@ -27,205 +29,679 @@ class OfflineVoiceModelInstaller(context: Context) {
     private val resources
         get() = AppLocaleStore.currentLocalizedContext(appContext).resources
     private val modelManager = OfflineVoiceModelManager(appContext)
+    private val gson = GsonBuilder().setPrettyPrinting().create()
     private val httpClient =
         OkHttpClient.Builder().connectTimeout(30, TimeUnit.SECONDS).readTimeout(5, TimeUnit.MINUTES)
             .writeTimeout(2, TimeUnit.MINUTES).callTimeout(0, TimeUnit.MILLISECONDS)
             .retryOnConnectionFailure(true).build()
 
-    suspend fun importFromArchiveFile(
-        archiveUri: Uri,
-        format: OfflineVoiceModelFormat,
+    /**
+     * 支持单选压缩包（.zip / .tar / .tar.gz / .tar.bz2 / .kigvpk）或多选原始模型文件
+     * （例如同时选中 HuggingFace Piper 的 `.onnx` + `.onnx.json`）。
+     * `forcedFormat == null` 表示按内容自动识别格式。
+     */
+    suspend fun importFromUris(
+        uris: List<Uri>,
+        forcedFormat: OfflineVoiceModelFormat? = null,
         progressCallback: ((Float) -> Unit)? = null
     ): ModelInstallResult = withContext(Dispatchers.IO) {
-        runCatching {
-            val displayName = appContext.displayNameForUri(archiveUri)
-            val archiveType = ArchiveType.fromFileName(displayName) ?: ArchiveType.ZIP
-            val tempDir = File(appContext.cacheDir, "voice_model_import_archive").apply {
-                deleteRecursively()
-                mkdirs()
-            }
-
-            val totalSize = appContext.contentResolver.query(
-                archiveUri, arrayOf(OpenableColumns.SIZE), null, null, null
-            )?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getLong(0) else -1L
-            } ?: -1L
-
-            appContext.contentResolver.openInputStream(archiveUri)?.use { input ->
-                val progressInput = if (totalSize > 0 && progressCallback != null) {
-                    ProgressInputStream(input, totalSize, progressCallback)
+        if (uris.isEmpty()) {
+            return@withContext ModelInstallResult.Failure(
+                resources.getString(R.string.voice_import_zip_none)
+            )
+        }
+        val tempDir = File(appContext.cacheDir, "voice_model_import_files").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        try {
+            runCatching {
+                val firstDisplayName = appContext.displayNameForUri(uris.first())
+                if (uris.size == 1) {
+                    val uri = uris.first()
+                    val archiveKind = detectUriArchiveKind(uri, firstDisplayName)
+                    if (archiveKind != SmartModelDetector.ArchiveKind.NONE) {
+                        extractUriArchive(uri, tempDir, archiveKind) { p ->
+                            progressCallback?.invoke(p * 0.8f)
+                        }
+                    } else {
+                        copyUriToFile(uri, tempDir, firstDisplayName)
+                        progressCallback?.invoke(0.8f)
+                    }
                 } else {
-                    input
+                    var totalBytes = 0L
+                    uris.forEachIndexed { index, uri ->
+                        val name = appContext.displayNameForUri(uri)
+                        totalBytes += copyUriToFile(uri, tempDir, name)
+                        if (totalBytes > MAX_MODEL_ARCHIVE_BYTES) {
+                            throw IOException(
+                                resources.getString(R.string.voice_model_archive_unpacked_too_large)
+                            )
+                        }
+                        progressCallback?.invoke(((index + 1).toFloat() / uris.size) * 0.8f)
+                    }
                 }
-                extractArchiveToDirectory(progressInput, tempDir, archiveType)
-            } ?: return@withContext ModelInstallResult.Failure(
-                resources.getString(R.string.voice_model_import_unreadable)
-            )
 
-            val importSpec = createManualImportSpec(
-                displayName = displayName, format = format, tempDir = tempDir
-            )
-            val status = modelManager.registerCustomModel(
-                displayName = importSpec.displayName,
-                format = importSpec.format,
-                requiredFiles = importSpec.requiredFiles,
-                speakerCount = importSpec.speakerCount,
-                languageTag = importSpec.languageTag
-            )
-            val result = installExtractedModel(
-                status = status,
-                tempDir = tempDir,
-                sourceUrl = archiveUri.toString(),
-                successMessage = resources.getString(
-                    R.string.voice_model_imported, status.pack.name
-                ),
-                modelId = status.pack.id
-            )
+                installDetectedCustomModel(
+                    tempDir = tempDir,
+                    displayNameHint = firstDisplayName,
+                    forcedFormat = forcedFormat,
+                    sourceUrl = uris.first().toString(),
+                    successMessageBuilder = { name ->
+                        resources.getString(R.string.voice_model_imported, name)
+                    },
+                    progressCallback = progressCallback
+                )
+            }.getOrElse { error ->
+                ModelInstallResult.Failure(
+                    error.message ?: resources.getString(R.string.voice_model_import_failed)
+                )
+            }
+        } finally {
             tempDir.deleteRecursively()
-            result
-        }.getOrElse { error ->
-            ModelInstallResult.Failure(
-                error.message ?: resources.getString(R.string.voice_model_import_failed)
-            )
+        }
+    }
+
+    /**
+     * 导入用户通过系统目录选择器（SAF OpenDocumentTree）选择的已解压模型文件夹。
+     */
+    suspend fun importFromDirectoryTree(
+        treeUri: Uri,
+        forcedFormat: OfflineVoiceModelFormat? = null,
+        progressCallback: ((Float) -> Unit)? = null
+    ): ModelInstallResult = withContext(Dispatchers.IO) {
+        val tempDir = File(appContext.cacheDir, "voice_model_import_folder").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        try {
+            runCatching {
+                val rootDocId = DocumentsContract.getTreeDocumentId(treeUri)
+                val folderName =
+                    queryTreeFolderName(treeUri, rootDocId) ?: rootDocId.substringAfterLast('/')
+                        .substringAfterLast(':')
+                        .ifBlank { resources.getString(R.string.voice_model_imported_default_name) }
+
+                val totalBytes = LongArray(1)
+                val copiedCount = IntArray(1)
+                copyDocumentTreeRecursive(
+                    treeUri = treeUri,
+                    parentDocId = rootDocId,
+                    targetDir = tempDir,
+                    depth = 0,
+                    totalBytes = totalBytes,
+                    copiedCount = copiedCount
+                )
+                if (copiedCount[0] == 0) {
+                    return@withContext ModelInstallResult.Failure(
+                        resources.getString(R.string.voice_model_archive_empty)
+                    )
+                }
+                progressCallback?.invoke(0.8f)
+
+                installDetectedCustomModel(
+                    tempDir = tempDir,
+                    displayNameHint = folderName,
+                    forcedFormat = forcedFormat,
+                    sourceUrl = treeUri.toString(),
+                    successMessageBuilder = { name ->
+                        resources.getString(R.string.voice_model_imported, name)
+                    },
+                    progressCallback = progressCallback
+                )
+            }.getOrElse { error ->
+                ModelInstallResult.Failure(
+                    error.message ?: resources.getString(R.string.voice_model_import_failed)
+                )
+            }
+        } finally {
+            tempDir.deleteRecursively()
         }
     }
 
     suspend fun installRemoteModel(
         entry: RemoteVoiceModelCatalogEntry, progressCallback: ((Float) -> Unit)? = null
     ): ModelInstallResult = withContext(Dispatchers.IO) {
-        runCatching {
-            val status = modelManager.getModelStatuses().firstOrNull { it.pack.id == entry.pack.id }
-                ?: throw IOException(resources.getString(R.string.voice_model_config_missing))
-            val tempDir = File(appContext.cacheDir, "voice_model_${entry.pack.id}").apply {
-                deleteRecursively()
-                mkdirs()
-            }
+        val tempDir = File(appContext.cacheDir, "voice_model_${entry.pack.id}").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        try {
+            runCatching {
+                val status =
+                    modelManager.getModelStatuses().firstOrNull { it.pack.id == entry.pack.id }
+                        ?: throw IOException(resources.getString(R.string.voice_model_config_missing))
 
-            val archiveUrl = entry.archiveUrl
-            if (archiveUrl != null) {
-                val archiveName = archiveUrl.substringBefore('?').substringAfterLast('/').ifBlank {
-                    "model.tar.bz2"
+                val archiveUrl = entry.archiveUrl
+                if (archiveUrl != null) {
+                    val archiveName = archiveUrl.substringBefore('?').substringAfterLast('/')
+                        .ifBlank { "model.tar.bz2" }
+                    val urls = listOf(archiveUrl, entry.sourceUrl).distinct()
+                    downloadArchiveFromAnyUrl(urls, tempDir, archiveName) { p ->
+                        progressCallback?.invoke(p * 0.85f)
+                    }
+                    val detected = SmartModelDetector.detectPackage(
+                        rootDir = tempDir,
+                        displayNameHint = entry.pack.name,
+                        forcedFormat = entry.pack.format
+                    )
+                    if (!detected.isSupported) {
+                        return@withContext ModelInstallResult.Failure(
+                            failureMessageFor(detected.failure)
+                        )
+                    }
+                    return@withContext finalizeIntoDirectory(
+                        detected = detected,
+                        tempDir = tempDir,
+                        targetDir = status.directory,
+                        packId = status.pack.id,
+                        packName = status.pack.name,
+                        sourceUrl = entry.sourceUrl,
+                        successMessage = resources.getString(
+                            R.string.voice_model_installed, entry.pack.name
+                        ),
+                        modelId = status.pack.id,
+                        progressCallback = progressCallback
+                    )
                 }
-                val archiveType = ArchiveType.fromFileName(archiveName) ?: ArchiveType.ZIP
-                val urls = listOf(archiveUrl, entry.sourceUrl).distinct()
-                downloadArchiveFromAnyUrl(urls, tempDir, archiveType, progressCallback)
-                val result = installExtractedModel(
-                    status = status,
+
+                val totalFiles = entry.files.size.coerceAtLeast(1)
+                entry.files.forEachIndexed { index, file ->
+                    val target = File(tempDir, file.outputName)
+                    downloadFile(url = file.url, target = target)
+                    progressCallback?.invoke(((index + 1).toFloat() / totalFiles) * 0.85f)
+                }
+
+                val detected = SmartModelDetector.detectPackage(
+                    rootDir = tempDir,
+                    displayNameHint = entry.pack.name,
+                    forcedFormat = entry.pack.format
+                )
+                if (!detected.isSupported) {
+                    return@withContext ModelInstallResult.Failure(
+                        failureMessageFor(detected.failure)
+                    )
+                }
+                finalizeIntoDirectory(
+                    detected = detected,
                     tempDir = tempDir,
+                    targetDir = status.directory,
+                    packId = status.pack.id,
+                    packName = status.pack.name,
                     sourceUrl = entry.sourceUrl,
                     successMessage = resources.getString(
                         R.string.voice_model_installed, entry.pack.name
-                    )
+                    ),
+                    modelId = status.pack.id,
+                    progressCallback = progressCallback
                 )
-                tempDir.deleteRecursively()
-                return@withContext result
-            }
-
-            val totalFiles = entry.files.size
-            entry.files.forEachIndexed { index, file ->
-                val target = File(tempDir, file.outputName)
-                downloadFile(url = file.url, target = target)
-                progressCallback?.invoke((index + 1).toFloat() / totalFiles)
-            }
-
-            val missingFiles =
-                entry.pack.sourceRequiredFiles().filterNot { File(tempDir, it).exists() }
-            if (missingFiles.isNotEmpty()) {
-                return@withContext ModelInstallResult.Failure(
-                    resources.getString(
-                        R.string.voice_model_source_missing_files, missingFiles.joinToString()
-                    )
+            }.getOrElse { error ->
+                ModelInstallResult.Failure(
+                    error.downloadFailureMessage(resources.getString(R.string.voice_model_install_failed))
                 )
             }
-
-            status.directory.replaceWithEmptyDirectory()
-            entry.pack.sourceRequiredFiles().forEach { fileName ->
-                val target = File(status.directory, fileName)
-                target.parentFile?.mkdirs()
-                File(tempDir, fileName).copyTo(target, overwrite = true)
-            }
-            status.directory.writeModelConfig(status.pack, sourceUrl = entry.sourceUrl)
-            OfflineVoiceModelManager.invalidateCache()
+        } finally {
             tempDir.deleteRecursively()
-
-            ModelInstallResult.Success(
-                resources.getString(R.string.voice_model_installed, entry.pack.name)
-            )
-        }.getOrElse { error ->
-            ModelInstallResult.Failure(
-                error.downloadFailureMessage(resources.getString(R.string.voice_model_install_failed))
-            )
         }
     }
 
     suspend fun downloadAndInstallArchive(
-        url: String, format: OfflineVoiceModelFormat, progressCallback: ((Float) -> Unit)? = null
+        url: String,
+        format: OfflineVoiceModelFormat? = null,
+        progressCallback: ((Float) -> Unit)? = null
     ): ModelInstallResult = withContext(Dispatchers.IO) {
-        runCatching {
-            val normalizedUrl = url.trim()
-            if (!normalizedUrl.startsWith("https://") && !normalizedUrl.startsWith("http://")) {
-                return@withContext ModelInstallResult.Failure(
-                    resources.getString(R.string.voice_model_url_invalid)
+        val tempDir = File(appContext.cacheDir, "voice_model_download").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        try {
+            runCatching {
+                val normalizedUrl = url.trim()
+                if (!normalizedUrl.startsWith("https://") && !normalizedUrl.startsWith("http://")) {
+                    return@withContext ModelInstallResult.Failure(
+                        resources.getString(R.string.voice_model_url_invalid)
+                    )
+                }
+                val archiveName = normalizedUrl.substringBefore('?').substringAfterLast('/')
+                    .ifBlank { "model.zip" }
+
+                downloadArchiveFromAnyUrl(listOf(normalizedUrl), tempDir, archiveName) { p ->
+                    progressCallback?.invoke(p * 0.8f)
+                }
+                installDetectedCustomModel(
+                    tempDir = tempDir,
+                    displayNameHint = archiveName,
+                    forcedFormat = format,
+                    sourceUrl = normalizedUrl,
+                    successMessageBuilder = { name ->
+                        resources.getString(R.string.voice_model_downloaded_installed, name)
+                    },
+                    progressCallback = progressCallback
+                )
+            }.getOrElse { error ->
+                ModelInstallResult.Failure(
+                    error.downloadFailureMessage(resources.getString(R.string.voice_model_download_failed))
                 )
             }
-            val archiveName = normalizedUrl.substringBefore('?').substringAfterLast('/').ifBlank {
-                "model.zip"
-            }
-            val archiveType = ArchiveType.fromFileName(archiveName) ?: ArchiveType.ZIP
-
-            val tempDir = File(appContext.cacheDir, "voice_model_download").apply {
-                deleteRecursively()
-                mkdirs()
-            }
-            downloadArchiveFromAnyUrl(listOf(normalizedUrl), tempDir, archiveType, progressCallback)
-            val importSpec = createManualImportSpec(
-                displayName = archiveName, format = format, tempDir = tempDir
-            )
-            val status = modelManager.registerCustomModel(
-                displayName = importSpec.displayName,
-                format = importSpec.format,
-                requiredFiles = importSpec.requiredFiles,
-                speakerCount = importSpec.speakerCount,
-                languageTag = importSpec.languageTag
-            )
-            val result = installExtractedModel(
-                status = status,
-                tempDir = tempDir,
-                sourceUrl = normalizedUrl,
-                successMessage = resources.getString(
-                    R.string.voice_model_downloaded_installed, status.pack.name
-                ),
-                modelId = status.pack.id
-            )
+        } finally {
             tempDir.deleteRecursively()
-            result
-        }.getOrElse { error ->
-            ModelInstallResult.Failure(
-                error.downloadFailureMessage(resources.getString(R.string.voice_model_download_failed))
+        }
+    }
+
+    /**
+     * 先完成自动识别、暂存、Piper ONNX 元数据补丁、必要文件检查和共享 espeak-ng-data 安装，
+     * 校验通过后再注册自定义模型，彻底杜绝失败后残留坏条目。
+     */
+    private fun installDetectedCustomModel(
+        tempDir: File,
+        displayNameHint: String,
+        forcedFormat: OfflineVoiceModelFormat?,
+        sourceUrl: String,
+        successMessageBuilder: (String) -> String,
+        progressCallback: ((Float) -> Unit)?
+    ): ModelInstallResult {
+        val detected = SmartModelDetector.detectPackage(
+            rootDir = tempDir, displayNameHint = displayNameHint, forcedFormat = forcedFormat
+        )
+        if (!detected.isSupported) {
+            return ModelInstallResult.Failure(failureMessageFor(detected.failure))
+        }
+
+        val stagedDir = File(tempDir, "_staged_model").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        val prepared =
+            stageAndPrepareModel(detected, tempDir, stagedDir) ?: return ModelInstallResult.Failure(
+                resources.getString(R.string.voice_model_onnx_missing)
             )
+
+        val requiredFiles = requiredFilesFor(prepared.format, prepared.needsEspeak)
+        val missingFiles =
+            requiredFiles.filterNot { it == "config.json" || File(stagedDir, it).exists() }
+        if (missingFiles.isNotEmpty()) {
+            return ModelInstallResult.Failure(
+                resources.getString(
+                    R.string.voice_model_partial_import, missingFiles.joinToString()
+                )
+            )
+        }
+
+        val espeakReady = ensureEspeakIfNeeded(
+            needsEspeak = prepared.needsEspeak,
+            modelDir = stagedDir,
+            progressCallback = progressCallback
+        )
+
+        val status = modelManager.registerCustomModel(
+            displayName = prepared.displayName.ifBlank { displayNameHint },
+            format = prepared.format,
+            requiredFiles = requiredFiles,
+            speakerCount = prepared.speakerCount,
+            languageTag = prepared.languageTag
+        )
+        try {
+            status.directory.replaceWithEmptyDirectory()
+            stagedDir.copyRecursively(status.directory, overwrite = true)
+            status.directory.writeModelConfig(
+                id = status.pack.id,
+                name = status.pack.name,
+                format = prepared.format,
+                sourceUrl = sourceUrl,
+                needsEspeak = prepared.needsEspeak,
+                languageTag = prepared.languageTag
+            )
+            OfflineVoiceModelManager.invalidateCache()
+            progressCallback?.invoke(1f)
+        } catch (error: Throwable) {
+            modelManager.deleteModel(status.pack.id)
+            throw error
+        }
+
+        if (prepared.needsEspeak && !espeakReady) {
+            return ModelInstallResult.Partial(
+                message = resources.getString(
+                    R.string.voice_model_installed_needs_espeak, status.pack.name
+                ), modelId = status.pack.id
+            )
+        }
+        return ModelInstallResult.Success(successMessageBuilder(status.pack.name), status.pack.id)
+    }
+
+    private fun finalizeIntoDirectory(
+        detected: SmartModelDetector.DetectedModelPackage,
+        tempDir: File,
+        targetDir: File,
+        packId: String,
+        packName: String,
+        sourceUrl: String,
+        successMessage: String,
+        modelId: String?,
+        progressCallback: ((Float) -> Unit)?
+    ): ModelInstallResult {
+        val stagedDir = File(tempDir, "_staged_model").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        val prepared =
+            stageAndPrepareModel(detected, tempDir, stagedDir) ?: return ModelInstallResult.Failure(
+                resources.getString(R.string.voice_model_onnx_missing)
+            )
+
+        val requiredFiles = requiredFilesFor(prepared.format, prepared.needsEspeak)
+        val missingFiles =
+            requiredFiles.filterNot { it == "config.json" || File(stagedDir, it).exists() }
+        if (missingFiles.isNotEmpty()) {
+            return ModelInstallResult.Failure(
+                resources.getString(
+                    R.string.voice_model_partial_import, missingFiles.joinToString()
+                )
+            )
+        }
+
+        val espeakReady = ensureEspeakIfNeeded(
+            needsEspeak = prepared.needsEspeak,
+            modelDir = stagedDir,
+            progressCallback = progressCallback
+        )
+
+        targetDir.replaceWithEmptyDirectory()
+        stagedDir.copyRecursively(targetDir, overwrite = true)
+        targetDir.writeModelConfig(
+            id = packId,
+            name = packName,
+            format = prepared.format,
+            sourceUrl = sourceUrl,
+            needsEspeak = prepared.needsEspeak,
+            languageTag = prepared.languageTag
+        )
+        OfflineVoiceModelManager.invalidateCache()
+        progressCallback?.invoke(1f)
+
+        if (prepared.needsEspeak && !espeakReady) {
+            return ModelInstallResult.Partial(
+                message = resources.getString(
+                    R.string.voice_model_installed_needs_espeak, packName
+                ), modelId = modelId
+            )
+        }
+        return ModelInstallResult.Success(successMessage, modelId)
+    }
+
+    private data class PreparedPackageInfo(
+        val displayName: String,
+        val format: OfflineVoiceModelFormat,
+        val needsEspeak: Boolean,
+        val speakerCount: Int,
+        val languageTag: String?
+    )
+
+    private fun stageAndPrepareModel(
+        detected: SmartModelDetector.DetectedModelPackage, sourceRoot: File, stagedDir: File
+    ): PreparedPackageInfo? {
+        val modelSrc = detected.modelFile ?: return null
+        val targetModel = File(stagedDir, "model.onnx")
+        modelSrc.copyTo(targetModel, overwrite = true)
+
+        detected.vocoderFile?.copyTo(File(stagedDir, "vocoder.onnx"), overwrite = true)
+        detected.voicesFile?.copyTo(File(stagedDir, "voices.bin"), overwrite = true)
+        detected.tokensFile?.copyTo(File(stagedDir, "tokens.txt"), overwrite = true)
+
+        detected.lexiconFiles.forEach { lex ->
+            lex.copyTo(File(stagedDir, lex.name), overwrite = true)
+        }
+        if (detected.format == OfflineVoiceModelFormat.VITS && !File(
+                stagedDir, "lexicon.txt"
+            ).isFile && detected.lexiconFiles.isNotEmpty()
+        ) {
+            detected.lexiconFiles.first().copyTo(File(stagedDir, "lexicon.txt"), overwrite = true)
+        }
+
+        detected.dictDir?.copyRecursively(File(stagedDir, "dict"), overwrite = true)
+        detected.espeakDir?.copyRecursively(File(stagedDir, "espeak-ng-data"), overwrite = true)
+        detected.piperConfigFile?.copyTo(File(stagedDir, "model.onnx.json"), overwrite = true)
+        detected.dictFile?.copyTo(File(stagedDir, "phonemizer.dict"), overwrite = true)
+        copySupplementalFiles(sourceRoot, stagedDir)
+
+        var needsEspeak = detected.needsEspeak
+        var speakerCount = detected.speakerCount
+        var languageTag = detected.languageTag
+
+        if (detected.needsPiperPatch) {
+            val piperConfig = File(stagedDir, "model.onnx.json")
+            val dictFile = File(stagedDir, "phonemizer.dict").takeIf { it.isFile }
+            val prep = OnnxMetadataPatcher.preparePiperPackage(
+                onnxFile = targetModel,
+                configJsonFile = piperConfig,
+                targetDir = stagedDir,
+                dictFile = dictFile
+            )
+            if (prep != null) {
+                needsEspeak = prep.usesEspeak
+                speakerCount = prep.numSpeakers
+                languageTag = prep.languageTag ?: languageTag
+            }
+        }
+
+        return PreparedPackageInfo(
+            displayName = detected.displayName,
+            format = detected.format,
+            needsEspeak = needsEspeak,
+            speakerCount = speakerCount.coerceAtLeast(1),
+            languageTag = languageTag
+        )
+    }
+
+    private fun requiredFilesFor(
+        format: OfflineVoiceModelFormat, needsEspeak: Boolean
+    ): List<String> {
+        return when (format) {
+            OfflineVoiceModelFormat.PIPER -> if (needsEspeak) {
+                listOf("model.onnx", "tokens.txt", "config.json")
+            } else {
+                listOf("model.onnx", "tokens.txt", "lexicon.txt", "config.json")
+            }
+
+            else -> format.defaultRequiredFiles()
+        }
+    }
+
+    private fun ensureEspeakIfNeeded(
+        needsEspeak: Boolean, modelDir: File, progressCallback: ((Float) -> Unit)?
+    ): Boolean {
+        if (!needsEspeak) return true
+        if (SmartModelDetector.isValidEspeakDataDir(File(modelDir, "espeak-ng-data"))) return true
+        if (EspeakData.isReady(appContext)) return true
+        val installed = EspeakData.install(appContext) { p ->
+            progressCallback?.invoke((0.85f + p.progress * 0.14f).coerceIn(0f, 0.99f))
+        }
+        return installed != null && EspeakData.isReady(appContext)
+    }
+
+    private fun failureMessageFor(failure: SmartModelDetector.DetectionFailure?): String {
+        return when (failure) {
+            SmartModelDetector.DetectionFailure.UNSUPPORTED_CHECKPOINT -> {
+                resources.getString(R.string.voice_model_unsupported_checkpoint)
+            }
+
+            SmartModelDetector.DetectionFailure.MISSING_ONNX -> {
+                resources.getString(R.string.voice_model_onnx_missing)
+            }
+
+            SmartModelDetector.DetectionFailure.MISSING_VOCODER -> {
+                resources.getString(R.string.voice_model_matcha_missing_vocoder)
+            }
+
+            SmartModelDetector.DetectionFailure.UNRECOGNIZED_FORMAT, null -> {
+                resources.getString(R.string.voice_model_unsupported_format)
+            }
+        }
+    }
+
+    private fun detectUriArchiveKind(
+        uri: Uri, displayName: String
+    ): SmartModelDetector.ArchiveKind {
+        val header = ByteArray(264)
+        val readCount = appContext.contentResolver.openInputStream(uri)?.use { input ->
+            input.read(header)
+        } ?: 0
+        val slice = if (readCount > 0) header.copyOf(readCount) else ByteArray(0)
+        return SmartModelDetector.detectArchiveKind(displayName, slice)
+    }
+
+    private fun extractUriArchive(
+        uri: Uri,
+        tempDir: File,
+        archiveKind: SmartModelDetector.ArchiveKind,
+        progressCallback: ((Float) -> Unit)?
+    ) {
+        val totalSize = appContext.contentResolver.query(
+            uri, arrayOf(OpenableColumns.SIZE), null, null, null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getLong(0) else -1L
+        } ?: -1L
+
+        appContext.contentResolver.openInputStream(uri)?.use { input ->
+            val progressInput = if (totalSize > 0 && progressCallback != null) {
+                ProgressInputStream(input, totalSize, progressCallback)
+            } else {
+                input
+            }
+            extractArchiveToDirectory(progressInput, tempDir, archiveKind)
+        } ?: throw IOException(resources.getString(R.string.voice_model_import_unreadable))
+    }
+
+    private fun copyUriToFile(uri: Uri, targetDir: File, displayName: String): Long {
+        val safeName = displayName.substringAfterLast('/').substringAfterLast('\\')
+            .ifBlank { "file_${System.nanoTime()}" }
+        val target = targetDir.resolveSafeArchiveTarget(safeName) {
+            resources.getString(R.string.voice_model_archive_path_unsafe, it)
+        }
+        target.parentFile?.mkdirs()
+        var bytes = 0L
+        appContext.contentResolver.openInputStream(uri)?.use { input ->
+            target.outputStream().buffered().use { output ->
+                val buffer = ByteArray(COPY_BUFFER_SIZE)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read == -1) break
+                    bytes += read
+                    if (bytes > MAX_SINGLE_MODEL_FILE_BYTES) {
+                        throw IOException(
+                            resources.getString(R.string.voice_model_file_too_large, safeName)
+                        )
+                    }
+                    output.write(buffer, 0, read)
+                }
+            }
+        } ?: throw IOException(resources.getString(R.string.voice_model_import_unreadable))
+        return bytes
+    }
+
+    private fun queryTreeFolderName(treeUri: Uri, docId: String): String? {
+        val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+        return runCatching {
+            appContext.contentResolver.query(
+                docUri, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull()
+    }
+
+    private fun copyDocumentTreeRecursive(
+        treeUri: Uri,
+        parentDocId: String,
+        targetDir: File,
+        depth: Int,
+        totalBytes: LongArray,
+        copiedCount: IntArray
+    ) {
+        if (depth > MAX_FOLDER_DEPTH) return
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
+        val projection = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE
+        )
+        appContext.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+            val idIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            val nameIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            val mimeIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+            while (cursor.moveToNext()) {
+                val childId = cursor.getString(idIdx) ?: continue
+                val childName = cursor.getString(nameIdx)?.trim().orEmpty()
+                if (childName.isEmpty() || childName == "__MACOSX" || childName.startsWith("._")) {
+                    continue
+                }
+                val mime = cursor.getString(mimeIdx).orEmpty()
+                val childTarget = targetDir.resolveSafeArchiveTarget(childName) {
+                    resources.getString(R.string.voice_model_archive_path_unsafe, it)
+                }
+                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                    childTarget.mkdirs()
+                    copyDocumentTreeRecursive(
+                        treeUri = treeUri,
+                        parentDocId = childId,
+                        targetDir = childTarget,
+                        depth = depth + 1,
+                        totalBytes = totalBytes,
+                        copiedCount = copiedCount
+                    )
+                } else {
+                    val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId)
+                    childTarget.parentFile?.mkdirs()
+                    appContext.contentResolver.openInputStream(docUri)?.use { input ->
+                        childTarget.outputStream().buffered().use { output ->
+                            val buffer = ByteArray(COPY_BUFFER_SIZE)
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read == -1) break
+                                totalBytes[0] += read
+                                if (totalBytes[0] > MAX_MODEL_ARCHIVE_BYTES) {
+                                    throw IOException(
+                                        resources.getString(
+                                            R.string.voice_model_archive_unpacked_too_large
+                                        )
+                                    )
+                                }
+                                output.write(buffer, 0, read)
+                            }
+                        }
+                    }
+                    copiedCount[0]++
+                }
+            }
         }
     }
 
     private fun extractArchiveToDirectory(
-        input: InputStream, tempDir: File, archiveType: ArchiveType
+        input: InputStream, tempDir: File, archiveKind: SmartModelDetector.ArchiveKind
     ) {
-        when (archiveType) {
-            ArchiveType.ZIP -> extractZipToDirectory(input, tempDir)
-            ArchiveType.TAR -> extractTarToDirectory(BufferedInputStream(input), tempDir)
-            ArchiveType.TAR_GZ -> extractTarToDirectory(
+        when (archiveKind) {
+            SmartModelDetector.ArchiveKind.ZIP -> extractZipToDirectory(input, tempDir)
+            SmartModelDetector.ArchiveKind.TAR -> extractTarToDirectory(
+                BufferedInputStream(input), tempDir
+            )
+
+            SmartModelDetector.ArchiveKind.TAR_GZ -> extractTarToDirectory(
                 GZIPInputStream(BufferedInputStream(input)), tempDir
             )
 
-            ArchiveType.TAR_BZ2 -> extractTarToDirectory(
+            SmartModelDetector.ArchiveKind.TAR_BZ2 -> extractTarToDirectory(
                 BZip2CompressorInputStream(BufferedInputStream(input)), tempDir
             )
+
+            SmartModelDetector.ArchiveKind.NONE -> {
+                throw IOException(resources.getString(R.string.voice_model_unsupported_format))
+            }
         }
     }
 
     private fun downloadArchiveFromAnyUrl(
         urls: List<String>,
         tempDir: File,
-        archiveType: ArchiveType,
+        fileNameHint: String,
         progressCallback: ((Float) -> Unit)? = null
     ) {
         var lastError: Throwable? = null
@@ -233,7 +709,7 @@ class OfflineVoiceModelInstaller(context: Context) {
             repeat(DOWNLOAD_RETRY_COUNT) { attempt ->
                 tempDir.replaceWithEmptyDirectory()
                 runCatching {
-                    downloadArchiveOnce(url, tempDir, archiveType, progressCallback)
+                    downloadArchiveOnce(url, tempDir, fileNameHint, progressCallback)
                     return
                 }.onFailure { error ->
                     lastError = error
@@ -253,7 +729,7 @@ class OfflineVoiceModelInstaller(context: Context) {
     private fun downloadArchiveOnce(
         url: String,
         tempDir: File,
-        archiveType: ArchiveType,
+        fileNameHint: String,
         progressCallback: ((Float) -> Unit)? = null
     ) {
         val request = Request.Builder().url(url).build()
@@ -269,21 +745,30 @@ class OfflineVoiceModelInstaller(context: Context) {
                 throw IOException(resources.getString(R.string.voice_model_archive_too_large))
             }
 
-            val stream = body.byteStream()
+            val rawStream = body.byteStream()
             val progressInput = if (contentLength > 0 && progressCallback != null) {
-                ProgressInputStream(stream, contentLength, progressCallback)
+                ProgressInputStream(rawStream, contentLength, progressCallback)
             } else {
-                stream
+                rawStream
             }
+            val buffered = BufferedInputStream(progressInput, 64 * 1024)
+            buffered.mark(512)
+            val header = ByteArray(264)
+            val read = buffered.read(header)
+            buffered.reset()
 
-            extractArchiveToDirectory(progressInput, tempDir, archiveType)
+            val archiveKind = SmartModelDetector.detectArchiveKind(
+                fileName = fileNameHint,
+                headerBytes = if (read > 0) header.copyOf(read) else ByteArray(0)
+            )
+            extractArchiveToDirectory(buffered, tempDir, archiveKind)
         }
     }
 
     private fun extractZipToDirectory(input: InputStream, tempDir: File) {
         var totalBytes = 0L
         var extractedFiles = 0
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        val buffer = ByteArray(COPY_BUFFER_SIZE)
         ZipInputStream(input).use { zip ->
             var entry = zip.nextEntry
             while (entry != null) {
@@ -291,23 +776,17 @@ class OfflineVoiceModelInstaller(context: Context) {
                     val target = tempDir.resolveSafeArchiveTarget(entry.name) {
                         resources.getString(R.string.voice_model_archive_path_unsafe, it)
                     }
-                    val safeRoot = tempDir.canonicalFile
-                    if (target != safeRoot && !target.path.startsWith(safeRoot.path + File.separator)) {
-                        throw IOException(
-                            resources.getString(
-                                R.string.voice_model_archive_path_unsafe, entry.name
-                            )
-                        )
-                    }
                     target.parentFile?.mkdirs()
-                    target.outputStream().use { output ->
+                    target.outputStream().buffered().use { output ->
                         while (true) {
                             val read = zip.read(buffer)
                             if (read == -1) break
                             totalBytes += read
                             if (totalBytes > MAX_MODEL_ARCHIVE_BYTES) {
                                 throw IOException(
-                                    resources.getString(R.string.voice_model_archive_unpacked_too_large)
+                                    resources.getString(
+                                        R.string.voice_model_archive_unpacked_too_large
+                                    )
                                 )
                             }
                             output.write(buffer, 0, read)
@@ -327,7 +806,7 @@ class OfflineVoiceModelInstaller(context: Context) {
     private fun extractTarToDirectory(input: InputStream, tempDir: File) {
         var totalBytes = 0L
         var extractedFiles = 0
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        val buffer = ByteArray(COPY_BUFFER_SIZE)
         TarArchiveInputStream(input).use { tar ->
             var entry = tar.nextEntry
             while (entry != null) {
@@ -338,14 +817,16 @@ class OfflineVoiceModelInstaller(context: Context) {
                     entry.isDirectory -> target.mkdirs()
                     entry.isFile -> {
                         target.parentFile?.mkdirs()
-                        target.outputStream().use { output ->
+                        target.outputStream().buffered().use { output ->
                             while (true) {
                                 val read = tar.read(buffer)
                                 if (read == -1) break
                                 totalBytes += read
                                 if (totalBytes > MAX_MODEL_ARCHIVE_BYTES) {
                                     throw IOException(
-                                        resources.getString(R.string.voice_model_archive_unpacked_too_large)
+                                        resources.getString(
+                                            R.string.voice_model_archive_unpacked_too_large
+                                        )
                                     )
                                 }
                                 output.write(buffer, 0, read)
@@ -362,320 +843,18 @@ class OfflineVoiceModelInstaller(context: Context) {
         }
     }
 
-    private fun installExtractedModel(
-        status: OfflineVoiceModelStatus,
-        tempDir: File,
-        sourceUrl: String,
-        successMessage: String,
-        modelId: String? = null
-    ): ModelInstallResult {
-        val sourceFiles = status.pack.sourceRequiredFiles()
-        val missingFiles = sourceFiles.filter { fileName ->
-            findSourcePath(tempDir, fileName) == null
-        }
-        if ("model.onnx" in missingFiles) {
-            return ModelInstallResult.Failure(resources.getString(R.string.voice_model_onnx_missing))
-        }
-
-        status.directory.replaceWithEmptyDirectory()
-        sourceFiles.filterNot { it in missingFiles }.forEach { fileName ->
-            val source = findSourcePath(tempDir, fileName) ?: return@forEach
-            val target = File(status.directory, fileName)
-            if (source.isDirectory) {
-                source.copyRecursively(target, overwrite = true)
-            } else {
-                target.parentFile?.mkdirs()
-                source.copyTo(target, overwrite = true)
-            }
-        }
-        copySupplementalFiles(tempDir, status.directory)
-        status.directory.writeModelConfig(status.pack, sourceUrl = sourceUrl)
-        OfflineVoiceModelManager.invalidateCache()
-        if (missingFiles.isNotEmpty()) {
-            return ModelInstallResult.Partial(
-                message = resources.getString(
-                    R.string.voice_model_partial_import, missingFiles.joinToString()
-                ), modelId = modelId
-            )
-        }
-        return ModelInstallResult.Success(successMessage, modelId)
-    }
-
-    private fun inferImportSpec(displayName: String, tempDir: File): ModelImportSpec {
-        val files = tempDir.walkTopDown().filter { it.isFile }.toList()
-        val names = files.map { it.name.lowercase() }
-        val hasPiperConfig = names.any { it.endsWith(".onnx.json") }
-        val manifestFormat = inferManifestFormat(tempDir)
-        val hasKokoroVoices = names.any {
-            it == "voices.bin" || it == "voices.onnx" || it.startsWith("voices.") || (it.contains("voice") && (it.endsWith(
-                ".bin"
-            ) || it.endsWith(".npy") || it.endsWith(
-                ".pt"
-            )))
-        }
-        val hasLexicon = names.any { it == "lexicon.txt" || it.startsWith("lexicon") }
-        val hasTokens = names.any { it == "tokens.txt" || it == "tokens" }
-        val looksLikeKokoro = displayName.contains("kokoro", ignoreCase = true) || hasKokoroVoices
-        val languageTag = inferLanguageTag(tempDir)
-        return when {
-            manifestFormat != null -> ModelImportSpec(
-                displayName = resolveModelDisplayName(displayName, tempDir),
-                format = manifestFormat,
-                requiredFiles = manifestFormat.defaultRequiredFiles(),
-                speakerCount = estimateSpeakerCount(manifestFormat, tempDir),
-                languageTag = languageTag
-            )
-
-            looksLikeKokoro -> ModelImportSpec(
-                displayName = displayName,
-                format = OfflineVoiceModelFormat.KOKORO,
-                requiredFiles = OfflineVoiceModelFormat.KOKORO.defaultRequiredFiles(),
-                speakerCount = estimateSpeakerCount(OfflineVoiceModelFormat.KOKORO, tempDir),
-                languageTag = languageTag
-            )
-
-            hasPiperConfig || displayName.contains("piper", ignoreCase = true) -> ModelImportSpec(
-                displayName = displayName,
-                format = OfflineVoiceModelFormat.PIPER,
-                requiredFiles = OfflineVoiceModelFormat.PIPER.defaultRequiredFiles(),
-                speakerCount = estimateSpeakerCount(OfflineVoiceModelFormat.PIPER, tempDir),
-                languageTag = languageTag
-            )
-
-            hasLexicon && hasTokens -> ModelImportSpec(
-                displayName = displayName,
-                format = OfflineVoiceModelFormat.VITS,
-                requiredFiles = listOf("model.onnx", "lexicon.txt", "tokens.txt", "config.json"),
-                speakerCount = 1,
-                languageTag = languageTag
-            )
-
-            else -> ModelImportSpec(
-                displayName = displayName,
-                format = OfflineVoiceModelFormat.UNSUPPORTED,
-                requiredFiles = listOf("model.onnx", "config.json"),
-                speakerCount = 1,
-                languageTag = languageTag
-            )
-        }
-    }
-
-    private fun createManualImportSpec(
-        displayName: String, format: OfflineVoiceModelFormat, tempDir: File
-    ): ModelImportSpec {
-        validateSelectedFormat(tempDir, format)
-        val inferredSpec = inferImportSpec(displayName, tempDir)
-        val normalizedFormat = when {
-            format != OfflineVoiceModelFormat.UNSUPPORTED -> format
-            inferredSpec.format != OfflineVoiceModelFormat.UNSUPPORTED -> inferredSpec.format
-            else -> OfflineVoiceModelFormat.VITS
-        }
-        return ModelImportSpec(
-            displayName = inferredSpec.displayName,
-            format = normalizedFormat,
-            requiredFiles = normalizedFormat.defaultRequiredFiles(),
-            speakerCount = estimateSpeakerCount(normalizedFormat, tempDir),
-            languageTag = inferredSpec.languageTag
-        )
-    }
-
-    private fun validateSelectedFormat(tempDir: File, selectedFormat: OfflineVoiceModelFormat) {
-        if (selectedFormat == OfflineVoiceModelFormat.UNSUPPORTED) return
-        val detectedFormat = detectStrongPackageFormat(tempDir) ?: return
-        if (detectedFormat != selectedFormat) {
-            throw IOException(
-                resources.getString(
-                    R.string.voice_model_format_mismatch_import,
-                    resources.getString(detectedFormat.labelRes),
-                    resources.getString(selectedFormat.labelRes)
-                )
-            )
-        }
-    }
-
-    // 只使用 manifest、Piper 配置、Kokoro voices 等强信号，避免弱规则误伤普通 VITS 包。
-    private fun detectStrongPackageFormat(tempDir: File): OfflineVoiceModelFormat? {
-        inferManifestFormat(tempDir)?.let { return it }
-
-        val files = tempDir.walkTopDown().filter { it.isFile }.toList()
-        val names = files.map { it.name.lowercase() }
-        if (names.any { it.endsWith(".onnx.json") }) {
-            return OfflineVoiceModelFormat.PIPER
-        }
-        if (files.any {
-                it.name.equals("config.json", ignoreCase = true) && it.readTextPrefix()
-                    .contains("phoneme_id_map")
-            }) {
-            return OfflineVoiceModelFormat.PIPER
-        }
-        if (names.any {
-                it == "voices.bin" || it == "voices.onnx" || it.startsWith("voices.") || (it.contains(
-                    "voice"
-                ) && (it.endsWith(".bin") || it.endsWith(".npy") || it.endsWith(
-                    ".pt"
-                )))
-            }) {
-            return OfflineVoiceModelFormat.KOKORO
-        }
-        return null
-    }
-
-    private fun estimateSpeakerCount(format: OfflineVoiceModelFormat, tempDir: File): Int {
-        val files = tempDir.walkTopDown().filter { it.isFile }.toList()
-        return when (format) {
-            OfflineVoiceModelFormat.PIPER -> estimatePiperSpeakerCount(files)
-            OfflineVoiceModelFormat.KOKORO -> estimateKokoroSpeakerCount(tempDir)
-            else -> 1
-        }.coerceAtLeast(1)
-    }
-
-    private fun estimatePiperSpeakerCount(files: List<File>): Int {
-        val jsonFile = findPiperConfigFile(files) ?: return 1
-        val json = runCatching {
-            JsonParser.parseString(jsonFile.readText(Charsets.UTF_8)).asJsonObject
-        }.getOrNull() ?: return 1
-
-        val speakerIdMap = json.optionalObject("speaker_id_map")
-        if (speakerIdMap != null && speakerIdMap.size() > 0) {
-            return speakerIdMap.size()
-        }
-
-        return json.optionalInt("num_speakers") ?: json.optionalObject("audio")
-            ?.optionalInt("num_speakers") ?: 1
-    }
-
-    private fun estimateKokoroSpeakerCount(tempDir: File): Int {
-        val packageText = tempDir.walkTopDown().joinToString(" ") { it.name.lowercase() }
-        return when {
-            "zh-en-v1_1" in packageText -> 103
-            "zh-en-v1.1" in packageText -> 103
-            "multi-lang-v1_1" in packageText -> 103
-            "multi-lang-v1.1" in packageText -> 103
-            "v1_0" in packageText || "v1.0" in packageText -> 54
-            "v0_19" in packageText || "v0.19" in packageText -> 10
-            else -> 1
-        }
-    }
-
-    private fun inferManifestFormat(tempDir: File): OfflineVoiceModelFormat? {
-        val manifestFiles = tempDir.walkTopDown()
-            .filter { it.isFile && it.name.equals("manifest.json", ignoreCase = true) }.toList()
-        for (manifestFile in manifestFiles) {
-            val json = runCatching {
-                JsonParser.parseString(manifestFile.readText(Charsets.UTF_8)).asJsonObject
-            }.getOrNull() ?: continue
-            val signals = buildList {
-                listOf("engine", "format", "type", "model_type", "backend").forEach { key ->
-                    json.optionalString(key)?.let { add(it) }
-                }
-                json.optionalObject("files")?.entrySet()?.forEach { entry ->
-                    add(entry.key)
-                    entry.value.takeIf { it.isJsonPrimitive }?.asString?.let { add(it) }
-                }
-            }.joinToString(" ").lowercase()
-
-            when {
-                "piper-onnx" in signals -> return OfflineVoiceModelFormat.KIGVPK
-                "piper" in signals -> return OfflineVoiceModelFormat.PIPER
-                "kokoro" in signals -> return OfflineVoiceModelFormat.KOKORO
-                "vits" in signals -> return OfflineVoiceModelFormat.VITS
-            }
-        }
-        return null
-    }
-
-    /** 从模型配置或包名推断语言，供 Kokoro 等需要显式语言代码的引擎使用。 */
-    private fun inferLanguageTag(tempDir: File): String? {
-        val metadataFiles = tempDir.walkTopDown().filter {
-            it.isFile && it.name.lowercase() in LANGUAGE_METADATA_FILES
-        }
-        metadataFiles.forEach { file ->
-            val json = runCatching {
-                JsonParser.parseString(file.readText(Charsets.UTF_8)).asJsonObject
-            }.getOrNull() ?: return@forEach
-            val tag = json.findLanguageTag()
-            if (tag != null) return tag
-        }
-
-        val packageText = tempDir.walkTopDown().joinToString(" ") { it.name.lowercase() }
-        return when {
-            LANGUAGE_TAG_TRADITIONAL.containsMatchIn(packageText) -> "zh-TW"
-            LANGUAGE_TAG_CHINESE.containsMatchIn(packageText) -> "zh-CN"
-            LANGUAGE_TAG_JAPANESE.containsMatchIn(packageText) -> "ja"
-            LANGUAGE_TAG_ENGLISH.containsMatchIn(packageText) -> "en"
-            else -> null
-        }
-    }
-
-    private fun JsonObject.findLanguageTag(): String? {
-        LANGUAGE_FIELDS.forEach { field ->
-            val element = get(field) ?: return@forEach
-            if (element.isJsonPrimitive) {
-                normalizeLanguageTag(element.asString)?.let { return it }
-            }
-            if (element.isJsonObject) {
-                val nested = element.asJsonObject
-                LANGUAGE_NESTED_FIELDS.forEach { nestedField ->
-                    nested.get(nestedField)
-                        ?.takeIf { it.isJsonPrimitive }?.asString?.let { normalizeLanguageTag(it) }
-                        ?.let { return it }
-                }
-            }
-        }
-        return null
-    }
-
-    private fun normalizeLanguageTag(raw: String?): String? {
-        val value = raw?.trim()?.lowercase().orEmpty()
-        if (value.isEmpty()) return null
-        return when {
-            value.startsWith("zh") -> {
-                if ("tw" in value || "hk" in value || "hant" in value) "zh-TW" else "zh-CN"
-            }
-
-            value.startsWith("ja") -> "ja"
-            value.startsWith("en") -> "en"
-            else -> null
-        }
-    }
-
-    private fun resolveModelDisplayName(displayName: String, tempDir: File): String {
-        val metadataNames = listOf("voicepack.json", "manifest.json")
-        metadataNames.forEach { fileName ->
-            val file = tempDir.walkTopDown()
-                .firstOrNull { it.isFile && it.name.equals(fileName, ignoreCase = true) }
-                ?: return@forEach
-            val name = runCatching {
-                JsonParser.parseString(file.readText(Charsets.UTF_8)).asJsonObject.optionalString("name")
-            }.getOrNull()
-            if (!name.isNullOrBlank()) return name
-        }
-        return displayName
-    }
-
     private fun copySupplementalFiles(sourceRoot: File, targetRoot: File) {
         sourceRoot.walkTopDown().forEach { source ->
+            val rel =
+                runCatching { source.relativeTo(sourceRoot).invariantSeparatorsPath }.getOrDefault("")
+            if (rel.startsWith("_staged_model") || "__MACOSX" in rel || source.name.startsWith("._")) {
+                return@forEach
+            }
             val targetName = source.name
             when {
-                source.isDirectory && targetName.equals("dict", ignoreCase = true) -> {
-                    source.copyRecursively(File(targetRoot, "dict"), overwrite = true)
-                }
-
-                source.isDirectory && targetName.equals("espeak-ng-data", ignoreCase = true) -> {
-                    source.copyRecursively(File(targetRoot, "espeak-ng-data"), overwrite = true)
-                }
-
                 source.isFile && (source.extension.equals(
                     "fst", ignoreCase = true
                 ) || source.extension.equals("far", ignoreCase = true)) -> {
-                    source.copyTo(File(targetRoot, targetName), overwrite = true)
-                }
-
-                source.isFile && targetName.endsWith(".onnx.json", ignoreCase = true) -> {
-                    source.copyTo(File(targetRoot, targetName), overwrite = true)
-                }
-
-                source.isFile && targetName.endsWith(".dict", ignoreCase = true) -> {
                     source.copyTo(File(targetRoot, targetName), overwrite = true)
                 }
 
@@ -684,92 +863,8 @@ class OfflineVoiceModelInstaller(context: Context) {
                 ) || targetName.equals("voicepack.json", ignoreCase = true)) -> {
                     source.copyTo(File(targetRoot, targetName), overwrite = true)
                 }
-
-                source.isFile && targetName.startsWith(
-                    "lexicon", ignoreCase = true
-                ) && targetName.endsWith(".txt", ignoreCase = true) -> {
-                    source.copyTo(File(targetRoot, targetName), overwrite = true)
-                }
             }
         }
-    }
-
-    private fun findSourcePath(root: File, requiredName: String): File? {
-        if (requiredName == "dict" || requiredName == "espeak-ng-data") {
-            return root.walkTopDown().firstOrNull {
-                it.isDirectory && it.name.equals(requiredName, ignoreCase = true)
-            }
-        }
-        val files = root.walkTopDown().filter { it.isFile }.toList()
-        return findSourceFile(files, root, requiredName)
-    }
-
-    private fun findSourceFile(files: List<File>, root: File, requiredName: String): File? {
-        return files.firstOrNull {
-            it.relativeTo(root).invariantSeparatorsPath == requiredName || it.name == requiredName
-        } ?: when (requiredName) {
-            "model.onnx" -> files.firstOrNull {
-                it.name.equals("model.onnx", ignoreCase = true)
-            } ?: files.firstOrNull {
-                it.extension.equals("onnx", ignoreCase = true) && !it.name.contains(
-                    "voice", ignoreCase = true
-                )
-            } ?: files.firstOrNull { it.extension.equals("onnx", ignoreCase = true) }
-
-            "voices.bin" -> files.firstOrNull {
-                val name = it.name.lowercase()
-                name == "voices.bin" || name.startsWith("voices.") || (name.contains("voice") && (name.endsWith(
-                    ".bin"
-                ) || name.endsWith(".npy") || name.endsWith(
-                    ".pt"
-                )))
-            }
-
-            "tokens.txt" -> files.firstOrNull { it.name.equals("tokens.txt", ignoreCase = true) }
-            "lexicon.txt" -> files.firstOrNull {
-                it.name.equals(
-                    "lexicon.txt", ignoreCase = true
-                ) || it.name.startsWith("lexicon")
-            }
-
-            "model.onnx.json" -> files.firstOrNull {
-                it.name.equals(
-                    "model.onnx.json", ignoreCase = true
-                )
-            } ?: files.firstOrNull { it.name.endsWith(".onnx.json", ignoreCase = true) }
-
-            "phonemizer.dict" -> files.firstOrNull {
-                it.name.equals(
-                    "phonemizer.dict", ignoreCase = true
-                )
-            } ?: files.firstOrNull {
-                it.name.endsWith(
-                    ".dict", ignoreCase = true
-                ) && !it.name.contains("user", ignoreCase = true)
-            }
-
-            "dict" -> null
-            else -> null
-        }
-    }
-
-    private fun findPiperConfigFile(files: List<File>): File? {
-        return files.firstOrNull { it.name.endsWith(".onnx.json", ignoreCase = true) }
-            ?: files.firstOrNull {
-                it.name.equals(
-                    "config.json", ignoreCase = true
-                ) && it.readTextPrefix().contains("phoneme_id_map")
-            }
-    }
-
-    private fun File.readTextPrefix(maxBytes: Int = 64 * 1024): String {
-        return runCatching {
-            inputStream().use { input ->
-                val buffer = ByteArray(maxBytes)
-                val read = input.read(buffer)
-                if (read <= 0) "" else String(buffer, 0, read, Charsets.UTF_8)
-            }
-        }.getOrDefault("")
     }
 
     private fun downloadFile(url: String, target: File) {
@@ -791,7 +886,7 @@ class OfflineVoiceModelInstaller(context: Context) {
             }
             target.parentFile?.mkdirs()
             body.byteStream().use { input ->
-                target.outputStream().use { output ->
+                target.outputStream().buffered().use { output ->
                     input.copyTo(output)
                 }
             }
@@ -816,9 +911,9 @@ class OfflineVoiceModelInstaller(context: Context) {
         val error = this ?: return defaultMessage
         val message = error.message.orEmpty()
         return when {
-            error is SocketTimeoutException || message.contains(
-                "timeout", ignoreCase = true
-            ) -> resources.getString(R.string.voice_model_download_timeout, defaultMessage)
+            error is SocketTimeoutException || message.contains("timeout", ignoreCase = true) -> {
+                resources.getString(R.string.voice_model_download_timeout, defaultMessage)
+            }
 
             message.isNotBlank() -> resources.getString(
                 R.string.voice_model_failure_detail, defaultMessage, message
@@ -846,25 +941,34 @@ class OfflineVoiceModelInstaller(context: Context) {
         mkdirs()
     }
 
-    private fun File.writeModelConfig(pack: OfflineVoiceModelPack, sourceUrl: String? = null) {
-        val escapedSourceUrl = sourceUrl?.replace("\\", "\\\\")?.replace("\"", "\\\"").orEmpty()
-        File(this, "config.json").writeText(
-            """
-            {
-              "id": "${pack.id}",
-              "name": "${pack.name}",
-              "sourceUrl": "$escapedSourceUrl",
-              "format": "${pack.format.name.lowercase()}",
-              "modelFile": "model.onnx",
-              "voicesFile": "voices.bin",
-              "lexiconFile": "lexicon.txt",
-              "tokensFile": "tokens.txt",
-              "dictDir": "dict",
-              "dataDir": "espeak-ng-data",
-              "languageTag": "${pack.languageTag.orEmpty()}"
+    private fun File.writeModelConfig(
+        id: String,
+        name: String,
+        format: OfflineVoiceModelFormat,
+        sourceUrl: String?,
+        needsEspeak: Boolean,
+        languageTag: String?
+    ) {
+        val obj = JsonObject().apply {
+            addProperty("id", id)
+            addProperty("name", name)
+            addProperty("sourceUrl", sourceUrl.orEmpty())
+            addProperty("format", format.name.lowercase())
+            addProperty("modelFile", "model.onnx")
+            if (format == OfflineVoiceModelFormat.MATCHA) {
+                addProperty("vocoderFile", "vocoder.onnx")
             }
-            """.trimIndent(), Charsets.UTF_8
-        )
+            if (format == OfflineVoiceModelFormat.KOKORO || format == OfflineVoiceModelFormat.KITTEN) {
+                addProperty("voicesFile", "voices.bin")
+            }
+            addProperty("lexiconFile", "lexicon.txt")
+            addProperty("tokensFile", "tokens.txt")
+            addProperty("dictDir", "dict")
+            addProperty("dataDir", "espeak-ng-data")
+            addProperty("needsEspeak", needsEspeak)
+            addProperty("languageTag", languageTag.orEmpty())
+        }
+        File(this, "config.json").writeText(gson.toJson(obj), Charsets.UTF_8)
     }
 
     private class ProgressInputStream(
@@ -898,7 +1002,7 @@ class OfflineVoiceModelInstaller(context: Context) {
                 val percent = (bytesRead * 100 / totalBytes).toInt()
                 if (percent != lastReportedPercent) {
                     lastReportedPercent = percent
-                    onProgress(bytesRead.toFloat() / totalBytes)
+                    onProgress((bytesRead.toFloat() / totalBytes).coerceIn(0f, 1f))
                 }
             }
         }
@@ -913,49 +1017,12 @@ class OfflineVoiceModelInstaller(context: Context) {
         }
     }
 
-    private fun OfflineVoiceModelPack.sourceRequiredFiles(): List<String> {
-        return requiredFiles.filterNot { it == "config.json" }
-    }
-
-    private data class ModelImportSpec(
-        val displayName: String,
-        val format: OfflineVoiceModelFormat,
-        val requiredFiles: List<String>,
-        val speakerCount: Int,
-        val languageTag: String? = null
-    )
-
     private companion object {
         private const val MAX_MODEL_ARCHIVE_BYTES = 1024L * 1024L * 1024L
         private const val MAX_SINGLE_MODEL_FILE_BYTES = 1024L * 1024L * 1024L
         private const val DOWNLOAD_RETRY_COUNT = 2
-
-        private val LANGUAGE_METADATA_FILES = setOf(
-            "config.json", "model.onnx.json", "manifest.json", "voicepack.json", "metadata.json"
-        )
-        private val LANGUAGE_FIELDS = listOf("languageTag", "language_code", "lang", "language")
-        private val LANGUAGE_NESTED_FIELDS = listOf("code", "tag", "language")
-        private val LANGUAGE_TAG_TRADITIONAL = Regex("(^|[-_/])(hant|zh[-_]?(tw|hk|hant))([-_/]|$)")
-        private val LANGUAGE_TAG_CHINESE = Regex("(^|[-_/])(zh|chinese|mandarin|cmn)([-_/]|$)")
-        private val LANGUAGE_TAG_JAPANESE = Regex("(^|[-_/])(ja|jpn|japanese)([-_/]|$)")
-        private val LANGUAGE_TAG_ENGLISH = Regex("(^|[-_/])(en|eng|english)([-_/]|$)")
-    }
-}
-
-private enum class ArchiveType {
-    ZIP, TAR, TAR_GZ, TAR_BZ2;
-
-    companion object {
-        fun fromFileName(fileName: String): ArchiveType? {
-            val normalized = fileName.substringBefore('?').lowercase()
-            return when {
-                normalized.endsWith(".zip") -> ZIP
-                normalized.endsWith(".tar") -> TAR
-                normalized.endsWith(".tar.gz") || normalized.endsWith(".tgz") -> TAR_GZ
-                normalized.endsWith(".tar.bz2") || normalized.endsWith(".tbz2") -> TAR_BZ2
-                else -> null
-            }
-        }
+        private const val COPY_BUFFER_SIZE = 64 * 1024
+        private const val MAX_FOLDER_DEPTH = 8
     }
 }
 
@@ -980,22 +1047,6 @@ private fun sleepBeforeRetry(attempt: Int) {
             Thread.currentThread().interrupt()
         }
     }
-}
-
-private fun JsonObject.optionalObject(name: String): JsonObject? {
-    return get(name)?.takeIf { it.isJsonObject }?.asJsonObject
-}
-
-private fun JsonObject.optionalString(name: String): String? {
-    return runCatching {
-        get(name)?.takeIf { it.isJsonPrimitive }?.asString
-    }.getOrNull()
-}
-
-private fun JsonObject.optionalInt(name: String): Int? {
-    return runCatching {
-        get(name)?.takeIf { it.isJsonPrimitive }?.asInt
-    }.getOrNull()
 }
 
 sealed class ModelInstallResult {

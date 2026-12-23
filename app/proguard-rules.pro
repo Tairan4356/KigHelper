@@ -38,10 +38,6 @@
     public java.lang.Integer invoke(float[]);
 }
 
-# ONNX Runtime Java 层同样包含 JNI 入口，保守 keep 以避免 release-only native 绑定问题。
--keep class ai.onnxruntime.** { *; }
--dontwarn ai.onnxruntime.**
-
 -keepclasseswithmembernames class * {
     native <methods>;
 }

@@ -5,7 +5,9 @@ import android.media.AudioDeviceInfo
 import android.util.Log
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsKittenModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsMatchaModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import com.lhtstudio.kigtts.app.data.EspeakData
@@ -32,13 +34,15 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * 端侧神经 TTS 引擎。
+ * 端侧神经 TTS 引擎（统一由 sherpa-onnx 驱动）。
+ *
+ * 支持模型格式：VITS / Piper（含原始 HuggingFace Piper 与自动转换的 KIGVPK）/ Kokoro / Matcha / Kitten。
  *
  * 性能特性：
  * - 命中音频缓存时直接通过 MediaPlayer 零延迟播放；
  * - 未命中时使用自适应多线程推理 + AudioTrack 流式边合成边播放，并支持随时抢占中断；
  * - 合成结束后原子写入音频缓存，供后续复用；
- * - 支持后台模型预热，避免首次朗读冷启动卡顿。
+ * - 支持后台模型预热与全局共享 espeak-ng-data，避免重复占用空间与冷启动卡顿。
  */
 class OfflineNeuralTtsEngine(
     context: Context,
@@ -48,7 +52,6 @@ class OfflineNeuralTtsEngine(
 ) : OfflineTtsEngine {
     private val appContext = context.applicationContext
     private val modelManager = OfflineVoiceModelManager(context)
-    private val kigvpkParamsManager = KigvpkParamsManager(context)
     private val audioCache = SpeechAudioCache(context)
     private val audioPlayer = SpeechAudioPlayer()
     private val streamingPlayer = StreamingSpeechPlayer()
@@ -60,7 +63,6 @@ class OfflineNeuralTtsEngine(
 
     private var loadedModelId: String? = null
     private var loadedTts: OfflineTts? = null
-    private var kigvpkEngine: KigvpkTtsEngine? = null
     private val failedModelIds = Collections.synchronizedSet(mutableSetOf<String>())
 
     override fun speak(
@@ -72,7 +74,7 @@ class OfflineNeuralTtsEngine(
         )
 
         val resolvedDevice = targetDevice ?: resolvePreferredDevice()
-        val cacheExtraKey = buildCacheExtraKey(profile, readyModel)
+        val cacheExtraKey = buildCacheExtraKey(readyModel)
 
         // 先查缓存，命中时跳过所有模型校验与推理，零延迟播放
         val cachedAudio = audioCache.getIfExists(text, profile, cacheExtraKey)
@@ -92,6 +94,7 @@ class OfflineNeuralTtsEngine(
         // 已加载的模型无需每次发声都重复做全目录 preflight 扫描
         if (!isModelCurrentlyLoaded(readyModel)) {
             val preflightError = runCatching {
+                ensureLegacyModelPrepared(readyModel)
                 validateRuntimePreflight(readyModel)
             }.exceptionOrNull()
             if (preflightError != null) {
@@ -120,7 +123,6 @@ class OfflineNeuralTtsEngine(
                 )
             }.onFailure { error ->
                 if (error is EspeakDataUnavailableException) {
-                    releaseKigvpkEngine()
                     Log.w(TAG, "espeak-ng-data is not ready yet", error)
                     onFallback(UiText.resource(R.string.tts_fallback_engine_not_ready))
                 } else {
@@ -142,18 +144,10 @@ class OfflineNeuralTtsEngine(
             if (!readyModel.pack.format.isRuntimeSupported) return@launch
             if (failedModelIds.contains(readyModel.pack.id)) return@launch
             if (readyModel.runtimeCompatibilityIssue != null) return@launch
-            if (readyModel.pack.format == OfflineVoiceModelFormat.KIGVPK && !EspeakData.isReady(
-                    appContext
-                )
-            ) {
-                return@launch
-            }
+            if (!readyModel.hasAvailableEspeakData(appContext)) return@launch
             runCatching {
-                if (readyModel.pack.format == OfflineVoiceModelFormat.KIGVPK) {
-                    getOrCreateKigvpkEngine(readyModel)
-                } else {
-                    getOrCreateTts(readyModel)
-                }
+                ensureLegacyModelPrepared(readyModel)
+                getOrCreateTts(readyModel)
                 Log.d(TAG, "端侧 TTS 模型预热完成: ${readyModel.pack.id}")
             }.onFailure { error ->
                 Log.w(TAG, "端侧 TTS 模型预热失败: ${readyModel.pack.id}", error)
@@ -174,21 +168,17 @@ class OfflineNeuralTtsEngine(
     override suspend fun generateToCache(text: String, profile: VoiceProfile): File? =
         withContext(engineDispatcher) {
             val readyModel = modelManager.findReadyModel(profile.modelId) ?: return@withContext null
-            val cacheExtraKey = buildCacheExtraKey(profile, readyModel)
+            val cacheExtraKey = buildCacheExtraKey(readyModel)
             audioCache.getIfExists(text, profile, cacheExtraKey)?.let { return@withContext it }
 
             if (!readyModel.pack.format.isRuntimeSupported) return@withContext null
             if (failedModelIds.contains(readyModel.pack.id)) return@withContext null
             if (readyModel.runtimeCompatibilityIssue != null) return@withContext null
-            if (readyModel.pack.format == OfflineVoiceModelFormat.KIGVPK && !EspeakData.isReady(
-                    appContext
-                )
-            ) {
-                return@withContext null
-            }
+            if (!readyModel.hasAvailableEspeakData(appContext)) return@withContext null
 
             if (!isModelCurrentlyLoaded(readyModel)) {
                 runCatching {
+                    ensureLegacyModelPrepared(readyModel)
                     validateRuntimePreflight(readyModel)
                 }.onFailure { error ->
                     failedModelIds += readyModel.pack.id
@@ -202,7 +192,6 @@ class OfflineNeuralTtsEngine(
                 synthesizeToCacheOnly(text, profile, readyModel, targetFile)
             }.onFailure { error ->
                 if (error is EspeakDataUnavailableException) {
-                    releaseKigvpkEngine()
                     Log.w(TAG, "espeak-ng-data 未就绪，跳过预生成", error)
                 } else {
                     failedModelIds += readyModel.pack.id
@@ -215,7 +204,6 @@ class OfflineNeuralTtsEngine(
     override fun shutdown() {
         stop()
         releaseLoadedTts()
-        releaseKigvpkEngine()
         streamingPlayer.shutdown()
         engineScope.cancel()
         engineDispatcher.close()
@@ -236,44 +224,18 @@ class OfflineNeuralTtsEngine(
                 )
             )
         }
-        if (readyModel.pack.format == OfflineVoiceModelFormat.KIGVPK && !EspeakData.isReady(
-                appContext
-            )
-        ) {
+        if (!readyModel.hasAvailableEspeakData(appContext)) {
             return fallback(UiText.resource(R.string.tts_fallback_engine_missing))
         }
         return null
     }
 
     private fun isModelCurrentlyLoaded(modelStatus: OfflineVoiceModelStatus): Boolean {
-        return if (modelStatus.pack.format == OfflineVoiceModelFormat.KIGVPK) {
-            kigvpkEngine?.packDir == modelStatus.directory
-        } else {
-            loadedTts != null && loadedModelId == modelStatus.pack.id
-        }
+        return loadedTts != null && loadedModelId == modelStatus.pack.id
     }
 
-    private fun resolveKigvpkParams(
-        profile: VoiceProfile, modelStatus: OfflineVoiceModelStatus
-    ): KigvpkModelParams {
-        val defaults = kigvpkParamsManager.loadDefaults(modelStatus.directory, modelStatus.pack.id)
-        return KigvpkModelParams(
-            noiseScale = profile.kigvpkNoiseScale ?: defaults.noiseScale,
-            noiseW = profile.kigvpkNoiseW ?: defaults.noiseW,
-            lengthScale = profile.kigvpkLengthScale ?: defaults.lengthScale,
-            sentenceSilenceSec = profile.kigvpkSentenceSilenceSec ?: defaults.sentenceSilenceSec
-        )
-    }
-
-    private fun buildCacheExtraKey(
-        profile: VoiceProfile, modelStatus: OfflineVoiceModelStatus
-    ): String {
-        return if (modelStatus.pack.format == OfflineVoiceModelFormat.KIGVPK) {
-            val params = resolveKigvpkParams(profile, modelStatus)
-            "kigvpk|${modelStatus.pack.id}|${params.noiseScale}|${params.noiseW}|${params.lengthScale}|${params.sentenceSilenceSec}"
-        } else {
-            "sherpa|${modelStatus.pack.id}|${modelStatus.pack.format.name}"
-        }
+    private fun buildCacheExtraKey(modelStatus: OfflineVoiceModelStatus): String {
+        return "sherpa|${modelStatus.pack.id}|${modelStatus.pack.format.name}"
     }
 
     private fun streamSynthesizeAndCache(
@@ -284,18 +246,6 @@ class OfflineNeuralTtsEngine(
         deviceInfo: AudioDeviceInfo?,
         requestToken: Int
     ) {
-        if (modelStatus.pack.format == OfflineVoiceModelFormat.KIGVPK) {
-            streamSynthesizeKigvpk(
-                text = text,
-                profile = profile,
-                modelStatus = modelStatus,
-                targetFile = targetFile,
-                deviceInfo = deviceInfo,
-                requestToken = requestToken
-            )
-            return
-        }
-
         val params = profile.toTtsParams()
         val speed = (1f / params.speechRate).coerceIn(0.75f, 1.35f)
         val tts = getOrCreateTts(modelStatus)
@@ -359,87 +309,9 @@ class OfflineNeuralTtsEngine(
         }
     }
 
-    private fun streamSynthesizeKigvpk(
-        text: String,
-        profile: VoiceProfile,
-        modelStatus: OfflineVoiceModelStatus,
-        targetFile: File,
-        deviceInfo: AudioDeviceInfo?,
-        requestToken: Int
-    ) {
-        val engine = getOrCreateKigvpkEngine(modelStatus)
-        if (generationToken.get() != requestToken) return
-
-        val modelParams = resolveKigvpkParams(profile, modelStatus)
-        val lengthScale = modelParams.lengthScale / profile.speechRate.coerceAtLeast(0.5f)
-        engine.setSynthesisTuning(
-            modelParams.noiseScale, lengthScale, modelParams.noiseW, modelParams.sentenceSilenceSec
-        )
-
-        val sentences = TtsRuntimeTuning.splitSentences(text).ifEmpty { listOf(text) }
-        val collectedChunks = mutableListOf<FloatArray>()
-        var session: StreamingSpeechPlayer.Session? = null
-        var cancelled = false
-
-        try {
-            for ((index, sentence) in sentences.withIndex()) {
-                if (generationToken.get() != requestToken) {
-                    cancelled = true
-                    break
-                }
-                val silenceSec =
-                    if (index < sentences.lastIndex) modelParams.sentenceSilenceSec else 0f
-                val samples = engine.synthesize(
-                    text = sentence, sentenceSilenceSec = silenceSec, speakerId = profile.speakerId
-                )
-                if (samples.isEmpty()) continue
-                collectedChunks.add(samples)
-
-                val activeSession = session ?: streamingPlayer.openSession(
-                    engine.sampleRate, deviceInfo
-                )?.also { session = it }
-                if (activeSession != null && !streamingPlayer.writeSamples(
-                        activeSession, samples
-                    )
-                ) {
-                    cancelled = true
-                    break
-                }
-            }
-        } finally {
-            val finalCancelled = cancelled || generationToken.get() != requestToken
-            session?.let { streamingPlayer.closeSession(it, drain = !finalCancelled) }
-        }
-
-        if (!cancelled && generationToken.get() == requestToken && collectedChunks.isNotEmpty()) {
-            audioCache.writeWavAtomically(targetFile, collectedChunks, engine.sampleRate)
-        }
-    }
-
     private fun synthesizeToCacheOnly(
         text: String, profile: VoiceProfile, modelStatus: OfflineVoiceModelStatus, targetFile: File
     ): File? {
-        if (modelStatus.pack.format == OfflineVoiceModelFormat.KIGVPK) {
-            val engine = getOrCreateKigvpkEngine(modelStatus)
-            val modelParams = resolveKigvpkParams(profile, modelStatus)
-            val lengthScale = modelParams.lengthScale / profile.speechRate.coerceAtLeast(0.5f)
-            engine.setSynthesisTuning(
-                modelParams.noiseScale,
-                lengthScale,
-                modelParams.noiseW,
-                modelParams.sentenceSilenceSec
-            )
-            val sentences = TtsRuntimeTuning.splitSentences(text).ifEmpty { listOf(text) }
-            val chunks = sentences.mapIndexedNotNull { index, sentence ->
-                val silenceSec =
-                    if (index < sentences.lastIndex) modelParams.sentenceSilenceSec else 0f
-                engine.synthesize(
-                    text = sentence, sentenceSilenceSec = silenceSec, speakerId = profile.speakerId
-                ).takeIf { it.isNotEmpty() }
-            }
-            return audioCache.writeWavAtomically(targetFile, chunks, engine.sampleRate)
-        }
-
         val params = profile.toTtsParams()
         val speed = (1f / params.speechRate).coerceIn(0.75f, 1.35f)
         val tts = getOrCreateTts(modelStatus)
@@ -449,13 +321,30 @@ class OfflineNeuralTtsEngine(
         return audioCache.writeWavAtomically(targetFile, processedSamples, audio.sampleRate)
     }
 
-    private fun getOrCreateKigvpkEngine(modelStatus: OfflineVoiceModelStatus): KigvpkTtsEngine {
-        kigvpkEngine?.takeIf { it.packDir == modelStatus.directory }?.let { return it }
-        releaseKigvpkEngine()
-        validateRuntimePreflight(modelStatus)
-        return KigvpkTtsEngine(appContext, modelStatus.directory).also {
-            kigvpkEngine = it
+    /**
+     * 兼容旧版已安装的 KIGVPK 或未补齐元数据的 Piper 目录：在首次加载前就地补全 ONNX 元数据与 tokens.txt。
+     */
+    private fun ensureLegacyModelPrepared(modelStatus: OfflineVoiceModelStatus) {
+        if (modelStatus.pack.format != OfflineVoiceModelFormat.KIGVPK && modelStatus.pack.format != OfflineVoiceModelFormat.PIPER) {
+            return
         }
+        val modelDir = modelStatus.directory
+        val configJson = modelDir.listFiles()?.firstOrNull {
+            it.isFile && it.name.endsWith(".onnx.json", ignoreCase = true)
+        } ?: return
+        val modelFile = modelStatus.resolveModelFile("modelFile", "model.onnx")
+        if (!modelFile.isFile) return
+        val dictFile =
+            File(modelDir, "phonemizer.dict").takeIf { it.isFile } ?: modelDir.listFiles()
+                ?.firstOrNull {
+                    it.isFile && it.name.endsWith(".dict", ignoreCase = true)
+                }
+        OnnxMetadataPatcher.preparePiperPackage(
+            onnxFile = modelFile,
+            configJsonFile = configJson,
+            targetDir = modelDir,
+            dictFile = dictFile
+        )
     }
 
     private fun validateRuntimePreflight(modelStatus: OfflineVoiceModelStatus) {
@@ -471,34 +360,75 @@ class OfflineNeuralTtsEngine(
         if (!modelDir.isDirectory) {
             error("Model directory does not exist: ${modelDir.absolutePath}")
         }
-        // 尽量在进入 sherpa native 层前拦住明显坏包，降低格式错误导致崩溃的概率。
-        File(modelDir, "model.onnx").requireReadableModelFile("model.onnx")
+        val modelFile = modelStatus.resolveModelFile("modelFile", "model.onnx")
+        modelFile.requireReadableModelFile(modelFile.name)
 
         when (modelStatus.pack.format) {
             OfflineVoiceModelFormat.VITS -> {
-                File(modelDir, "tokens.txt").requireReadableTextFile("tokens.txt")
-                File(modelDir, "lexicon.txt").requireReadableTextFile("lexicon.txt")
+                modelStatus.resolveModelFile("tokensFile", "tokens.txt")
+                    .requireReadableTextFile("tokens.txt")
+                modelStatus.resolveModelFile("lexiconFile", "lexicon.txt")
+                    .requireReadableTextFile("lexicon.txt")
             }
 
-            OfflineVoiceModelFormat.PIPER -> {
-                File(modelDir, "tokens.txt").requireReadableTextFile("tokens.txt")
-                File(modelDir, "espeak-ng-data").requireReadableDirectory("espeak-ng-data")
+            OfflineVoiceModelFormat.PIPER, OfflineVoiceModelFormat.KIGVPK -> {
+                modelStatus.resolveModelFile("tokensFile", "tokens.txt")
+                    .requireReadableTextFile("tokens.txt")
+                if (modelStatus.requiresEspeakData) {
+                    requireEspeakDataDir(modelDir)
+                } else {
+                    val lexicon = modelDir.resolveLexicons()
+                    if (lexicon.isEmpty()) {
+                        error("Piper/KIGVPK 字典模型缺少 lexicon.txt：$modelDir")
+                    }
+                }
             }
 
             OfflineVoiceModelFormat.KOKORO -> {
-                File(modelDir, "tokens.txt").requireReadableTextFile("tokens.txt")
-                File(modelDir, "voices.bin").requireReadableModelFile("voices.bin")
-                File(modelDir, "espeak-ng-data").requireReadableDirectory("espeak-ng-data")
+                modelStatus.resolveModelFile("tokensFile", "tokens.txt")
+                    .requireReadableTextFile("tokens.txt")
+                modelStatus.resolveModelFile("voicesFile", "voices.bin")
+                    .requireReadableModelFile("voices.bin")
+                requireEspeakDataDir(modelDir)
             }
 
-            OfflineVoiceModelFormat.KIGVPK -> {
-                File(modelDir, "model.onnx").requireReadableModelFile("model.onnx")
-                File(modelDir, "model.onnx.json").requireReadableTextFile("model.onnx.json")
-                File(modelDir, "phonemizer.dict").requireReadableTextFile("phonemizer.dict")
+            OfflineVoiceModelFormat.MATCHA -> {
+                modelStatus.resolveModelFile("vocoderFile", "vocoder.onnx")
+                    .requireReadableModelFile("vocoder.onnx")
+                modelStatus.resolveModelFile("tokensFile", "tokens.txt")
+                    .requireReadableTextFile("tokens.txt")
+                if (modelStatus.requiresEspeakData) {
+                    requireEspeakDataDir(modelDir)
+                }
+            }
+
+            OfflineVoiceModelFormat.KITTEN -> {
+                modelStatus.resolveModelFile("tokensFile", "tokens.txt")
+                    .requireReadableTextFile("tokens.txt")
+                modelStatus.resolveModelFile("voicesFile", "voices.bin")
+                    .requireReadableModelFile("voices.bin")
+                requireEspeakDataDir(modelDir)
             }
 
             OfflineVoiceModelFormat.UNSUPPORTED -> error("Unsupported on-device TTS model format")
         }
+    }
+
+    private fun resolveEspeakDataDir(modelDir: File, allowGlobalFallback: Boolean): String {
+        val local = File(modelDir, "espeak-ng-data")
+        if (SmartModelDetector.isValidEspeakDataDir(local)) {
+            return local.absolutePath
+        }
+        if (!allowGlobalFallback) return ""
+        return EspeakData.ensure(appContext)?.absolutePath.orEmpty()
+    }
+
+    private fun requireEspeakDataDir(modelDir: File): String {
+        val resolved = resolveEspeakDataDir(modelDir, allowGlobalFallback = true)
+        if (resolved.isEmpty()) {
+            throw EspeakDataUnavailableException("espeak-ng-data 不可用")
+        }
+        return resolved
     }
 
     private fun resolveSpeakerId(
@@ -522,16 +452,22 @@ class OfflineNeuralTtsEngine(
         releaseLoadedTts()
 
         val modelDir = modelStatus.directory
+        ensureLegacyModelPrepared(modelStatus)
         validateRuntimePreflight(modelStatus)
         val numThreads = TtsRuntimeTuning.recommendedCpuThreads()
+        val modelFile = modelStatus.resolveModelFile("modelFile", "model.onnx")
+        val tokensFile = modelStatus.resolveModelFile("tokensFile", "tokens.txt")
+        val dictDir = File(modelDir, "dict").takeIf { it.isDirectory }?.absolutePath.orEmpty()
+
         val modelConfig = when (modelStatus.pack.format) {
             OfflineVoiceModelFormat.VITS -> {
-                val dictDir = File(modelDir, "dict").takeIf { it.exists() }?.absolutePath.orEmpty()
                 val vitsConfig = OfflineTtsVitsModelConfig(
-                    model = File(modelDir, "model.onnx").absolutePath,
-                    lexicon = File(modelDir, "lexicon.txt").absolutePath,
-                    tokens = File(modelDir, "tokens.txt").absolutePath,
-                    dataDir = modelDir.resolveOptionalDirectory("espeak-ng-data"),
+                    model = modelFile.absolutePath,
+                    lexicon = modelDir.resolveLexicons(),
+                    tokens = tokensFile.absolutePath,
+                    dataDir = resolveEspeakDataDir(
+                        modelDir, allowGlobalFallback = modelStatus.requiresEspeakData
+                    ),
                     dictDir = dictDir
                 )
                 OfflineTtsModelConfig(
@@ -539,33 +475,68 @@ class OfflineNeuralTtsEngine(
                 )
             }
 
-            OfflineVoiceModelFormat.PIPER -> {
+            OfflineVoiceModelFormat.PIPER, OfflineVoiceModelFormat.KIGVPK -> {
                 val piperConfig = OfflineTtsVitsModelConfig(
-                    model = File(modelDir, "model.onnx").absolutePath,
-                    tokens = File(modelDir, "tokens.txt").absolutePath,
-                    dataDir = modelDir.resolveOptionalDirectory("espeak-ng-data")
-                        .ifEmpty { modelDir.resolveOptionalDirectory("dict") })
+                    model = modelFile.absolutePath,
+                    lexicon = modelDir.resolveLexicons(),
+                    tokens = tokensFile.absolutePath,
+                    dataDir = if (modelStatus.requiresEspeakData) {
+                        requireEspeakDataDir(modelDir)
+                    } else {
+                        ""
+                    },
+                    dictDir = dictDir
+                )
                 OfflineTtsModelConfig(
                     vits = piperConfig, numThreads = numThreads, debug = false, provider = "cpu"
                 )
             }
 
             OfflineVoiceModelFormat.KOKORO -> {
+                val voicesFile = modelStatus.resolveModelFile("voicesFile", "voices.bin")
                 val kokoroConfig = OfflineTtsKokoroModelConfig(
-                    model = File(modelDir, "model.onnx").absolutePath,
-                    voices = File(modelDir, "voices.bin").absolutePath,
-                    tokens = File(modelDir, "tokens.txt").absolutePath,
-                    dataDir = modelDir.resolveOptionalDirectory("espeak-ng-data"),
+                    model = modelFile.absolutePath,
+                    voices = voicesFile.absolutePath,
+                    tokens = tokensFile.absolutePath,
+                    dataDir = requireEspeakDataDir(modelDir),
                     lexicon = modelDir.resolveLexicons(),
                     lang = modelStatus.languageTag.toSherpaKokoroLanguage(),
-                    dictDir = File(modelDir, "dict").takeIf { it.exists() }?.absolutePath.orEmpty()
+                    dictDir = dictDir
                 )
                 OfflineTtsModelConfig(
                     kokoro = kokoroConfig, numThreads = numThreads, debug = false, provider = "cpu"
                 )
             }
 
-            OfflineVoiceModelFormat.KIGVPK -> error("KIGVPK uses a separate engine path")
+            OfflineVoiceModelFormat.MATCHA -> {
+                val vocoderFile = modelStatus.resolveModelFile("vocoderFile", "vocoder.onnx")
+                val matchaConfig = OfflineTtsMatchaModelConfig(
+                    acousticModel = modelFile.absolutePath,
+                    vocoder = vocoderFile.absolutePath,
+                    lexicon = modelDir.resolveLexicons(),
+                    tokens = tokensFile.absolutePath,
+                    dataDir = resolveEspeakDataDir(
+                        modelDir, allowGlobalFallback = modelStatus.requiresEspeakData
+                    ),
+                    dictDir = dictDir
+                )
+                OfflineTtsModelConfig(
+                    matcha = matchaConfig, numThreads = numThreads, debug = false, provider = "cpu"
+                )
+            }
+
+            OfflineVoiceModelFormat.KITTEN -> {
+                val voicesFile = modelStatus.resolveModelFile("voicesFile", "voices.bin")
+                val kittenConfig = OfflineTtsKittenModelConfig(
+                    model = modelFile.absolutePath,
+                    voices = voicesFile.absolutePath,
+                    tokens = tokensFile.absolutePath,
+                    dataDir = requireEspeakDataDir(modelDir)
+                )
+                OfflineTtsModelConfig(
+                    kitten = kittenConfig, numThreads = numThreads, debug = false, provider = "cpu"
+                )
+            }
 
             OfflineVoiceModelFormat.UNSUPPORTED -> error("Unsupported on-device TTS model format")
         }
@@ -588,13 +559,6 @@ class OfflineNeuralTtsEngine(
         }
         loadedTts = null
         loadedModelId = null
-    }
-
-    private fun releaseKigvpkEngine() {
-        kigvpkEngine?.let { engine ->
-            runCatching { engine.close() }.onFailure { Log.w(TAG, "释放 KIGVPK 引擎失败", it) }
-        }
-        kigvpkEngine = null
     }
 
     private fun fallback(
@@ -621,10 +585,6 @@ class OfflineNeuralTtsEngine(
     }
 }
 
-private fun File.resolveOptionalDirectory(name: String): String {
-    return File(this, name).takeIf { it.exists() && it.isDirectory }?.absolutePath.orEmpty()
-}
-
 private fun File.requireReadableModelFile(label: String) {
     if (!isFile || length() <= 0L) {
         error("$label 不存在或为空：$absolutePath")
@@ -635,12 +595,6 @@ private fun File.requireReadableTextFile(label: String) {
     requireReadableModelFile(label)
     if (readTextPrefix().isBlank()) {
         error("$label 内容为空：$absolutePath")
-    }
-}
-
-private fun File.requireReadableDirectory(label: String) {
-    if (!isDirectory || listFiles().isNullOrEmpty()) {
-        error("$label 目录不存在或为空：$absolutePath")
     }
 }
 
@@ -700,7 +654,7 @@ private fun File.resolveRuleFars(): String {
 }
 
 private val OfflineVoiceModelFormat.isRuntimeSupported: Boolean
-    get() = this == OfflineVoiceModelFormat.VITS || this == OfflineVoiceModelFormat.PIPER || this == OfflineVoiceModelFormat.KOKORO || this == OfflineVoiceModelFormat.KIGVPK
+    get() = this != OfflineVoiceModelFormat.UNSUPPORTED
 
 /**
  * sherpa-onnx JNI 层通过 GetMethodID 直接查找精确签名 `invoke([F)Ljava/lang/Integer;`。

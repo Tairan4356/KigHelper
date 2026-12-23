@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
+import com.lhtstudio.kigtts.app.data.EspeakData
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.DEFAULT_OFFLINE_MODEL_ID
 import com.ziegler.kighelper.data.LEGACY_DEFAULT_OFFLINE_MODEL_ID
@@ -185,7 +186,6 @@ class OfflineVoiceModelManager(context: Context) {
         private fun vitsBasicRequiredFiles() = listOf(
             "model.onnx", "lexicon.txt", "tokens.txt", "config.json"
         )
-
     }
 
     fun getRemoteModelCatalog(): List<RemoteVoiceModelCatalogEntry> = remoteModelCatalog
@@ -201,12 +201,12 @@ private data class CustomVoiceModelRecord(
     val languageTag: String? = null
 ) {
     fun toPack(): OfflineVoiceModelPack {
-        val resolvedFormat = format ?: if (name.contains("kokoro", ignoreCase = true)) {
-            OfflineVoiceModelFormat.KOKORO
-        } else if (name.contains("piper", ignoreCase = true)) {
-            OfflineVoiceModelFormat.PIPER
-        } else {
-            OfflineVoiceModelFormat.VITS
+        val resolvedFormat = format ?: when {
+            name.contains("matcha", ignoreCase = true) -> OfflineVoiceModelFormat.MATCHA
+            name.contains("kitten", ignoreCase = true) -> OfflineVoiceModelFormat.KITTEN
+            name.contains("kokoro", ignoreCase = true) -> OfflineVoiceModelFormat.KOKORO
+            name.contains("piper", ignoreCase = true) -> OfflineVoiceModelFormat.PIPER
+            else -> OfflineVoiceModelFormat.VITS
         }
         val compatibleFormat =
             if (resolvedFormat == OfflineVoiceModelFormat.UNSUPPORTED && name.contains(
@@ -217,17 +217,20 @@ private data class CustomVoiceModelRecord(
             } else {
                 resolvedFormat
             }
+        val baseRequiredFiles = if (compatibleFormat == resolvedFormat) {
+            requiredFiles ?: compatibleFormat.defaultRequiredFiles()
+        } else {
+            compatibleFormat.defaultRequiredFiles()
+        }
+        // espeak-ng-data 已支持全局共享复用，不再强制要求每个模型目录重复存放
+        val normalizedRequiredFiles = baseRequiredFiles.filterNot { it == "espeak-ng-data" }
         return OfflineVoiceModelPack(
             id = id,
             name = name,
             directoryName = directoryName,
             description = "",
             descriptionRes = R.string.voice_model_imported_description,
-            requiredFiles = if (compatibleFormat == resolvedFormat) {
-                requiredFiles ?: compatibleFormat.defaultRequiredFiles()
-            } else {
-                compatibleFormat.defaultRequiredFiles()
-            },
+            requiredFiles = normalizedRequiredFiles,
             format = compatibleFormat,
             speakerCount = speakerCount,
             usesJieba = false,
@@ -237,10 +240,10 @@ private data class CustomVoiceModelRecord(
 }
 
 enum class OfflineVoiceModelFormat(@field:StringRes val labelRes: Int) {
-    VITS(R.string.voice_format_vits), PIPER(R.string.voice_format_piper), KOKORO(R.string.voice_format_kokoro), KIGVPK(
-        R.string.voice_format_kigvpk
+    VITS(R.string.voice_format_vits), PIPER(R.string.voice_format_piper), KOKORO(R.string.voice_format_kokoro), MATCHA(
+        R.string.voice_format_matcha
     ),
-    UNSUPPORTED(R.string.voice_format_unsupported)
+    KITTEN(R.string.voice_format_kitten), KIGVPK(R.string.voice_format_kigvpk), UNSUPPORTED(R.string.voice_format_unsupported);
 }
 
 data class OfflineVoiceModelPack(
@@ -266,26 +269,93 @@ data class OfflineVoiceModelStatus(
         get() = missingFiles.isEmpty()
 
     val hasModelWeights: Boolean
-        get() = File(directory, "model.onnx").exists()
+        get() = resolveModelFile("modelFile", "model.onnx").exists()
 
     val isPartiallyInstalled: Boolean
         get() = hasModelWeights && !isReady
 
+    /** 是否依赖 espeak-ng-data 音素前端（可由模型自带目录或应用全局共享目录满足）。 */
+    val requiresEspeakData: Boolean
+        get() {
+            val explicit = File(directory, "config.json").readJsonBooleanField("needsEspeak")
+            if (explicit != null) return explicit
+            return when (pack.format) {
+                OfflineVoiceModelFormat.KOKORO, OfflineVoiceModelFormat.KITTEN -> true
+                OfflineVoiceModelFormat.PIPER -> !File(directory, "lexicon.txt").isFile
+                OfflineVoiceModelFormat.KIGVPK -> {
+                    val cfg = File(directory, "model.onnx.json").takeIf { it.isFile }
+                    val parsed = cfg?.let { OnnxMetadataPatcher.parsePiperConfig(it) }
+                    val hasDict = File(directory, "phonemizer.dict").isFile
+                    parsed == null || !parsed.phonemeType.equals(
+                        "text", ignoreCase = true
+                    ) || !hasDict
+                }
+
+                OfflineVoiceModelFormat.MATCHA -> {
+                    !File(directory, "lexicon.txt").isFile && directory.listFiles()?.none {
+                        it.isFile && it.name.startsWith("lexicon", ignoreCase = true)
+                    } != false
+                }
+
+                OfflineVoiceModelFormat.VITS, OfflineVoiceModelFormat.UNSUPPORTED -> false
+            }
+        }
+
+    fun hasLocalEspeakData(): Boolean {
+        val dataDirName =
+            File(directory, "config.json").readJsonStringField("dataDir") ?: "espeak-ng-data"
+        return SmartModelDetector.isValidEspeakDataDir(File(directory, dataDirName))
+    }
+
+    fun hasAvailableEspeakData(context: Context): Boolean {
+        return !requiresEspeakData || hasLocalEspeakData() || EspeakData.isReady(context)
+    }
+
+    fun resolveModelFile(configField: String, defaultName: String): File {
+        val configured = File(directory, "config.json").readJsonStringField(configField)
+        if (!configured.isNullOrBlank()) {
+            val candidate = File(directory, configured)
+            if (candidate.exists()) return candidate
+        }
+        return File(directory, defaultName)
+    }
+
     val runtimeCompatibilityIssue: UiText?
         get() {
-            val detectedFormat = directory.detectStrongModelFormat()
-            if (detectedFormat != null && detectedFormat != pack.format) {
+            if (pack.format == OfflineVoiceModelFormat.UNSUPPORTED) {
+                return UiText.resource(R.string.voice_format_unsupported)
+            }
+            if (!directory.isDirectory) return null
+            val detected = SmartModelDetector.detectPackage(directory, pack.name)
+            val compatibleFormats = when (pack.format) {
+                OfflineVoiceModelFormat.KIGVPK -> setOf(
+                    OfflineVoiceModelFormat.KIGVPK,
+                    OfflineVoiceModelFormat.PIPER,
+                    OfflineVoiceModelFormat.VITS
+                )
+
+                OfflineVoiceModelFormat.PIPER -> setOf(
+                    OfflineVoiceModelFormat.PIPER,
+                    OfflineVoiceModelFormat.KIGVPK,
+                    OfflineVoiceModelFormat.VITS
+                )
+
+                OfflineVoiceModelFormat.KITTEN -> setOf(
+                    OfflineVoiceModelFormat.KITTEN, OfflineVoiceModelFormat.KOKORO
+                )
+
+                OfflineVoiceModelFormat.KOKORO -> setOf(
+                    OfflineVoiceModelFormat.KOKORO, OfflineVoiceModelFormat.KITTEN
+                )
+
+                else -> setOf(pack.format)
+            }
+            if (detected.isSupported && detected.format !in compatibleFormats) {
                 return UiText.resource(
                     R.string.voice_model_format_mismatch,
-                    UiText.Resource(detectedFormat.labelRes),
+                    UiText.Resource(detected.format.labelRes),
                     UiText.Resource(pack.format.labelRes)
                 )
-            }
-            if (pack.format == OfflineVoiceModelFormat.PIPER) {
-                val hasSherpaFrontend = File(directory, "espeak-ng-data").isDirectory
-                if (!hasSherpaFrontend) {
-                    return UiText.resource(R.string.voice_model_piper_missing_frontend)
-                }
             }
             return null
         }
@@ -304,13 +374,14 @@ data class OfflineVoiceModelStatus(
 
     val fileSignatures: List<String>
         get() = listOf(
-            "model.onnx", "tokens.txt", "lexicon.txt", "voices.bin"
+            "model.onnx", "vocoder.onnx", "tokens.txt", "lexicon.txt", "voices.bin"
         ).mapNotNull { fileName ->
             File(directory, fileName).takeIf { it.isFile && it.length() > 0L }?.signature()
         }
 
     fun modelFileSignature(): String? {
-        return File(directory, "model.onnx").takeIf { it.isFile && it.length() > 0L }?.signature()
+        return resolveModelFile("modelFile", "model.onnx").takeIf { it.isFile && it.length() > 0L }
+            ?.signature()
     }
 
     fun toSharedModelRef(): SharedVoiceModelRef {
@@ -345,83 +416,24 @@ fun OfflineVoiceModelFormat.defaultRequiredFiles(): List<String> {
         )
 
         OfflineVoiceModelFormat.PIPER -> listOf(
-            "model.onnx", "tokens.txt", "espeak-ng-data", "config.json"
+            "model.onnx", "tokens.txt", "config.json"
         )
 
         OfflineVoiceModelFormat.KOKORO -> listOf(
-            "model.onnx", "voices.bin", "tokens.txt", "espeak-ng-data", "config.json"
+            "model.onnx", "voices.bin", "tokens.txt", "config.json"
         )
 
-        OfflineVoiceModelFormat.KIGVPK -> listOf("model.onnx", "model.onnx.json", "phonemizer.dict")
+        OfflineVoiceModelFormat.MATCHA -> listOf(
+            "model.onnx", "vocoder.onnx", "tokens.txt", "config.json"
+        )
+
+        OfflineVoiceModelFormat.KITTEN -> listOf(
+            "model.onnx", "voices.bin", "tokens.txt", "config.json"
+        )
+
+        OfflineVoiceModelFormat.KIGVPK -> listOf("model.onnx", "model.onnx.json")
         OfflineVoiceModelFormat.UNSUPPORTED -> listOf("model.onnx", "config.json")
     }
-}
-
-private fun File.detectStrongModelFormat(): OfflineVoiceModelFormat? {
-    inferManifestFormat()?.let { return it }
-
-    val files = walkTopDown().filter { it.isFile }.toList()
-    val names = files.map { it.name.lowercase() }
-
-    if (names.contains("voicepack.json") && names.contains("manifest.json")) {
-        return OfflineVoiceModelFormat.KIGVPK
-    }
-
-    if (names.any { it.endsWith(".onnx.json") }) {
-        return OfflineVoiceModelFormat.PIPER
-    }
-    if (files.any {
-            it.name.equals("config.json", ignoreCase = true) && it.readTextPrefix()
-                .contains("phoneme_id_map")
-        }) {
-        return OfflineVoiceModelFormat.PIPER
-    }
-    if (names.any {
-            it == "voices.bin" || it == "voices.onnx" || it.startsWith("voices.") || (it.contains("voice") && (it.endsWith(
-                ".bin"
-            ) || it.endsWith(".npy") || it.endsWith(
-                ".pt"
-            )))
-        }) {
-        return OfflineVoiceModelFormat.KOKORO
-    }
-    return null
-}
-
-private fun File.inferManifestFormat(): OfflineVoiceModelFormat? {
-    walkTopDown().filter { it.isFile && it.name.equals("manifest.json", ignoreCase = true) }
-        .forEach { manifestFile ->
-            val json = runCatching {
-                JsonParser.parseString(manifestFile.readText(Charsets.UTF_8)).asJsonObject
-            }.getOrNull() ?: return@forEach
-            val signals = buildList {
-                listOf("engine", "format", "type", "model_type", "backend").forEach { key ->
-                    json.get(key)?.takeIf { it.isJsonPrimitive }?.asString?.let { add(it) }
-                }
-                json.getAsJsonObject("files")?.entrySet()?.forEach { entry ->
-                    add(entry.key)
-                    entry.value.takeIf { it.isJsonPrimitive }?.asString?.let { add(it) }
-                }
-            }.joinToString(" ").lowercase()
-
-            when {
-                "piper-onnx" in signals || "kigvpk" in signals -> return OfflineVoiceModelFormat.KIGVPK
-                "piper" in signals -> return OfflineVoiceModelFormat.PIPER
-                "kokoro" in signals -> return OfflineVoiceModelFormat.KOKORO
-                "vits" in signals -> return OfflineVoiceModelFormat.VITS
-            }
-        }
-    return null
-}
-
-private fun File.readTextPrefix(maxBytes: Int = 64 * 1024): String {
-    return runCatching {
-        inputStream().use { input ->
-            val buffer = ByteArray(maxBytes)
-            val read = input.read(buffer)
-            if (read <= 0) "" else String(buffer, 0, read, Charsets.UTF_8)
-        }
-    }.getOrDefault("")
 }
 
 // 只读取文件头部并带上文件大小，避免为百 MB 级模型做完整哈希。
@@ -446,5 +458,13 @@ private fun File.readJsonStringField(fieldName: String): String? {
     return runCatching {
         JsonParser.parseString(readText(Charsets.UTF_8)).asJsonObject.get(fieldName)
             ?.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotBlank() }
+    }.getOrNull()
+}
+
+private fun File.readJsonBooleanField(fieldName: String): Boolean? {
+    if (!isFile) return null
+    return runCatching {
+        JsonParser.parseString(readText(Charsets.UTF_8)).asJsonObject.get(fieldName)
+            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean
     }.getOrNull()
 }
