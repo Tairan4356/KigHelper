@@ -42,6 +42,8 @@ object SmartModelDetector {
         val needsPiperPatch: Boolean = false,
         val speakerCount: Int = 1,
         val languageTag: String? = null,
+        val supportedLanguages: List<String> = listOfNotNull(languageTag),
+        val supportsCodeSwitching: Boolean = false,
         val failure: DetectionFailure? = null
     ) {
         val isSupported: Boolean
@@ -358,7 +360,10 @@ object SmartModelDetector {
             else -> false
         }
         val speakerCount = meta["n_speakers"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1
-        val languageTag = inferLanguageTag(meta, allFiles, packageHintText)
+        val supportedLanguages =
+            inferSupportedLanguages(meta, allFiles, lexiconFiles, packageHintText)
+        val languageTag = supportedLanguages.firstOrNull()
+        val supportsCodeSwitching = hasCodeSwitchingSignal(supportedLanguages, packageHintText)
         return DetectedModelPackage(
             format = OfflineVoiceModelFormat.MATCHA,
             displayName = displayName,
@@ -370,7 +375,9 @@ object SmartModelDetector {
             espeakDir = espeakDir,
             needsEspeak = needsEspeak,
             speakerCount = speakerCount,
-            languageTag = languageTag
+            languageTag = languageTag,
+            supportedLanguages = supportedLanguages,
+            supportsCodeSwitching = supportsCodeSwitching
         )
     }
 
@@ -391,7 +398,10 @@ object SmartModelDetector {
         val meta = modelFile?.let { metadataByOnnx[it] }.orEmpty()
         val speakerCount = meta["n_speakers"]?.toIntOrNull()?.coerceAtLeast(1)
             ?: estimateSpeakerCountFromPackageText(format, packageHintText)
-        val languageTag = inferLanguageTag(meta, allFiles, packageHintText)
+        val supportedLanguages =
+            inferSupportedLanguages(meta, allFiles, lexiconFiles, packageHintText)
+        val languageTag = supportedLanguages.firstOrNull()
+        val supportsCodeSwitching = hasCodeSwitchingSignal(supportedLanguages, packageHintText)
         return DetectedModelPackage(
             format = format,
             displayName = displayName,
@@ -403,7 +413,9 @@ object SmartModelDetector {
             espeakDir = espeakDir,
             needsEspeak = true,
             speakerCount = speakerCount,
-            languageTag = languageTag
+            languageTag = languageTag,
+            supportedLanguages = supportedLanguages,
+            supportsCodeSwitching = supportsCodeSwitching
         )
     }
 
@@ -440,6 +452,10 @@ object SmartModelDetector {
         val languageTag = piperConfig?.let {
             OnnxMetadataPatcher.normalizeLanguageTag(it.languageCode.ifBlank { it.espeakVoice })
         } ?: inferLanguageTag(meta, allFiles, packageHintText)
+        val supportedLanguages = listOfNotNull(languageTag).ifEmpty {
+            inferSupportedLanguages(meta, allFiles, lexiconFiles, packageHintText)
+        }
+        val supportsCodeSwitching = hasCodeSwitchingSignal(supportedLanguages, packageHintText)
 
         return DetectedModelPackage(
             format = OfflineVoiceModelFormat.PIPER,
@@ -454,7 +470,9 @@ object SmartModelDetector {
             needsEspeak = needsEspeak,
             needsPiperPatch = piperConfig != null,
             speakerCount = speakerCount.coerceAtLeast(1),
-            languageTag = languageTag
+            languageTag = languageTag ?: supportedLanguages.firstOrNull(),
+            supportedLanguages = supportedLanguages,
+            supportsCodeSwitching = supportsCodeSwitching
         )
     }
 
@@ -472,7 +490,10 @@ object SmartModelDetector {
         val modelFile = selectPrimaryOnnx(onnxFiles)
         val meta = modelFile?.let { metadataByOnnx[it] }.orEmpty()
         val speakerCount = meta["n_speakers"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1
-        val languageTag = inferLanguageTag(meta, allFiles, packageHintText)
+        val supportedLanguages =
+            inferSupportedLanguages(meta, allFiles, lexiconFiles, packageHintText)
+        val languageTag = supportedLanguages.firstOrNull()
+        val supportsCodeSwitching = hasCodeSwitchingSignal(supportedLanguages, packageHintText)
         val needsEspeak = meta["has_espeak"] == "1" || (lexiconFiles.isEmpty() && espeakDir != null)
         return DetectedModelPackage(
             format = OfflineVoiceModelFormat.VITS,
@@ -484,7 +505,9 @@ object SmartModelDetector {
             espeakDir = espeakDir,
             needsEspeak = needsEspeak,
             speakerCount = speakerCount,
-            languageTag = languageTag
+            languageTag = languageTag,
+            supportedLanguages = supportedLanguages,
+            supportsCodeSwitching = supportsCodeSwitching
         )
     }
 
@@ -619,6 +642,54 @@ object SmartModelDetector {
             OfflineVoiceModelFormat.KITTEN -> 8
             else -> 1
         }
+    }
+
+    private fun inferSupportedLanguages(
+        onnxMetadata: Map<String, String>,
+        files: List<File>,
+        lexiconFiles: List<File>,
+        packageHintText: String
+    ): List<String> {
+        val result = linkedSetOf<String>()
+
+        // 1. 多语言包显式信号（如 kokoro-multi-lang-v1_0 / v1_1、melo-tts-zh_en）
+        if ("multi-lang-v1_0" in packageHintText || "multi-lang-v1.0" in packageHintText) {
+            result.addAll(listOf("en", "zh-CN", "ja"))
+        } else if ("multi-lang-v1_1" in packageHintText || "multi-lang-v1.1" in packageHintText || "zh-en" in packageHintText || "zh_en" in packageHintText) {
+            result.addAll(listOf("zh-CN", "en"))
+        }
+
+        // 2. 多个语言词典文件（如 lexicon-zh.txt + lexicon-us-en.txt）
+        val lexNames = lexiconFiles.map { it.name.lowercase() }
+        if (lexNames.any { "zh" in it }) result.add("zh-CN")
+        if (lexNames.any { "en" in it }) result.add("en")
+        if (lexNames.any { "ja" in it || "jp" in it }) result.add("ja")
+
+        // 3. ONNX metadata / JSON 中的 supportedLanguages 或单语言标记
+        files.filter { it.name.lowercase() in LANGUAGE_METADATA_FILES }.forEach { file ->
+            val json = runCatching {
+                JsonParser.parseString(file.readText(Charsets.UTF_8)).asJsonObject
+            }.getOrNull() ?: return@forEach
+            json.get("supportedLanguages")
+                ?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { elem ->
+                    if (elem.isJsonPrimitive) {
+                        OnnxMetadataPatcher.normalizeLanguageTag(elem.asString)
+                            ?.let { result.add(it) }
+                    }
+                }
+        }
+
+        if (result.isEmpty()) {
+            inferLanguageTag(onnxMetadata, files, packageHintText)?.let { result.add(it) }
+        }
+        return result.toList()
+    }
+
+    private fun hasCodeSwitchingSignal(
+        supportedLanguages: List<String>, packageHintText: String
+    ): Boolean {
+        val buckets = supportedLanguages.mapNotNull { canonicalLanguageBucket(it) }.toSet()
+        return ("zh" in buckets && "en" in buckets) || "zh_en" in packageHintText || "zh-en" in packageHintText || "multi-lang" in packageHintText
     }
 
     private fun inferLanguageTag(

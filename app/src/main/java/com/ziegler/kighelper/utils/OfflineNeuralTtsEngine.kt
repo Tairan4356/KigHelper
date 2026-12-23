@@ -1,6 +1,8 @@
 package com.ziegler.kighelper.utils
 
+import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Configuration
 import android.media.AudioDeviceInfo
 import android.util.Log
 import com.k2fsa.sherpa.onnx.OfflineTts
@@ -18,6 +20,7 @@ import com.ziegler.kighelper.data.PlaybackDeviceProvider
 import com.ziegler.kighelper.data.SettingsRepository
 import com.ziegler.kighelper.data.VoiceEngineType
 import com.ziegler.kighelper.data.VoiceProfile
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.i18n.UiText
 import com.ziegler.kighelper.i18n.resolve
 import kotlinx.coroutines.CoroutineScope
@@ -61,38 +64,81 @@ class OfflineNeuralTtsEngine(
     private val engineScope = CoroutineScope(SupervisorJob() + engineDispatcher)
     private val generationToken = AtomicInteger(0)
 
-    private var loadedModelId: String? = null
-    private var loadedTts: OfflineTts? = null
+    private val sessionPool = TtsSessionPool(
+        maxEntries = TtsSessionPool.DEFAULT_MAX_ENTRIES, onEvict = ::releaseTtsInstance
+    )
     private val failedModelIds = Collections.synchronizedSet(mutableSetOf<String>())
+
+    private val memoryCallbacks = object : ComponentCallbacks2 {
+        override fun onConfigurationChanged(newConfig: Configuration) = Unit
+
+        @Deprecated("Deprecated in Java")
+        override fun onLowMemory() {
+            engineScope.launch { sessionPool.clear() }
+        }
+
+        override fun onTrimMemory(level: Int) {
+            when {
+                level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> {
+                    engineScope.launch {
+                        Log.i(TAG, "系统内存紧张(level=$level)，释放所有常驻端侧 TTS 会话")
+                        sessionPool.clear()
+                    }
+                }
+
+                level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> {
+                    engineScope.launch {
+                        Log.i(TAG, "系统内存偏紧(level=$level)，收缩端侧 TTS 会话池至 1 个")
+                        sessionPool.trimToSize(1)
+                    }
+                }
+            }
+        }
+    }
+
+    init {
+        appContext.registerComponentCallbacks(memoryCallbacks)
+    }
 
     override fun speak(
         text: String, profile: VoiceProfile, targetDevice: AudioDeviceInfo?
     ): OfflineTtsResult {
-        val readyModel = modelManager.findReadyModel(profile.modelId) ?: return fallback(
-            UiText.resource(R.string.tts_fallback_model_not_installed),
-            "on-device TTS model is not installed, using system TTS"
-        )
+        val decision = resolveRoute(text, profile)
+        if (decision is TtsLanguageModelRouter.RouteDecision.FallbackToSystemTts) {
+            return handleRouteFallback(decision)
+        }
+        val routed = decision as TtsLanguageModelRouter.RouteDecision.UseOfflineModel
+        val readyModel = routed.model
+        val synthText = routed.synthesizedText.trim()
+        if (synthText.isEmpty()) return OfflineTtsResult.Handled
 
+        val routedProfile = profile.copy(modelId = readyModel.pack.id, speakerId = routed.speakerId)
         val resolvedDevice = targetDevice ?: resolvePreferredDevice()
-        val cacheExtraKey = buildCacheExtraKey(readyModel)
+        val sessionKey = buildSessionKey(readyModel, routed.targetLanguage)
+        val cacheExtraKey = buildCacheExtraKey(readyModel, routed.targetLanguage, routed.speakerId)
 
         // 先查缓存，命中时跳过所有模型校验与推理，零延迟播放
-        val cachedAudio = audioCache.getIfExists(text, profile, cacheExtraKey)
+        val cachedAudio = audioCache.getIfExists(synthText, routedProfile, cacheExtraKey)
         if (cachedAudio != null) {
             generationToken.incrementAndGet()
             streamingPlayer.stop()
             return if (audioPlayer.play(cachedAudio, resolvedDevice)) {
                 OfflineTtsResult.Handled
             } else {
-                fallback(UiText.resource(R.string.tts_fallback_playback_failed))
+                fallback(
+                    UiText.resource(R.string.tts_fallback_playback_failed),
+                    targetLanguage = routed.targetLanguage
+                )
             }
         }
 
-        val validationFailure = checkModelUsability(readyModel)
-        if (validationFailure != null) return validationFailure
+        val validationError = findModelUsabilityError(readyModel)
+        if (validationError != null) {
+            return fallback(validationError, targetLanguage = routed.targetLanguage)
+        }
 
         // 已加载的模型无需每次发声都重复做全目录 preflight 扫描
-        if (!isModelCurrentlyLoaded(readyModel)) {
+        if (!sessionPool.contains(sessionKey)) {
             val preflightError = runCatching {
                 ensureLegacyModelPrepared(readyModel)
                 validateRuntimePreflight(readyModel)
@@ -100,7 +146,10 @@ class OfflineNeuralTtsEngine(
             if (preflightError != null) {
                 failedModelIds += readyModel.pack.id
                 Log.w(TAG, "on-device TTS preflight failed, using system TTS", preflightError)
-                return fallback(UiText.resource(R.string.tts_fallback_preflight_failed))
+                return fallback(
+                    UiText.resource(R.string.tts_fallback_preflight_failed),
+                    targetLanguage = routed.targetLanguage
+                )
             }
         }
 
@@ -112,11 +161,12 @@ class OfflineNeuralTtsEngine(
         engineScope.launch {
             if (generationToken.get() != requestToken) return@launch
             runCatching {
-                val targetFile = audioCache.resolve(text, profile, cacheExtraKey)
+                val targetFile = audioCache.resolve(synthText, routedProfile, cacheExtraKey)
                 streamSynthesizeAndCache(
-                    text = text,
-                    profile = profile,
+                    text = synthText,
+                    profile = routedProfile,
                     modelStatus = readyModel,
+                    targetLanguage = routed.targetLanguage,
                     targetFile = targetFile,
                     deviceInfo = resolvedDevice,
                     requestToken = requestToken
@@ -127,7 +177,7 @@ class OfflineNeuralTtsEngine(
                     onFallback(UiText.resource(R.string.tts_fallback_engine_not_ready))
                 } else {
                     failedModelIds += readyModel.pack.id
-                    releaseLoadedTts()
+                    evictModelSessions(readyModel.pack.id)
                     Log.w(TAG, "on-device TTS inference failed", error)
                     onFallback(UiText.resource(R.string.tts_fallback_synthesis_failed))
                 }
@@ -140,14 +190,16 @@ class OfflineNeuralTtsEngine(
         if (profile.engineOrDefault != VoiceEngineType.OFFLINE_NEURAL) return
         engineScope.launch {
             val readyModel = modelManager.findReadyModel(profile.modelId) ?: return@launch
-            if (isModelCurrentlyLoaded(readyModel)) return@launch
+            val warmLang = readyModel.supportedLanguages.firstOrNull() ?: currentAppLanguageTag()
+            val sessionKey = buildSessionKey(readyModel, warmLang)
+            if (sessionPool.contains(sessionKey)) return@launch
             if (!readyModel.pack.format.isRuntimeSupported) return@launch
             if (failedModelIds.contains(readyModel.pack.id)) return@launch
             if (readyModel.runtimeCompatibilityIssue != null) return@launch
             if (!readyModel.hasAvailableEspeakData(appContext)) return@launch
             runCatching {
                 ensureLegacyModelPrepared(readyModel)
-                getOrCreateTts(readyModel)
+                getOrCreateTts(readyModel, warmLang)
                 Log.d(TAG, "端侧 TTS 模型预热完成: ${readyModel.pack.id}")
             }.onFailure { error ->
                 Log.w(TAG, "端侧 TTS 模型预热失败: ${readyModel.pack.id}", error)
@@ -167,16 +219,28 @@ class OfflineNeuralTtsEngine(
      */
     override suspend fun generateToCache(text: String, profile: VoiceProfile): File? =
         withContext(engineDispatcher) {
-            val readyModel = modelManager.findReadyModel(profile.modelId) ?: return@withContext null
-            val cacheExtraKey = buildCacheExtraKey(readyModel)
-            audioCache.getIfExists(text, profile, cacheExtraKey)?.let { return@withContext it }
+            val decision = resolveRoute(text, profile)
+            if (decision !is TtsLanguageModelRouter.RouteDecision.UseOfflineModel) {
+                return@withContext null
+            }
+            val readyModel = decision.model
+            val synthText = decision.synthesizedText.trim()
+            if (synthText.isEmpty()) return@withContext null
+
+            val routedProfile =
+                profile.copy(modelId = readyModel.pack.id, speakerId = decision.speakerId)
+            val sessionKey = buildSessionKey(readyModel, decision.targetLanguage)
+            val cacheExtraKey =
+                buildCacheExtraKey(readyModel, decision.targetLanguage, decision.speakerId)
+            audioCache.getIfExists(synthText, routedProfile, cacheExtraKey)
+                ?.let { return@withContext it }
 
             if (!readyModel.pack.format.isRuntimeSupported) return@withContext null
             if (failedModelIds.contains(readyModel.pack.id)) return@withContext null
             if (readyModel.runtimeCompatibilityIssue != null) return@withContext null
             if (!readyModel.hasAvailableEspeakData(appContext)) return@withContext null
 
-            if (!isModelCurrentlyLoaded(readyModel)) {
+            if (!sessionPool.contains(sessionKey)) {
                 runCatching {
                     ensureLegacyModelPrepared(readyModel)
                     validateRuntimePreflight(readyModel)
@@ -187,15 +251,21 @@ class OfflineNeuralTtsEngine(
                 }
             }
 
-            val targetFile = audioCache.resolve(text, profile, cacheExtraKey)
+            val targetFile = audioCache.resolve(synthText, routedProfile, cacheExtraKey)
             runCatching {
-                synthesizeToCacheOnly(text, profile, readyModel, targetFile)
+                synthesizeToCacheOnly(
+                    text = synthText,
+                    profile = routedProfile,
+                    modelStatus = readyModel,
+                    targetLanguage = decision.targetLanguage,
+                    targetFile = targetFile
+                )
             }.onFailure { error ->
                 if (error is EspeakDataUnavailableException) {
                     Log.w(TAG, "espeak-ng-data 未就绪，跳过预生成", error)
                 } else {
                     failedModelIds += readyModel.pack.id
-                    releaseLoadedTts()
+                    evictModelSessions(readyModel.pack.id)
                     Log.w(TAG, "端侧 TTS 预生成失败", error)
                 }
             }.getOrNull()
@@ -203,52 +273,111 @@ class OfflineNeuralTtsEngine(
 
     override fun shutdown() {
         stop()
-        releaseLoadedTts()
+        runCatching { appContext.unregisterComponentCallbacks(memoryCallbacks) }
+        sessionPool.clear()
         streamingPlayer.shutdown()
         engineScope.cancel()
         engineDispatcher.close()
     }
 
-    private fun checkModelUsability(readyModel: OfflineVoiceModelStatus): OfflineTtsResult.Fallback? {
+    private fun resolveRoute(
+        text: String, profile: VoiceProfile
+    ): TtsLanguageModelRouter.RouteDecision {
+        return TtsLanguageModelRouter.resolve(
+            text = text,
+            profile = profile,
+            ttsLanguageOption = currentSettings.ttsLanguage,
+            appLanguageTag = currentAppLanguageTag(),
+            installedModels = modelManager.getModelStatuses(),
+            normalizeModelId = modelManager::normalizeModelId,
+            isModelUsable = { status -> findModelUsabilityError(status) == null })
+    }
+
+    private fun handleRouteFallback(
+        decision: TtsLanguageModelRouter.RouteDecision.FallbackToSystemTts
+    ): OfflineTtsResult.Fallback {
+        return when (decision.reason) {
+            TtsLanguageModelRouter.FallbackReason.NO_MODEL_FOR_LANGUAGE -> {
+                val uiLocale = Locale.forLanguageTag(currentAppLanguageTag())
+                val langName = TtsLanguageResolver.displayName(
+                    Locale.forLanguageTag(decision.targetLanguage), uiLocale
+                )
+                fallback(
+                    message = UiText.resource(
+                        R.string.tts_fallback_language_unsupported, langName
+                    ),
+                    logMessage = "No installed offline TTS model supports '${decision.targetLanguage}', auto-fallback to system TTS",
+                    targetLanguage = decision.targetLanguage
+                )
+            }
+
+            TtsLanguageModelRouter.FallbackReason.MODEL_UNUSABLE -> {
+                val primary = decision.primaryModel
+                val errorMessage = primary?.let { findModelUsabilityError(it) }
+                    ?: UiText.resource(R.string.tts_fallback_model_failed)
+                fallback(errorMessage, targetLanguage = decision.targetLanguage)
+            }
+
+            TtsLanguageModelRouter.FallbackReason.NO_INSTALLED_MODEL -> {
+                fallback(
+                    message = UiText.resource(R.string.tts_fallback_model_not_installed),
+                    logMessage = "on-device TTS model is not installed, using system TTS",
+                    targetLanguage = decision.targetLanguage
+                )
+            }
+        }
+    }
+
+    /** 纯函数检查模型是否可执行（无 Toast 副作用，可供路由器过滤候选列表）。 */
+    private fun findModelUsabilityError(readyModel: OfflineVoiceModelStatus): UiText? {
         if (!readyModel.pack.format.isRuntimeSupported) {
-            return fallback(UiText.resource(R.string.tts_fallback_format_unsupported))
+            return UiText.resource(R.string.tts_fallback_format_unsupported)
         }
         if (failedModelIds.contains(readyModel.pack.id)) {
-            return fallback(UiText.resource(R.string.tts_fallback_model_failed))
+            return UiText.resource(R.string.tts_fallback_model_failed)
         }
         val compatibilityIssue = readyModel.runtimeCompatibilityIssue
         if (compatibilityIssue != null) {
-            return fallback(
-                UiText.resource(
-                    R.string.tts_fallback_compatibility, compatibilityIssue
-                )
-            )
+            return UiText.resource(R.string.tts_fallback_compatibility, compatibilityIssue)
         }
         if (!readyModel.hasAvailableEspeakData(appContext)) {
-            return fallback(UiText.resource(R.string.tts_fallback_engine_missing))
+            return UiText.resource(R.string.tts_fallback_engine_missing)
         }
         return null
     }
 
-    private fun isModelCurrentlyLoaded(modelStatus: OfflineVoiceModelStatus): Boolean {
-        return loadedTts != null && loadedModelId == modelStatus.pack.id
+    private fun buildSessionKey(
+        modelStatus: OfflineVoiceModelStatus, targetLanguage: String
+    ): String {
+        if (modelStatus.pack.format == OfflineVoiceModelFormat.KOKORO && modelStatus.supportedLanguages.size > 1) {
+            return "${modelStatus.pack.id}:${targetLanguage.toSherpaKokoroLanguage()}"
+        }
+        return modelStatus.pack.id
     }
 
-    private fun buildCacheExtraKey(modelStatus: OfflineVoiceModelStatus): String {
-        return "sherpa|${modelStatus.pack.id}|${modelStatus.pack.format.name}"
+    private fun buildCacheExtraKey(
+        modelStatus: OfflineVoiceModelStatus, targetLanguage: String, speakerId: Int
+    ): String {
+        val langPart = if (modelStatus.pack.format == OfflineVoiceModelFormat.KOKORO) {
+            targetLanguage.toSherpaKokoroLanguage()
+        } else {
+            canonicalLanguageBucket(targetLanguage).orEmpty()
+        }
+        return "sherpa|${modelStatus.pack.id}|${modelStatus.pack.format.name}|$langPart|$speakerId"
     }
 
     private fun streamSynthesizeAndCache(
         text: String,
         profile: VoiceProfile,
         modelStatus: OfflineVoiceModelStatus,
+        targetLanguage: String,
         targetFile: File,
         deviceInfo: AudioDeviceInfo?,
         requestToken: Int
     ) {
         val params = profile.toTtsParams()
         val speed = (1f / params.speechRate).coerceIn(0.75f, 1.35f)
-        val tts = getOrCreateTts(modelStatus)
+        val tts = getOrCreateTts(modelStatus, targetLanguage)
         if (generationToken.get() != requestToken) return
 
         val speakerId = resolveSpeakerId(profile, modelStatus.pack, tts)
@@ -310,11 +439,15 @@ class OfflineNeuralTtsEngine(
     }
 
     private fun synthesizeToCacheOnly(
-        text: String, profile: VoiceProfile, modelStatus: OfflineVoiceModelStatus, targetFile: File
+        text: String,
+        profile: VoiceProfile,
+        modelStatus: OfflineVoiceModelStatus,
+        targetLanguage: String,
+        targetFile: File
     ): File? {
         val params = profile.toTtsParams()
         val speed = (1f / params.speechRate).coerceIn(0.75f, 1.35f)
-        val tts = getOrCreateTts(modelStatus)
+        val tts = getOrCreateTts(modelStatus, targetLanguage)
         val speakerId = resolveSpeakerId(profile, modelStatus.pack, tts)
         val audio = tts.generate(text = text, sid = speakerId, speed = speed)
         val processedSamples = VoiceAudioProcessor.process(audio.samples, profile)
@@ -446,10 +579,11 @@ class OfflineNeuralTtsEngine(
         return (baseSpeakerId + ageOffset).floorMod(speakerCount)
     }
 
-    private fun getOrCreateTts(modelStatus: OfflineVoiceModelStatus): OfflineTts {
-        val modelId = modelStatus.pack.id
-        loadedTts?.takeIf { loadedModelId == modelId }?.let { return it }
-        releaseLoadedTts()
+    private fun getOrCreateTts(
+        modelStatus: OfflineVoiceModelStatus, targetLanguage: String
+    ): OfflineTts {
+        val sessionKey = buildSessionKey(modelStatus, targetLanguage)
+        sessionPool.get(sessionKey)?.let { return it }
 
         val modelDir = modelStatus.directory
         ensureLegacyModelPrepared(modelStatus)
@@ -494,13 +628,18 @@ class OfflineNeuralTtsEngine(
 
             OfflineVoiceModelFormat.KOKORO -> {
                 val voicesFile = modelStatus.resolveModelFile("voicesFile", "voices.bin")
+                val kokoroLangSource = if (modelStatus.supportedLanguages.size > 1) {
+                    targetLanguage
+                } else {
+                    modelStatus.languageTag ?: targetLanguage
+                }
                 val kokoroConfig = OfflineTtsKokoroModelConfig(
                     model = modelFile.absolutePath,
                     voices = voicesFile.absolutePath,
                     tokens = tokensFile.absolutePath,
                     dataDir = requireEspeakDataDir(modelDir),
                     lexicon = modelDir.resolveLexicons(),
-                    lang = modelStatus.languageTag.toSherpaKokoroLanguage(),
+                    lang = kokoroLangSource.toSherpaKokoroLanguage(),
                     dictDir = dictDir
                 )
                 OfflineTtsModelConfig(
@@ -548,31 +687,36 @@ class OfflineNeuralTtsEngine(
         )
 
         return OfflineTts(assetManager = null, config = config).also {
-            loadedTts = it
-            loadedModelId = modelId
+            sessionPool.put(sessionKey, it)
         }
     }
 
-    private fun releaseLoadedTts() {
-        loadedTts?.let { tts ->
-            runCatching { tts.free() }.onFailure { Log.w(TAG, "释放端侧 TTS 模型失败", it) }
-        }
-        loadedTts = null
-        loadedModelId = null
+    private fun evictModelSessions(modelId: String) {
+        sessionPool.removeWhere { key -> key == modelId || key.startsWith("$modelId:") }
+    }
+
+    private fun releaseTtsInstance(tts: OfflineTts) {
+        runCatching { tts.free() }.onFailure { Log.w(TAG, "释放端侧 TTS 模型失败", it) }
     }
 
     private fun fallback(
-        message: UiText, logMessage: String = message.toString()
+        message: UiText, logMessage: String = message.toString(), targetLanguage: String? = null
     ): OfflineTtsResult.Fallback {
         Log.i(TAG, logMessage)
         onFallback(message)
-        return OfflineTtsResult.Fallback(message)
+        return OfflineTtsResult.Fallback(message = message, targetLanguage = targetLanguage)
+    }
+
+    private fun currentAppLanguageTag(): String {
+        return AppLocaleStore.readTag(appContext) ?: AppLocaleStore.systemLanguageTag(appContext)
     }
 
     @Suppress("UNCHECKED_CAST")
+    private val currentSettings: AppSettings
+        get() = (settingsRepository.settings as StateFlow<AppSettings>).value
+
     private fun resolvePreferredDevice(): AudioDeviceInfo? {
-        val settings = (settingsRepository.settings as StateFlow<AppSettings>).value
-        return playbackDeviceProvider.resolveAudioDeviceInfo(settings.playbackDeviceId)
+        return playbackDeviceProvider.resolveAudioDeviceInfo(currentSettings.playbackDeviceId)
     }
 
     private companion object {

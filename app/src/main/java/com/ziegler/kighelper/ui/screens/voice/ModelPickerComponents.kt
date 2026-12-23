@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
@@ -18,14 +19,17 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,7 +44,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ziegler.kighelper.R
+import com.ziegler.kighelper.data.LanguageVoiceBinding
 import com.ziegler.kighelper.data.RemoteAssets
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.i18n.asString
 import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 import com.ziegler.kighelper.utils.OfflineVoiceModelFormat
@@ -48,6 +54,7 @@ import com.ziegler.kighelper.utils.OfflineVoiceModelStatus
 import com.ziegler.kighelper.utils.OnnxEngineInstallPhase
 import com.ziegler.kighelper.utils.OnnxEngineState
 import com.ziegler.kighelper.utils.RemoteVoiceModelCatalogEntry
+import com.ziegler.kighelper.utils.canonicalLanguageBucket
 
 /**
  * 离线模型状态卡片
@@ -168,10 +175,48 @@ fun ModelPickerDialog(
     onInstall: (RemoteVoiceModelCatalogEntry) -> Unit
 ) {
     val context = LocalContext.current
+    val appLocaleTag = remember(context) {
+        AppLocaleStore.readTag(context) ?: AppLocaleStore.systemLanguageTag(context)
+    }
+    val appLangBucket = remember(appLocaleTag) { canonicalLanguageBucket(appLocaleTag) }
     val engineReady = onnxEngineState is OnnxEngineState.Installed
     var showAdvancedOptions by remember { mutableStateOf(false) }
+    var selectedLanguageFilter by remember { mutableStateOf<String?>(null) }
     val anyInstalledNeedsEspeak = remember(modelStatuses, engineReady) {
         modelStatuses.any { it.isReady && !it.hasAvailableEspeakData(context) }
+    }
+    val languageFilterOptions = remember {
+        listOf(
+            null to R.string.voice_model_filter_all,
+            "zh" to R.string.voice_model_filter_zh,
+            "ja" to R.string.voice_model_filter_ja,
+            "en" to R.string.voice_model_filter_en
+        )
+    }
+    val sortedFilteredRemoteCatalog = remember(
+        remoteModelCatalog, selectedLanguageFilter, appLangBucket
+    ) {
+        remoteModelCatalog.filter { entry ->
+            selectedLanguageFilter == null || entry.pack.supportedLanguages.any {
+                canonicalLanguageBucket(it) == selectedLanguageFilter
+            }
+        }.sortedByDescending { entry ->
+            if (appLangBucket != null && entry.pack.supportedLanguages.any {
+                    canonicalLanguageBucket(it) == appLangBucket
+                }) 1 else 0
+        }
+    }
+    val remoteModelIds = remember(remoteModelCatalog) {
+        remoteModelCatalog.map { it.pack.id }.toSet()
+    }
+    val sortedFilteredCustomStatuses = remember(
+        modelStatuses, remoteModelIds, selectedLanguageFilter, appLangBucket
+    ) {
+        modelStatuses.filter { it.pack.id !in remoteModelIds }.filter { status ->
+            selectedLanguageFilter == null || status.supportsLanguage(selectedLanguageFilter!!)
+        }.sortedByDescending { status ->
+            if (appLangBucket != null && status.supportsLanguage(appLangBucket)) 1 else 0
+        }
     }
 
     AlertDialog(
@@ -185,12 +230,34 @@ fun ModelPickerDialog(
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
-                items(remoteModelCatalog, key = { it.pack.id }) { entry ->
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(
+                            languageFilterOptions,
+                            key = { it.first ?: "all" }) { (langKey, labelRes) ->
+                            FilterChip(
+                                selected = selectedLanguageFilter == langKey,
+                                onClick = { selectedLanguageFilter = langKey },
+                                label = { Text(stringResource(labelRes)) })
+                        }
+                    }
+                }
+                if (sortedFilteredRemoteCatalog.isEmpty() && sortedFilteredCustomStatuses.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.voice_model_filter_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                items(sortedFilteredRemoteCatalog, key = { it.pack.id }) { entry ->
                     val status = modelStatuses.firstOrNull { it.pack.id == entry.pack.id }
                     val needsEspeak =
                         status != null && status.isReady && !status.hasAvailableEspeakData(context)
                     RemoteModelItem(
                         entry = entry,
+                        appLocaleTag = appLocaleTag,
                         selected = entry.pack.id == activeModelId,
                         installed = status?.isReady == true,
                         partiallyInstalled = status?.isPartiallyInstalled == true,
@@ -199,9 +266,7 @@ fun ModelPickerDialog(
                         onSelect = { onSelect(entry) },
                         onInstall = { onInstall(entry) })
                 }
-                val remoteModelIds = remoteModelCatalog.map { it.pack.id }.toSet()
-                val customModelStatuses = modelStatuses.filter { it.pack.id !in remoteModelIds }
-                if (customModelStatuses.isNotEmpty()) {
+                if (sortedFilteredCustomStatuses.isNotEmpty()) {
                     item {
                         Text(
                             text = stringResource(R.string.voice_model_user_imported),
@@ -209,7 +274,7 @@ fun ModelPickerDialog(
                             fontWeight = FontWeight.SemiBold
                         )
                     }
-                    items(customModelStatuses, key = { it.pack.id }) { status ->
+                    items(sortedFilteredCustomStatuses, key = { it.pack.id }) { status ->
                         ImportedModelItem(
                             status = status,
                             selected = status.pack.id == activeModelId,
@@ -471,15 +536,19 @@ fun ImportedModelItem(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 val compatibilityIssue = status.runtimeCompatibilityIssue
+                val languageBadges = formatLanguageBadges(status.supportedLanguages)
                 Text(status.pack.name, style = MaterialTheme.typography.titleSmall)
                 Text(
                     text = when {
                         needsEspeak -> stringResource(R.string.voice_model_needs_engine)
                         compatibilityIssue != null -> compatibilityIssue.asString()
-                        status.isReady -> stringResource(
-                            R.string.voice_model_installed_format,
-                            stringResource(status.pack.format.labelRes)
-                        )
+                        status.isReady -> {
+                            val base = stringResource(
+                                R.string.voice_model_installed_format,
+                                stringResource(status.pack.format.labelRes)
+                            )
+                            if (languageBadges.isNotEmpty()) "$base · $languageBadges" else base
+                        }
 
                         status.isPartiallyInstalled -> stringResource(
                             R.string.voice_model_missing, status.missingFiles.joinToString()
@@ -522,6 +591,7 @@ fun ImportedModelItem(
 @Composable
 fun RemoteModelItem(
     entry: RemoteVoiceModelCatalogEntry,
+    appLocaleTag: String,
     selected: Boolean,
     installed: Boolean,
     partiallyInstalled: Boolean,
@@ -530,6 +600,12 @@ fun RemoteModelItem(
     onSelect: () -> Unit,
     onInstall: () -> Unit
 ) {
+    val languageBadges = formatLanguageBadges(entry.pack.supportedLanguages)
+    val displayName = entry.pack.displayNameFor(appLocaleTag)
+    val displayDescription =
+        entry.pack.descriptionFor(appLocaleTag) ?: entry.pack.descriptionRes?.let {
+            stringResource(it)
+        } ?: entry.pack.description
     Card(
         modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
@@ -544,11 +620,12 @@ fun RemoteModelItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(entry.pack.name, style = MaterialTheme.typography.titleSmall)
-                    Text(text = entry.pack.descriptionRes?.let { stringResource(it) }
-                        ?: entry.pack.description,
+                    Text(displayName, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = displayDescription,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 OutlinedButton(
                     onClick = if (installed) onSelect else onInstall,
@@ -573,17 +650,210 @@ fun RemoteModelItem(
                         entry.pack.requiredFiles.filterNot { it == "config.json" }.joinToString()
                     )
 
-                    else -> stringResource(
-                        R.string.voice_model_meta,
-                        stringResource(entry.pack.format.labelRes),
-                        entry.pack.speakerCount
-                    )
+                    else -> {
+                        val base = stringResource(
+                            R.string.voice_model_meta,
+                            stringResource(entry.pack.format.labelRes),
+                            entry.pack.speakerCount
+                        )
+                        if (languageBadges.isNotEmpty()) "$base · $languageBadges" else base
+                    }
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
+}
+
+/**
+ * 多语言端侧模型路由卡片：展示按语言覆盖的端侧模型绑定，未绑定时自动按文本语言匹配或回退系统 TTS。
+ */
+@Composable
+fun LanguageRoutingCard(
+    overrides: Map<String, LanguageVoiceBinding>,
+    installedModels: List<OfflineVoiceModelStatus>,
+    onSelectBinding: (languageCode: String, binding: LanguageVoiceBinding?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var editingLanguage by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    val routingLanguages = remember {
+        listOf(
+            "zh" to R.string.voice_model_filter_zh,
+            "ja" to R.string.voice_model_filter_ja,
+            "en" to R.string.voice_model_filter_en
+        )
+    }
+    val readyModels = remember(installedModels) {
+        installedModels.filter { it.isReady && it.isRuntimeCompatible }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Translate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Column {
+                        Text(
+                            text = stringResource(R.string.voice_language_routing_title),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            text = stringResource(R.string.voice_language_routing_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = null
+                )
+            }
+            AnimatedVisibility(visible = expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    routingLanguages.forEach { (langCode, labelRes) ->
+                        val binding = overrides[langCode]
+                        val boundModel = binding?.let { b ->
+                            installedModels.firstOrNull { it.pack.id == b.modelId }
+                        }
+                        val bindingLabel = boundModel?.pack?.name
+                            ?: stringResource(R.string.voice_language_routing_auto)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { editingLanguage = langCode to labelRes }
+                                .padding(vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(labelRes),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                text = bindingLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (boundModel != null) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    editingLanguage?.let { (langCode, labelRes) ->
+        val currentBinding = overrides[langCode]
+        val sortedCandidates = remember(readyModels, langCode) {
+            readyModels.sortedByDescending { if (it.supportsLanguage(langCode)) 1 else 0 }
+        }
+        AlertDialog(onDismissRequest = { editingLanguage = null }, title = {
+            Text(
+                stringResource(
+                    R.string.voice_language_routing_pick_title, stringResource(labelRes)
+                )
+            )
+        }, text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                item {
+                    Row(modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            onSelectBinding(langCode, null)
+                            editingLanguage = null
+                        }
+                        .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = currentBinding == null, onClick = {
+                                onSelectBinding(langCode, null)
+                                editingLanguage = null
+                            })
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.voice_language_routing_auto))
+                    }
+                }
+                items(sortedCandidates, key = { it.pack.id }) { status ->
+                    val isSelected = currentBinding?.modelId == status.pack.id
+                    val badges = formatLanguageBadges(status.supportedLanguages)
+                    Row(modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            onSelectBinding(
+                                langCode, LanguageVoiceBinding(status.pack.id, 0)
+                            )
+                            editingLanguage = null
+                        }
+                        .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = isSelected, onClick = {
+                                onSelectBinding(
+                                    langCode, LanguageVoiceBinding(status.pack.id, 0)
+                                )
+                                editingLanguage = null
+                            })
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(status.pack.name, style = MaterialTheme.typography.bodyMedium)
+                            if (badges.isNotEmpty()) {
+                                Text(
+                                    text = badges,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }, confirmButton = {
+            TextButton(onClick = { editingLanguage = null }) {
+                Text(stringResource(R.string.common_close))
+            }
+        })
+    }
+}
+
+@Composable
+private fun formatLanguageBadges(languages: List<String>): String {
+    if (languages.isEmpty()) return ""
+    val buckets = languages.mapNotNull { canonicalLanguageBucket(it) }.distinct()
+    return buckets.map { bucket ->
+        when (bucket) {
+            "zh" -> stringResource(R.string.voice_model_filter_zh)
+            "ja" -> stringResource(R.string.voice_model_filter_ja)
+            "en" -> stringResource(R.string.voice_model_filter_en)
+            else -> bucket.uppercase()
+        }
+    }.joinToString(" / ")
 }
 
 /**

@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.DEFAULT_PROFILE_ID
 import com.ziegler.kighelper.data.DefaultContent
+import com.ziegler.kighelper.data.LanguageVoiceBinding
 import com.ziegler.kighelper.data.NetworkTtsConfig
 import com.ziegler.kighelper.data.NetworkTtsRepository
 import com.ziegler.kighelper.data.Phrase
@@ -105,7 +106,8 @@ class VoiceViewModel @Inject constructor(
         kigvpkNoiseScale: Float? = activeProfile.kigvpkNoiseScale,
         kigvpkNoiseW: Float? = activeProfile.kigvpkNoiseW,
         kigvpkLengthScale: Float? = activeProfile.kigvpkLengthScale,
-        kigvpkSentenceSilenceSec: Float? = activeProfile.kigvpkSentenceSilenceSec
+        kigvpkSentenceSilenceSec: Float? = activeProfile.kigvpkSentenceSilenceSec,
+        languageModelOverrides: Map<String, LanguageVoiceBinding>? = activeProfile.languageModelOverrides
     ) {
         val current = activeProfile
         val updated = current.copy(
@@ -121,13 +123,23 @@ class VoiceViewModel @Inject constructor(
             kigvpkNoiseScale = kigvpkNoiseScale,
             kigvpkNoiseW = kigvpkNoiseW,
             kigvpkLengthScale = kigvpkLengthScale,
-            kigvpkSentenceSilenceSec = kigvpkSentenceSilenceSec
-        )
+            kigvpkSentenceSilenceSec = kigvpkSentenceSilenceSec,
+            languageModelOverrides = languageModelOverrides?.takeIf { it.isNotEmpty() })
         val index = profiles.indexOfFirst { it.id == current.id }
         if (index == -1) return
 
         profiles[index] = updated
         persistProfiles()
+    }
+
+    fun setLanguageModelOverride(languageCode: String, binding: LanguageVoiceBinding?) {
+        val updated = activeProfile.languageOverridesOrEmpty.toMutableMap()
+        if (binding == null) {
+            updated.remove(languageCode)
+        } else {
+            updated[languageCode] = binding
+        }
+        updateActiveProfile(languageModelOverrides = updated.takeIf { it.isNotEmpty() })
     }
 
     fun duplicateActiveProfile() {
@@ -199,18 +211,6 @@ class VoiceViewModel @Inject constructor(
         return VoicePresetImportResult.Success
     }
 
-    fun resetBuiltInProfiles() {
-        profiles.clear()
-        profiles.addAll(
-            DefaultContent.voiceProfiles(AppLocaleStore.currentLocalizedContext(appContext))
-        )
-        activeProfileId = DEFAULT_PROFILE_ID
-        viewModelScope.launch {
-            repository.saveProfiles(profiles.toList())
-            repository.setActiveProfileId(DEFAULT_PROFILE_ID)
-        }
-    }
-
     fun exportActiveProfile(modelManager: OfflineVoiceModelManager): String {
         return VoicePresetShare.export(
             profile = activeProfile,
@@ -222,10 +222,6 @@ class VoiceViewModel @Inject constructor(
         viewModelScope.launch {
             repository.setAutoPregenEnabled(enabled)
         }
-    }
-
-    fun updateActiveNetworkConfig() {
-        _networkConfig.value = networkTtsRepository.getConfig()
     }
 
     fun saveNetworkConfig(config: NetworkTtsConfig) {

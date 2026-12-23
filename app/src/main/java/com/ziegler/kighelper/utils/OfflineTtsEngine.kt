@@ -11,7 +11,9 @@ import java.io.File
 sealed interface OfflineTtsResult {
     data object Handled : OfflineTtsResult
 
-    data class Fallback(val message: UiText) : OfflineTtsResult
+    data class Fallback(
+        val message: UiText, val targetLanguage: String? = null
+    ) : OfflineTtsResult
 }
 
 interface OfflineTtsEngine {

@@ -622,7 +622,6 @@
     <string name="voice_model_dialog_intro">裝置端引擎使用 Sherpa-ONNX，支援 VITS、Piper、Kokoro、Matcha 與 Kitten 模型，並自動辨識匯入格式。</string>
     <string name="voice_model_user_imported">使用者匯入模型</string>
     <string name="voice_model_manual_install">手動安裝</string>
-    <string name="voice_model_format_hint">通常保持「自動辨識」即可；僅在特殊自訂封包無法辨識時再手動指定格式。</string>
     <string name="voice_model_download_url">模型壓縮檔下載網址</string>
     <string name="voice_model_import_archive">匯入壓縮檔</string>
     <string name="voice_model_import_files">匯入檔案</string>
@@ -849,7 +848,18 @@
     <string name="tts_fallback_synthesis_failed">裝置端 TTS 合成失敗</string>
     <string name="tts_fallback_network_synthesis_failed">網路 TTS 合成失敗</string>
     <string name="tts_fallback_network_config_incomplete">網路 TTS 設定不完整，已回退系統 TTS</string>
+    <string name="tts_fallback_language_unsupported">目前已安裝的裝置端模型不支援 %1$s，已自動回退系統 TTS</string>
     <string name="tts_language_unavailable">TTS 語言 %1$s 無法使用，請檢查系統 TTS 設定。</string>
+
+    <string name="voice_model_filter_all">全部</string>
+    <string name="voice_model_filter_zh">中文</string>
+    <string name="voice_model_filter_ja">日文</string>
+    <string name="voice_model_filter_en">英文</string>
+    <string name="voice_model_filter_empty">此語言暫無裝置端模型，朗讀時將自動回退系統 TTS。</string>
+    <string name="voice_language_routing_title">多語言自動路由</string>
+    <string name="voice_language_routing_desc">未安裝對應語言的裝置端模型時自動回退系統 TTS</string>
+    <string name="voice_language_routing_auto">自動</string>
+    <string name="voice_language_routing_pick_title">%1$s 首選裝置端模型</string>
 
     <string name="settings_tts_language_title">朗讀語言</string>
     <string name="settings_tts_language_desc">供系統 TTS 使用；裝置端模型使用自身語言。</string>

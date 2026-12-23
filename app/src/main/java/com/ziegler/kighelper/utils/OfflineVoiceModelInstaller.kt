@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import com.google.gson.GsonBuilder
+import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.lhtstudio.kigtts.app.data.EspeakData
 import com.ziegler.kighelper.R
@@ -338,7 +339,9 @@ class OfflineVoiceModelInstaller(context: Context) {
             format = prepared.format,
             requiredFiles = requiredFiles,
             speakerCount = prepared.speakerCount,
-            languageTag = prepared.languageTag
+            languageTag = prepared.languageTag,
+            supportedLanguages = prepared.supportedLanguages,
+            supportsCodeSwitching = prepared.supportsCodeSwitching
         )
         try {
             status.directory.replaceWithEmptyDirectory()
@@ -349,7 +352,9 @@ class OfflineVoiceModelInstaller(context: Context) {
                 format = prepared.format,
                 sourceUrl = sourceUrl,
                 needsEspeak = prepared.needsEspeak,
-                languageTag = prepared.languageTag
+                languageTag = prepared.languageTag,
+                supportedLanguages = prepared.supportedLanguages,
+                supportsCodeSwitching = prepared.supportsCodeSwitching
             )
             OfflineVoiceModelManager.invalidateCache()
             progressCallback?.invoke(1f)
@@ -413,7 +418,9 @@ class OfflineVoiceModelInstaller(context: Context) {
             format = prepared.format,
             sourceUrl = sourceUrl,
             needsEspeak = prepared.needsEspeak,
-            languageTag = prepared.languageTag
+            languageTag = prepared.languageTag,
+            supportedLanguages = prepared.supportedLanguages,
+            supportsCodeSwitching = prepared.supportsCodeSwitching
         )
         OfflineVoiceModelManager.invalidateCache()
         progressCallback?.invoke(1f)
@@ -433,7 +440,9 @@ class OfflineVoiceModelInstaller(context: Context) {
         val format: OfflineVoiceModelFormat,
         val needsEspeak: Boolean,
         val speakerCount: Int,
-        val languageTag: String?
+        val languageTag: String?,
+        val supportedLanguages: List<String>,
+        val supportsCodeSwitching: Boolean
     )
 
     private fun stageAndPrepareModel(
@@ -483,12 +492,19 @@ class OfflineVoiceModelInstaller(context: Context) {
             }
         }
 
+        val mergedLanguages = buildList {
+            languageTag?.takeIf { it.isNotBlank() }?.let { add(it) }
+            detected.supportedLanguages.forEach { if (it.isNotBlank()) add(it) }
+        }.distinct()
+
         return PreparedPackageInfo(
             displayName = detected.displayName,
             format = detected.format,
             needsEspeak = needsEspeak,
             speakerCount = speakerCount.coerceAtLeast(1),
-            languageTag = languageTag
+            languageTag = languageTag ?: mergedLanguages.firstOrNull(),
+            supportedLanguages = mergedLanguages,
+            supportsCodeSwitching = detected.supportsCodeSwitching
         )
     }
 
@@ -947,7 +963,9 @@ class OfflineVoiceModelInstaller(context: Context) {
         format: OfflineVoiceModelFormat,
         sourceUrl: String?,
         needsEspeak: Boolean,
-        languageTag: String?
+        languageTag: String?,
+        supportedLanguages: List<String> = listOfNotNull(languageTag),
+        supportsCodeSwitching: Boolean = false
     ) {
         val obj = JsonObject().apply {
             addProperty("id", id)
@@ -967,6 +985,14 @@ class OfflineVoiceModelInstaller(context: Context) {
             addProperty("dataDir", "espeak-ng-data")
             addProperty("needsEspeak", needsEspeak)
             addProperty("languageTag", languageTag.orEmpty())
+            if (supportedLanguages.isNotEmpty()) {
+                val langArray = JsonArray()
+                supportedLanguages.distinct().forEach { langArray.add(it) }
+                add("supportedLanguages", langArray)
+            }
+            if (supportsCodeSwitching) {
+                addProperty("supportsCodeSwitching", true)
+            }
         }
         File(this, "config.json").writeText(gson.toJson(obj), Charsets.UTF_8)
     }

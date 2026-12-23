@@ -65,10 +65,12 @@ import com.ziegler.kighelper.R
 import com.ziegler.kighelper.data.NetworkTtsConfig
 import com.ziegler.kighelper.data.VoiceEngineType
 import com.ziegler.kighelper.data.VoiceProfile
+import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.ui.VoiceViewModel
 import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 import com.ziegler.kighelper.ui.screens.settings.SettingSection
 import com.ziegler.kighelper.ui.screens.voice.EngineSelector
+import com.ziegler.kighelper.ui.screens.voice.LanguageRoutingCard
 import com.ziegler.kighelper.ui.screens.voice.ModelComplianceDialog
 import com.ziegler.kighelper.ui.screens.voice.ModelInstallAction
 import com.ziegler.kighelper.ui.screens.voice.ModelPickerDialog
@@ -87,7 +89,9 @@ import com.ziegler.kighelper.ui.screens.voice.shareVoicePresetFile
 import com.ziegler.kighelper.utils.OfflineVoiceModelFormat
 import com.ziegler.kighelper.utils.OfflineVoiceModelInstaller
 import com.ziegler.kighelper.utils.OfflineVoiceModelManager
+import com.ziegler.kighelper.utils.OfflineVoiceModelStatus
 import com.ziegler.kighelper.utils.SpeechAudioCache
+import com.ziegler.kighelper.utils.canonicalLanguageBucket
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -378,16 +382,25 @@ fun VoiceSettingsScreen(
                                     installMessage = installMessage,
                                     onClick = { showModelPicker = true })
                                 if (activeModelStatus?.pack?.supportsSpeakerSelection == true) {
+                                    val clampedSpeaker = profile.speakerId.coerceIn(
+                                        0, activeModelStatus.pack.speakerCount - 1
+                                    )
+                                    val speakerMeta = activeModelStatus.pack.speakerMeta(clampedSpeaker)
+                                    val speakerValueText = if (speakerMeta != null) {
+                                        val tags = speakerMeta.tags.takeIf { it.isNotEmpty() }
+                                            ?.joinToString(" · ")
+                                        if (tags != null) {
+                                            "${speakerMeta.name} (#$clampedSpeaker · $tags)"
+                                        } else {
+                                            "${speakerMeta.name} (#$clampedSpeaker)"
+                                        }
+                                    } else {
+                                        "$clampedSpeaker / ${activeModelStatus.pack.speakerCount - 1}"
+                                    }
                                     VoiceSlider(
                                         title = stringResource(R.string.voice_speaker),
-                                        valueText = "${
-                                            profile.speakerId.coerceIn(
-                                                0, activeModelStatus.pack.speakerCount - 1
-                                            )
-                                        } / ${activeModelStatus.pack.speakerCount - 1}",
-                                        value = profile.speakerId.coerceIn(
-                                            0, activeModelStatus.pack.speakerCount - 1
-                                        ).toFloat(),
+                                        valueText = speakerValueText,
+                                        value = clampedSpeaker.toFloat(),
                                         valueRange = 0f..(activeModelStatus.pack.speakerCount - 1).toFloat(),
                                         steps = (activeModelStatus.pack.speakerCount - 2).coerceAtLeast(
                                             0
@@ -396,6 +409,11 @@ fun VoiceSettingsScreen(
                                             viewModel.updateActiveProfile(speakerId = it.roundToInt())
                                         })
                                 }
+                                LanguageRoutingCard(
+                                    overrides = profile.languageOverridesOrEmpty,
+                                    installedModels = modelStatuses,
+                                    onSelectBinding = viewModel::setLanguageModelOverride
+                                )
                             }
                             if (profile.engineOrDefault == VoiceEngineType.CLOUD_API) {
                                 NetworkApiConfigCard(
@@ -560,7 +578,15 @@ fun VoiceSettingsScreen(
             }
             if (profile.engineOrDefault != VoiceEngineType.DISABLED) {
                 Button(
-                    onClick = { onPreview(resources.getString(R.string.voice_preview_text)) },
+                    onClick = {
+                        val previewText = resolvePreviewSentence(
+                            context = context,
+                            resources = resources,
+                            profile = profile,
+                            activeModelStatus = activeModelStatus
+                        )
+                        onPreview(previewText)
+                    },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
@@ -735,12 +761,53 @@ private fun VoiceProfile.synthFingerprint(networkConfig: NetworkTtsConfig): Stri
         append(pitch).append('|')
         append(warmth).append('|')
         append(expressiveness).append('|')
+        languageOverridesOrEmpty.entries.sortedBy { it.key }.forEach { (lang, binding) ->
+            append(lang).append('=').append(binding.modelId).append(':').append(binding.speakerId)
+                .append(';')
+        }
         if (engineOrDefault == VoiceEngineType.CLOUD_API) {
             append(networkConfig.baseUrl).append('|')
             append(networkConfig.modelId).append('|')
             append(networkConfig.voiceId)
         }
     }
+}
+
+/**
+ * 试听时按当前端侧模型支持的语言匹配试听句，避免在中文界面下试听英文/日文模型时误触发跨语言回退。
+ */
+private fun resolvePreviewSentence(
+    context: android.content.Context,
+    resources: android.content.res.Resources,
+    profile: VoiceProfile,
+    activeModelStatus: OfflineVoiceModelStatus?
+): String {
+    if (profile.engineOrDefault != VoiceEngineType.OFFLINE_NEURAL ||
+        activeModelStatus == null ||
+        !activeModelStatus.isReady ||
+        activeModelStatus.isLanguageUnknown
+    ) {
+        return resources.getString(R.string.voice_preview_text)
+    }
+    val appTag = AppLocaleStore.readTag(context) ?: AppLocaleStore.systemLanguageTag(context)
+    if (activeModelStatus.supportsLanguage(appTag)) {
+        return resources.getString(R.string.voice_preview_text)
+    }
+    val primaryLang = activeModelStatus.supportedLanguages.firstOrNull().orEmpty()
+    val targetTag = when {
+        primaryLang.equals("zh-TW", ignoreCase = true) ||
+            primaryLang.equals("zh-HK", ignoreCase = true) -> "zh-TW"
+
+        canonicalLanguageBucket(primaryLang) == "zh" -> "zh-CN"
+        canonicalLanguageBucket(primaryLang) == "ja" -> "ja"
+        canonicalLanguageBucket(primaryLang) == "en" -> "en"
+        else -> return resources.getString(R.string.voice_preview_text)
+    }
+    return runCatching {
+        val config = android.content.res.Configuration(context.resources.configuration)
+        config.setLocale(java.util.Locale.forLanguageTag(targetTag))
+        context.createConfigurationContext(config).getString(R.string.voice_preview_text)
+    }.getOrElse { resources.getString(R.string.voice_preview_text) }
 }
 
 private fun Long.formatBytes(): String {

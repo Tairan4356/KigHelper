@@ -625,7 +625,6 @@
     <string name="voice_model_dialog_intro">The on-device engine uses Sherpa-ONNX and supports VITS, Piper, Kokoro, Matcha, and Kitten models with automatic format detection.</string>
     <string name="voice_model_user_imported">Imported models</string>
     <string name="voice_model_manual_install">Manual installation</string>
-    <string name="voice_model_format_hint">Usually keep Auto-detect. Only override when a custom archive cannot be recognized automatically.</string>
     <string name="voice_model_download_url">Model archive download URL</string>
     <string name="voice_model_import_archive">Import archive</string>
     <string name="voice_model_import_files">Import file</string>
@@ -856,7 +855,18 @@
     <string name="tts_fallback_synthesis_failed">On-device TTS synthesis failed.</string>
     <string name="tts_fallback_network_synthesis_failed">Network TTS synthesis failed.</string>
     <string name="tts_fallback_network_config_incomplete">Network TTS configuration is incomplete. Switched to system TTS.</string>
+    <string name="tts_fallback_language_unsupported">No installed on-device model supports %1$s. Switched to system TTS.</string>
     <string name="tts_language_unavailable">TTS language %1$s is not available. Check the system TTS settings.</string>
+
+    <string name="voice_model_filter_all">All</string>
+    <string name="voice_model_filter_zh">Chinese</string>
+    <string name="voice_model_filter_ja">Japanese</string>
+    <string name="voice_model_filter_en">English</string>
+    <string name="voice_model_filter_empty">No on-device models for this language yet. System TTS will be used automatically.</string>
+    <string name="voice_language_routing_title">Multi-language auto routing</string>
+    <string name="voice_language_routing_desc">Automatically falls back to system TTS when no matching on-device model is installed</string>
+    <string name="voice_language_routing_auto">Automatic</string>
+    <string name="voice_language_routing_pick_title">Preferred model for %1$s</string>
 
     <string name="settings_tts_language_title">TTS reading language</string>
     <string name="settings_tts_language_desc">Used by system TTS. On-device models use their own language.</string>

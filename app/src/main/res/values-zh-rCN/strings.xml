@@ -848,7 +848,18 @@
     <string name="tts_fallback_synthesis_failed">端侧 TTS 合成失败</string>
     <string name="tts_fallback_network_synthesis_failed">网络 TTS 合成失败</string>
     <string name="tts_fallback_network_config_incomplete">网络 TTS 配置不完整，已回退系统 TTS</string>
+    <string name="tts_fallback_language_unsupported">当前已安装的端侧模型不支持 %1$s，已自动回退系统 TTS</string>
     <string name="tts_language_unavailable">TTS 语言 %1$s 不可用，请检查系统 TTS 设置。</string>
+
+    <string name="voice_model_filter_all">全部</string>
+    <string name="voice_model_filter_zh">中文</string>
+    <string name="voice_model_filter_ja">日语</string>
+    <string name="voice_model_filter_en">英语</string>
+    <string name="voice_model_filter_empty">该语言暂无端侧模型，朗读时将自动回退系统 TTS。</string>
+    <string name="voice_language_routing_title">多语言自动路由</string>
+    <string name="voice_language_routing_desc">未安装对应语言端侧模型时自动回退系统 TTS</string>
+    <string name="voice_language_routing_auto">自动</string>
+    <string name="voice_language_routing_pick_title">%1$s 首选端侧模型</string>
 
     <string name="settings_tts_language_title">朗读语言</string>
     <string name="settings_tts_language_desc">用于系统 TTS；端侧模型使用自身语言。</string>

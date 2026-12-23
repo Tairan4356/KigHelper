@@ -50,7 +50,7 @@ class TTSManager(
     )
     private val systemAudioPlayer = SpeechAudioPlayer()
     private var isReady = false
-    private var pendingSystemSpeech: Pair<String, VoiceProfile>? = null
+    private var pendingSystemSpeech: Triple<String, VoiceProfile, String?>? = null
     private var lastFallbackMessage: String? = null
     private var lastFallbackAt = 0L
     private var lastLanguageWarningTag: String? = null
@@ -58,9 +58,9 @@ class TTSManager(
     override fun onInit(status: Int) {
         if (status != TextToSpeech.SUCCESS) return
         isReady = true
-        pendingSystemSpeech?.let { (content, profile) ->
+        pendingSystemSpeech?.let { (content, profile, preferredLangTag) ->
             pendingSystemSpeech = null
-            speakWithSystemTts(content, profile)
+            speakWithSystemTts(content, profile, preferredLanguageTag = preferredLangTag)
         }
     }
 
@@ -70,16 +70,23 @@ class TTSManager(
      */
     fun speak(text: String, profile: VoiceProfile = VoiceProfile.defaultProfile()) {
         if (profile.engineOrDefault == VoiceEngineType.DISABLED) return
-        val languageTag = preferredLanguageTag(text)
-        val content = TtsTextNormalizer.normalize(text, profile.expressiveness, languageTag).trim()
+        val cleaned = TtsTextPreprocessor.stripNonSpeechSymbols(text)
+        if (cleaned.isEmpty()) return
+        val languageTag = preferredLanguageTag(cleaned)
+        val content =
+            TtsTextNormalizer.normalize(cleaned, profile.expressiveness, languageTag).trim()
         if (content.isEmpty()) return
 
+        var fallbackLanguageTag: String? = null
         when (profile.engineOrDefault) {
             VoiceEngineType.OFFLINE_NEURAL -> {
                 stopSystemTts()
                 when (val result = offlineNeuralTtsEngine.speak(content, profile)) {
                     is OfflineTtsResult.Handled -> return
-                    is OfflineTtsResult.Fallback -> showFallbackToast(result.message)
+                    is OfflineTtsResult.Fallback -> {
+                        fallbackLanguageTag = result.targetLanguage
+                        showFallbackToast(result.message)
+                    }
                 }
             }
 
@@ -94,7 +101,7 @@ class TTSManager(
             VoiceEngineType.SYSTEM_TTS, VoiceEngineType.DISABLED -> Unit
         }
 
-        speakWithSystemTts(content, profile)
+        speakWithSystemTts(content, profile, preferredLanguageTag = fallbackLanguageTag)
     }
 
     /**
@@ -105,15 +112,22 @@ class TTSManager(
      */
     fun speakTo(text: String, profile: VoiceProfile, targetDevice: android.media.AudioDeviceInfo?) {
         if (profile.engineOrDefault == VoiceEngineType.DISABLED) return
-        val languageTag = preferredLanguageTag(text)
-        val content = TtsTextNormalizer.normalize(text, profile.expressiveness, languageTag).trim()
+        val cleaned = TtsTextPreprocessor.stripNonSpeechSymbols(text)
+        if (cleaned.isEmpty()) return
+        val languageTag = preferredLanguageTag(cleaned)
+        val content =
+            TtsTextNormalizer.normalize(cleaned, profile.expressiveness, languageTag).trim()
         if (content.isEmpty()) return
 
+        var fallbackLanguageTag: String? = null
         if (profile.engineOrDefault == VoiceEngineType.OFFLINE_NEURAL) {
             stopSystemTts()
             when (val result = offlineNeuralTtsEngine.speak(content, profile, targetDevice)) {
                 is OfflineTtsResult.Handled -> return
-                is OfflineTtsResult.Fallback -> showFallbackToast(result.message)
+                is OfflineTtsResult.Fallback -> {
+                    fallbackLanguageTag = result.targetLanguage
+                    showFallbackToast(result.message)
+                }
             }
         }
         if (profile.engineOrDefault == VoiceEngineType.CLOUD_API) {
@@ -122,7 +136,9 @@ class TTSManager(
             showFallbackToast(UiText.resource(R.string.tts_fallback_network_config_incomplete))
         }
 
-        speakWithSystemTts(content, profile, targetDevice)
+        speakWithSystemTts(
+            content, profile, targetDevice, preferredLanguageTag = fallbackLanguageTag
+        )
     }
 
     /**
@@ -131,8 +147,11 @@ class TTSManager(
      */
     suspend fun synthesizeOnly(text: String, profile: VoiceProfile): File? {
         if (profile.engineOrDefault == VoiceEngineType.DISABLED) return null
-        val languageTag = preferredLanguageTag(text)
-        val content = TtsTextNormalizer.normalize(text, profile.expressiveness, languageTag).trim()
+        val cleaned = TtsTextPreprocessor.stripNonSpeechSymbols(text)
+        if (cleaned.isEmpty()) return null
+        val languageTag = preferredLanguageTag(cleaned)
+        val content =
+            TtsTextNormalizer.normalize(cleaned, profile.expressiveness, languageTag).trim()
         if (content.isEmpty()) return null
 
         return when (profile.engineOrDefault) {
@@ -177,16 +196,19 @@ class TTSManager(
     }
 
     private fun speakWithSystemTts(
-        content: String, profile: VoiceProfile, targetDevice: android.media.AudioDeviceInfo? = null
+        content: String,
+        profile: VoiceProfile,
+        targetDevice: android.media.AudioDeviceInfo? = null,
+        preferredLanguageTag: String? = null
     ) {
         offlineNeuralTtsEngine.stop()
         systemAudioPlayer.stop()
         if (!isReady) {
-            pendingSystemSpeech = content to profile
+            pendingSystemSpeech = Triple(content, profile, preferredLanguageTag)
             return
         }
 
-        val locale = selectSystemLocale(content) ?: return
+        val locale = selectSystemLocale(content, preferredLanguageTag) ?: return
         val params = profile.toTtsParams()
         tts.setSpeechRate(params.speechRate)
         tts.setPitch(params.pitch)
@@ -213,11 +235,13 @@ class TTSManager(
      * 按用户偏好、界面语言、系统语言、英文的顺序选择系统 TTS 语言。
      * 全部不可用时提示检查系统 TTS 设置。
      */
-    private fun selectSystemLocale(text: String): Locale? {
+    private fun selectSystemLocale(text: String, preferredLanguageTag: String? = null): Locale? {
         val settings = currentSettings
         val appTag = currentAppLanguageTag()
         val systemTag = AppLocaleStore.systemLanguageTag(appContext)
-        val preferred = TtsLanguageResolver.preferredLocale(
+        val preferred = preferredLanguageTag?.takeIf { it.isNotBlank() }?.let {
+            Locale.forLanguageTag(it)
+        } ?: TtsLanguageResolver.preferredLocale(
             option = settings.ttsLanguage,
             appLanguageTag = appTag,
             systemLanguageTag = systemTag,

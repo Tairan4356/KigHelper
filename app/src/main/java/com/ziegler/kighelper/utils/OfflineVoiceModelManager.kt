@@ -96,13 +96,16 @@ class OfflineVoiceModelManager(context: Context) {
         format: OfflineVoiceModelFormat,
         requiredFiles: List<String>,
         speakerCount: Int,
-        languageTag: String? = null
+        languageTag: String? = null,
+        supportedLanguages: List<String> = listOfNotNull(languageTag),
+        supportsCodeSwitching: Boolean = false
     ): OfflineVoiceModelStatus {
         val id = "custom_${UUID.randomUUID()}"
         val sanitizedName = displayName.substringBeforeLast('.', displayName).trim().ifEmpty {
             AppLocaleStore.currentLocalizedContext(appContext)
                 .getString(R.string.voice_model_imported_default_name)
         }
+        val normalizedLanguages = supportedLanguages.filter { it.isNotBlank() }.distinct()
         val record = CustomVoiceModelRecord(
             id = id,
             name = sanitizedName,
@@ -110,7 +113,9 @@ class OfflineVoiceModelManager(context: Context) {
             format = format,
             requiredFiles = requiredFiles,
             speakerCount = speakerCount,
-            languageTag = languageTag
+            languageTag = languageTag ?: normalizedLanguages.firstOrNull(),
+            supportedLanguages = normalizedLanguages.ifEmpty { null },
+            supportsCodeSwitching = supportsCodeSwitching
         )
         val records = getCustomModelRecords() + record
         prefs.edit(commit = true) {
@@ -174,7 +179,8 @@ class OfflineVoiceModelManager(context: Context) {
                     format = OfflineVoiceModelFormat.VITS,
                     speakerCount = 1,
                     usesJieba = false,
-                    languageTag = "zh-CN"
+                    languageTag = "zh-CN",
+                    supportedLanguages = listOf("zh-CN")
                 ),
                 licenseName = "Apache-2.0",
                 sourceName = "k2-fsa / sherpa-onnx tts-models",
@@ -198,7 +204,9 @@ private data class CustomVoiceModelRecord(
     val format: OfflineVoiceModelFormat? = null,
     val requiredFiles: List<String>? = null,
     val speakerCount: Int = 1,
-    val languageTag: String? = null
+    val languageTag: String? = null,
+    val supportedLanguages: List<String>? = null,
+    val supportsCodeSwitching: Boolean = false
 ) {
     fun toPack(): OfflineVoiceModelPack {
         val resolvedFormat = format ?: when {
@@ -224,6 +232,9 @@ private data class CustomVoiceModelRecord(
         }
         // espeak-ng-data 已支持全局共享复用，不再强制要求每个模型目录重复存放
         val normalizedRequiredFiles = baseRequiredFiles.filterNot { it == "espeak-ng-data" }
+        val resolvedLanguages =
+            supportedLanguages?.filter { it.isNotBlank() }?.distinct()?.takeIf { it.isNotEmpty() }
+                ?: listOfNotNull(languageTag?.takeIf { it.isNotBlank() })
         return OfflineVoiceModelPack(
             id = id,
             name = name,
@@ -234,10 +245,21 @@ private data class CustomVoiceModelRecord(
             format = compatibleFormat,
             speakerCount = speakerCount,
             usesJieba = false,
-            languageTag = languageTag
+            languageTag = languageTag ?: resolvedLanguages.firstOrNull(),
+            supportedLanguages = resolvedLanguages,
+            supportsCodeSwitching = supportsCodeSwitching || (resolvedLanguages.any {
+                it.startsWith("zh", ignoreCase = true)
+            } && resolvedLanguages.any { it.startsWith("en", ignoreCase = true) })
         )
     }
 }
+
+data class SpeakerMeta(
+    val id: Int,
+    val name: String,
+    val languageTag: String? = null,
+    val tags: List<String> = emptyList()
+)
 
 enum class OfflineVoiceModelFormat(@field:StringRes val labelRes: Int) {
     VITS(R.string.voice_format_vits), PIPER(R.string.voice_format_piper), KOKORO(R.string.voice_format_kokoro), MATCHA(
@@ -256,10 +278,51 @@ data class OfflineVoiceModelPack(
     val format: OfflineVoiceModelFormat = OfflineVoiceModelFormat.VITS,
     val speakerCount: Int = 1,
     val usesJieba: Boolean = false,
-    val languageTag: String? = null
+    val languageTag: String? = null,
+    val supportedLanguages: List<String> = listOfNotNull(languageTag),
+    val supportsCodeSwitching: Boolean = false,
+    val speakers: List<SpeakerMeta> = emptyList(),
+    val localizedNames: Map<String, String> = emptyMap(),
+    val localizedDescriptions: Map<String, String> = emptyMap()
 ) {
     val supportsSpeakerSelection: Boolean
         get() = speakerCount > 1
+
+    fun speakerMeta(speakerId: Int): SpeakerMeta? {
+        return speakers.firstOrNull { it.id == speakerId }
+    }
+
+    fun displayNameFor(localeTag: String): String {
+        return resolveLocalizedText(localizedNames, localeTag) ?: name
+    }
+
+    fun descriptionFor(localeTag: String): String? {
+        return resolveLocalizedText(localizedDescriptions, localeTag)
+            ?: description.takeIf { it.isNotBlank() }
+    }
+
+    private fun resolveLocalizedText(map: Map<String, String>, localeTag: String): String? {
+        if (map.isEmpty()) return null
+        val normalized = localeTag.replace('_', '-').trim()
+        map.entries.firstOrNull {
+            it.key.equals(
+                normalized,
+                ignoreCase = true
+            )
+        }?.value?.takeIf { it.isNotBlank() }?.let { return it }
+        val langOnly = normalized.substringBefore('-')
+        map.entries.firstOrNull {
+            it.key.equals(langOnly, ignoreCase = true) || it.key.startsWith(
+                "$langOnly-", ignoreCase = true
+            )
+        }?.value?.takeIf { it.isNotBlank() }?.let { return it }
+        return map.entries.firstOrNull {
+            it.key.equals(
+                "en",
+                ignoreCase = true
+            )
+        }?.value?.takeIf { it.isNotBlank() }
+    }
 }
 
 data class OfflineVoiceModelStatus(
@@ -369,6 +432,45 @@ data class OfflineVoiceModelStatus(
             directory, "config.json"
         ).readJsonStringField("languageTag")
 
+    /**
+     * 模型支持的语言标签列表（如 `["zh-CN", "en"]`）。
+     * 优先读取 pack 定义，再读取 `config.json`，最后回退到单语言 `languageTag`。
+     */
+    val supportedLanguages: List<String>
+        get() {
+            val fromPack = pack.supportedLanguages.filter { it.isNotBlank() }.distinct()
+            if (fromPack.isNotEmpty()) return fromPack
+            val fromConfig =
+                File(directory, "config.json").readJsonStringListField("supportedLanguages")
+            if (fromConfig.isNotEmpty()) return fromConfig
+            return listOfNotNull(languageTag?.takeIf { it.isNotBlank() })
+        }
+
+    val isLanguageUnknown: Boolean
+        get() = supportedLanguages.isEmpty()
+
+    val supportsCodeSwitching: Boolean
+        get() {
+            if (pack.supportsCodeSwitching) return true
+            val explicit =
+                File(directory, "config.json").readJsonBooleanField("supportsCodeSwitching")
+            if (explicit != null) return explicit
+            val langs = supportedLanguages.map { canonicalLanguageBucket(it) }.toSet()
+            return "zh" in langs && "en" in langs
+        }
+
+    fun supportsLanguage(targetLanguageTag: String): Boolean {
+        val targetBucket = canonicalLanguageBucket(targetLanguageTag) ?: return false
+        return supportedLanguages.any { canonicalLanguageBucket(it) == targetBucket }
+    }
+
+    fun supportsTraditionalChineseNatively(): Boolean {
+        return supportedLanguages.any { tag ->
+            val normalized = tag.replace('_', '-').lowercase()
+            normalized == "zh-tw" || normalized == "zh-hk" || normalized == "zh-hant"
+        }
+    }
+
     val sourceUrl: String?
         get() = File(directory, "config.json").readJsonStringField("sourceUrl")
 
@@ -467,4 +569,26 @@ private fun File.readJsonBooleanField(fieldName: String): Boolean? {
         JsonParser.parseString(readText(Charsets.UTF_8)).asJsonObject.get(fieldName)
             ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean
     }.getOrNull()
+}
+
+private fun File.readJsonStringListField(fieldName: String): List<String> {
+    if (!isFile) return emptyList()
+    return runCatching {
+        JsonParser.parseString(readText(Charsets.UTF_8)).asJsonObject.get(fieldName)
+            ?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { elem ->
+                elem.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotBlank() }
+            }?.distinct().orEmpty()
+    }.getOrDefault(emptyList())
+}
+
+/** 将 BCP-47 语言标签归并为主语言桶（zh / en / ja 等）。 */
+fun canonicalLanguageBucket(tag: String?): String? {
+    val raw = tag?.replace('_', '-')?.trim()?.lowercase().orEmpty()
+    if (raw.isEmpty()) return null
+    return when {
+        raw == "zh" || raw.startsWith("zh-") || raw == "cmn" || raw == "chinese" || raw == "mandarin" -> "zh"
+        raw == "ja" || raw.startsWith("ja-") || raw == "jpn" || raw == "japanese" -> "ja"
+        raw == "en" || raw.startsWith("en-") || raw == "eng" || raw == "english" -> "en"
+        else -> raw.substringBefore('-')
+    }
 }

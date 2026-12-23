@@ -622,7 +622,6 @@
     <string name="voice_model_dialog_intro">オンデバイスエンジンは Sherpa-ONNX を使用し、VITS、Piper、Kokoro、Matcha、Kitten モデルに対応して形式を自動判別します。</string>
     <string name="voice_model_user_imported">インポートしたモデル</string>
     <string name="voice_model_manual_install">手動インストール</string>
-    <string name="voice_model_format_hint">通常は「自動判別」のままで問題ありません。特殊なカスタムパッケージが判別できない場合のみ手動で指定してください。</string>
     <string name="voice_model_download_url">モデルアーカイブのダウンロード URL</string>
     <string name="voice_model_import_archive">アーカイブをインポート</string>
     <string name="voice_model_import_files">ファイル</string>
@@ -849,7 +848,18 @@
     <string name="tts_fallback_synthesis_failed">オンデバイス TTS の合成に失敗しました。</string>
     <string name="tts_fallback_network_synthesis_failed">ネットワーク TTS の合成に失敗しました。</string>
     <string name="tts_fallback_network_config_incomplete">ネットワーク TTS の設定が不完全です。システム TTS に切り替えました。</string>
+    <string name="tts_fallback_language_unsupported">インストール済みのオンデバイスモデルは %1$s に対応していません。システム TTS に切り替えました。</string>
     <string name="tts_language_unavailable">TTS 言語 %1$s は利用できません。システムの TTS 設定を確認してください。</string>
+
+    <string name="voice_model_filter_all">すべて</string>
+    <string name="voice_model_filter_zh">中国語</string>
+    <string name="voice_model_filter_ja">日本語</string>
+    <string name="voice_model_filter_en">英語</string>
+    <string name="voice_model_filter_empty">この言語のオンデバイスモデルはまだありません。システム TTS が自動的に使用されます。</string>
+    <string name="voice_language_routing_title">多言語自動ルーティング</string>
+    <string name="voice_language_routing_desc">対応するオンデバイスモデルがない場合は自動的にシステム TTS へ切り替わります</string>
+    <string name="voice_language_routing_auto">自動</string>
+    <string name="voice_language_routing_pick_title">%1$s の優先オンデバイスモデル</string>
 
     <string name="settings_tts_language_title">読み上げ言語</string>
     <string name="settings_tts_language_desc">システム TTS で使用します。オンデバイスモデルはモデル自身の言語を使用します。</string>

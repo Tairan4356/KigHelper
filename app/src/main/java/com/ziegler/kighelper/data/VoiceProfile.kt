@@ -24,7 +24,8 @@ data class VoiceProfile(
     val kigvpkNoiseScale: Float? = null,
     val kigvpkNoiseW: Float? = null,
     val kigvpkLengthScale: Float? = null,
-    val kigvpkSentenceSilenceSec: Float? = null
+    val kigvpkSentenceSilenceSec: Float? = null,
+    val languageModelOverrides: Map<String, LanguageVoiceBinding>? = null
 ) {
     fun toTtsParams(): VoiceTtsParams {
         val agePitchOffset = (0.5f - age) * 0.14f
@@ -39,6 +40,9 @@ data class VoiceProfile(
 
     val engineOrDefault: VoiceEngineType
         get() = engine ?: VoiceEngineType.SYSTEM_TTS
+
+    val languageOverridesOrEmpty: Map<String, LanguageVoiceBinding>
+        get() = languageModelOverrides.orEmpty()
 
     companion object {
         private const val MIN_RATE = 0.75f
@@ -68,6 +72,14 @@ enum class VoiceEngineType(@field:StringRes val labelRes: Int) {
 
 data class VoiceTtsParams(
     val speechRate: Float, val pitch: Float
+)
+
+/**
+ * 按语言绑定的首选端侧模型（用于多语言自动路由覆盖）。
+ * key 为规范化语言代码（如 `"zh"` / `"en"` / `"ja"`）。
+ */
+data class LanguageVoiceBinding(
+    val modelId: String, val speakerId: Int = 0
 )
 
 const val DEFAULT_PROFILE_ID = "default_voice_profile"

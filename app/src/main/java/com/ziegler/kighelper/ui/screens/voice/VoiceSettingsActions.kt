@@ -142,11 +142,20 @@ internal fun deleteVoiceModel(
         )
     }
 
+    val cleanedOverrides =
+        viewModel.activeProfile.languageOverridesOrEmpty.filterValues { it.modelId != status.pack.id }
+    val overridesChanged =
+        cleanedOverrides.size != viewModel.activeProfile.languageOverridesOrEmpty.size
     if (activeModelId == status.pack.id) {
         val fallback = modelManager.getModelStatuses().firstOrNull { it.pack.id != status.pack.id }
         viewModel.updateActiveProfile(
-            engine = VoiceEngineType.OFFLINE_NEURAL, modelId = fallback?.pack?.id, speakerId = 0
-        )
+            engine = VoiceEngineType.OFFLINE_NEURAL,
+            modelId = fallback?.pack?.id,
+            speakerId = 0,
+            languageModelOverrides = cleanedOverrides.takeIf { it.isNotEmpty() })
+    } else if (overridesChanged) {
+        viewModel.updateActiveProfile(
+            languageModelOverrides = cleanedOverrides.takeIf { it.isNotEmpty() })
     }
 
     return VoiceSettingsActionResult(
