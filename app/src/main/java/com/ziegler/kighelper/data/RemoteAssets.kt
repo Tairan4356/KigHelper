@@ -7,6 +7,8 @@ package com.ziegler.kighelper.data
  * - `font_catalog.json`
  * - `checksums.json`
  * - `tts/espeak-ng-data.zip`
+ * - `tts/model_catalog.json`
+ * - `tts/models/<archiveName>`
  * - `fonts/<fontId>/<fileName>`
  */
 object RemoteAssets {
@@ -21,11 +23,25 @@ object RemoteAssets {
     val checksumsUrl: String?
         get() = baseUrl()?.let { "$it/checksums.json" }
 
-    val onnxEngineManifestUrl: String?
-        get() = baseUrl()?.let { "$it/onnx_engine.json" }
-
     val espeakDataUrl: String?
         get() = baseUrl()?.let { "$it/tts/espeak-ng-data.zip" }
+
+    val ttsModelCatalogUrl: String?
+        get() = baseUrl()?.let { "$it/tts/model_catalog.json" }
+
+    fun resolveUrl(pathOrUrl: String, baseUrlOverride: String? = BASE_URL): String? {
+        val trimmed = pathOrUrl.trim()
+        if (trimmed.isEmpty()) return null
+        if (trimmed.startsWith("https://", ignoreCase = true) || trimmed.startsWith(
+                "http://",
+                ignoreCase = true
+            )
+        ) {
+            return trimmed
+        }
+        val base = baseUrlOverride?.trim()?.takeIf { it.isNotBlank() }?.trimEnd('/') ?: return null
+        return "$base/${trimmed.trimStart('/')}"
+    }
 
     private fun baseUrl(): String? {
         return BASE_URL.trim().takeIf { it.isNotBlank() }?.trimEnd('/')

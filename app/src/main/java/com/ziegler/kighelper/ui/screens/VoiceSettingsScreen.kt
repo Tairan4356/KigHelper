@@ -70,12 +70,13 @@ import com.ziegler.kighelper.ui.VoiceViewModel
 import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
 import com.ziegler.kighelper.ui.screens.settings.SettingSection
 import com.ziegler.kighelper.ui.screens.voice.EngineSelector
-import com.ziegler.kighelper.ui.screens.voice.LanguageRoutingCard
 import com.ziegler.kighelper.ui.screens.voice.ModelComplianceDialog
 import com.ziegler.kighelper.ui.screens.voice.ModelInstallAction
-import com.ziegler.kighelper.ui.screens.voice.ModelPickerDialog
+import com.ziegler.kighelper.ui.screens.voice.ModelInstallerDialog
+import com.ziegler.kighelper.ui.screens.voice.ModelInstallerEntryCard
+import com.ziegler.kighelper.ui.screens.voice.ModelSelectorDialog
+import com.ziegler.kighelper.ui.screens.voice.ModelSelectorEntryCard
 import com.ziegler.kighelper.ui.screens.voice.NetworkApiConfigCard
-import com.ziegler.kighelper.ui.screens.voice.OfflineModelStatusCard
 import com.ziegler.kighelper.ui.screens.voice.VoicePresetPickerDialog
 import com.ziegler.kighelper.ui.screens.voice.VoicePresetSummaryCard
 import com.ziegler.kighelper.ui.screens.voice.VoiceSlider
@@ -105,7 +106,12 @@ fun VoiceSettingsScreen(
     viewModel: VoiceViewModel,
     onBack: () -> Unit,
     onPreview: (String) -> Unit,
-    onSynthesizeOnly: suspend (String, VoiceProfile) -> java.io.File? = { _, _ -> null }
+    onSynthesizeOnly: suspend (String, VoiceProfile) -> java.io.File? = { _, _ -> null },
+    onEnsureModelPreview: suspend (String) -> java.io.File? = { null },
+    onPlayPreviewFile: (java.io.File, () -> Unit) -> Boolean = { _, _ -> false },
+    onStopPreviewAudio: () -> Unit = {},
+    onModelDeleted: (String) -> Unit = {},
+    onWarmUpProfile: (VoiceProfile) -> Unit = {}
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -114,12 +120,15 @@ fun VoiceSettingsScreen(
     val autoPregenEnabled by viewModel.autoPregenEnabled.collectAsStateWithLifecycle()
     val networkConfig by viewModel.networkConfig.collectAsStateWithLifecycle()
     val onnxEngineState by viewModel.onnxEngineState.collectAsStateWithLifecycle()
+    val remoteModelCatalog by viewModel.remoteModelCatalog.collectAsStateWithLifecycle()
+    val isRefreshingCatalog by viewModel.isRefreshingCatalog.collectAsStateWithLifecycle()
     val modelManager = remember(context) { OfflineVoiceModelManager(context) }
     val modelInstaller = remember(context) { OfflineVoiceModelInstaller(context) }
     val audioCache = remember(context) { SpeechAudioCache(context) }
     var modelRefreshKey by remember { mutableIntStateOf(0) }
-    val modelStatuses = remember(modelRefreshKey) { modelManager.getModelStatuses() }
-    val remoteModelCatalog = remember { modelManager.getRemoteModelCatalog() }
+    val modelStatuses = remember(modelRefreshKey, remoteModelCatalog) {
+        modelManager.getModelStatuses(forceRefresh = true)
+    }
     var downloadUrl by remember { mutableStateOf("") }
     var installMessage by remember { mutableStateOf<String?>(null) }
     var presetMessage by remember { mutableStateOf<String?>(null) }
@@ -128,7 +137,9 @@ fun VoiceSettingsScreen(
     var pendingInstallAction by remember { mutableStateOf<ModelInstallAction?>(null) }
     // 默认 null = 自动识别格式；仅当用户在高级选项中手动覆盖时才非空
     var selectedImportFormat by remember { mutableStateOf<OfflineVoiceModelFormat?>(null) }
-    var showModelPicker by remember { mutableStateOf(false) }
+    var showModelSelector by remember { mutableStateOf(false) }
+    var showModelInstaller by remember { mutableStateOf(false) }
+    var installerInitialTab by remember { mutableIntStateOf(1) }
     var showPresetPicker by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var showClearCacheDialog by remember { mutableStateOf(false) }
@@ -138,7 +149,7 @@ fun VoiceSettingsScreen(
     var netConfigMessage by remember { mutableStateOf<String?>(null) }
     val activeModelStatus =
         modelStatuses.firstOrNull { it.pack.id == modelManager.normalizeModelId(profile.modelId) }
-            ?: modelStatuses.firstOrNull()
+            ?: modelStatuses.firstOrNull { it.isReady }
     val supportsPregen =
         profile.engineOrDefault == VoiceEngineType.OFFLINE_NEURAL || profile.engineOrDefault == VoiceEngineType.CLOUD_API
     val cacheSize = remember(cacheRefreshKey) {
@@ -151,7 +162,8 @@ fun VoiceSettingsScreen(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         if (uris.isNotEmpty()) {
-            showModelPicker = true
+            installerInitialTab = 0
+            showModelInstaller = true
             isInstalling = true
             installProgress = 0f
             coroutineScope.launch {
@@ -163,7 +175,13 @@ fun VoiceSettingsScreen(
                     modelManager = modelManager,
                     viewModel = viewModel,
                     currentSpeakerId = profile.speakerId,
-                    onProgress = { installProgress = it })
+                    onProgress = { installProgress = it * 0.92f })
+                result.installedModelId?.let { installedId ->
+                    installProgress = 0.95f
+                    installMessage = resources.getString(R.string.voice_model_generating_preview)
+                    onEnsureModelPreview(installedId)
+                }
+                installProgress = 1f
                 installMessage = result.message
                 if (result.shouldRefreshModels) {
                     modelRefreshKey++
@@ -171,7 +189,8 @@ fun VoiceSettingsScreen(
                 isInstalling = false
             }
         } else {
-            showModelPicker = true
+            installerInitialTab = 0
+            showModelInstaller = true
             installMessage = resources.getString(R.string.voice_import_zip_none)
         }
     }
@@ -180,7 +199,8 @@ fun VoiceSettingsScreen(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { treeUri ->
         if (treeUri != null) {
-            showModelPicker = true
+            installerInitialTab = 0
+            showModelInstaller = true
             isInstalling = true
             installProgress = 0f
             coroutineScope.launch {
@@ -192,7 +212,13 @@ fun VoiceSettingsScreen(
                     modelManager = modelManager,
                     viewModel = viewModel,
                     currentSpeakerId = profile.speakerId,
-                    onProgress = { installProgress = it })
+                    onProgress = { installProgress = it * 0.92f })
+                result.installedModelId?.let { installedId ->
+                    installProgress = 0.95f
+                    installMessage = resources.getString(R.string.voice_model_generating_preview)
+                    onEnsureModelPreview(installedId)
+                }
+                installProgress = 1f
                 installMessage = result.message
                 if (result.shouldRefreshModels) {
                     modelRefreshKey++
@@ -200,7 +226,8 @@ fun VoiceSettingsScreen(
                 isInstalling = false
             }
         } else {
-            showModelPicker = true
+            installerInitialTab = 0
+            showModelInstaller = true
             installMessage = resources.getString(R.string.voice_import_folder_none)
         }
     }
@@ -377,15 +404,20 @@ fun VoiceSettingsScreen(
                                 )
                             }
                             if (profile.engineOrDefault == VoiceEngineType.OFFLINE_NEURAL) {
-                                OfflineModelStatusCard(
+                                ModelSelectorEntryCard(
                                     activeModelStatus = activeModelStatus,
-                                    installMessage = installMessage,
-                                    onClick = { showModelPicker = true })
+                                    onClick = { showModelSelector = true })
+                                ModelInstallerEntryCard(
+                                    installMessage = installMessage, onClick = {
+                                        installerInitialTab = 1
+                                        showModelInstaller = true
+                                    })
                                 if (activeModelStatus?.pack?.supportsSpeakerSelection == true) {
                                     val clampedSpeaker = profile.speakerId.coerceIn(
                                         0, activeModelStatus.pack.speakerCount - 1
                                     )
-                                    val speakerMeta = activeModelStatus.pack.speakerMeta(clampedSpeaker)
+                                    val speakerMeta =
+                                        activeModelStatus.pack.speakerMeta(clampedSpeaker)
                                     val speakerValueText = if (speakerMeta != null) {
                                         val tags = speakerMeta.tags.takeIf { it.isNotEmpty() }
                                             ?.joinToString(" · ")
@@ -409,11 +441,6 @@ fun VoiceSettingsScreen(
                                             viewModel.updateActiveProfile(speakerId = it.roundToInt())
                                         })
                                 }
-                                LanguageRoutingCard(
-                                    overrides = profile.languageOverridesOrEmpty,
-                                    installedModels = modelStatuses,
-                                    onSelectBinding = viewModel::setLanguageModelOverride
-                                )
                             }
                             if (profile.engineOrDefault == VoiceEngineType.CLOUD_API) {
                                 NetworkApiConfigCard(
@@ -653,7 +680,14 @@ fun VoiceSettingsScreen(
                             forcedFormat = selectedImportFormat,
                             installer = modelInstaller,
                             viewModel = viewModel,
-                            onProgress = { installProgress = it })
+                            onProgress = { installProgress = it * 0.92f })
+                        result.installedModelId?.let { installedId ->
+                            installProgress = 0.95f
+                            installMessage =
+                                resources.getString(R.string.voice_model_generating_preview)
+                            onEnsureModelPreview(installedId)
+                        }
+                        installProgress = 1f
                         installMessage = result.message
                         if (result.shouldRefreshModels) {
                             modelRefreshKey++
@@ -681,39 +715,28 @@ fun VoiceSettingsScreen(
         )
     }
 
-    if (showModelPicker) {
-        ModelPickerDialog(
+    if (showModelSelector) {
+        ModelSelectorDialog(
             activeModelId = profile.modelId,
-            remoteModelCatalog = remoteModelCatalog,
             modelStatuses = modelStatuses,
-            isInstalling = isInstalling,
-            installProgress = installProgress,
-            installMessage = installMessage,
-            selectedImportFormat = selectedImportFormat,
-            downloadUrl = downloadUrl,
+            autoLanguageRoutingEnabled = profile.isAutoLanguageRoutingEnabled,
+            languageOverrides = profile.languageOverridesOrEmpty,
             onnxEngineState = onnxEngineState,
+            audioCache = audioCache,
+            cacheRefreshKey = cacheRefreshKey,
             onInstallEngine = viewModel::installOnnxEngine,
-            onImportFormatSelect = { selectedImportFormat = it },
-            onDownloadUrlChange = { downloadUrl = it },
-            onImportFilesClick = { pendingInstallAction = ModelInstallAction.ImportFiles },
-            onImportFolderClick = { pendingInstallAction = ModelInstallAction.ImportFolder },
-            onDownloadClick = { pendingInstallAction = ModelInstallAction.DownloadArchive },
-            onDismiss = { showModelPicker = false },
-            onSelect = { entry ->
-                viewModel.updateActiveProfile(
-                    engine = VoiceEngineType.OFFLINE_NEURAL,
-                    modelId = entry.pack.id,
-                    speakerId = profile.speakerId.coerceIn(0, entry.pack.speakerCount - 1)
-                )
-                showModelPicker = false
-            },
-            onSelectStatus = { status ->
+            onCommitSelection = { status ->
+                val nextSpeakerId = profile.speakerId.coerceIn(0, status.pack.speakerCount - 1)
                 viewModel.updateActiveProfile(
                     engine = VoiceEngineType.OFFLINE_NEURAL,
                     modelId = status.pack.id,
-                    speakerId = profile.speakerId.coerceIn(0, status.pack.speakerCount - 1)
+                    speakerId = nextSpeakerId
                 )
-                showModelPicker = false
+                onWarmUpProfile(viewModel.activeProfile)
+            },
+            onRenameModel = { modelId, alias ->
+                modelManager.setModelAlias(modelId, alias)
+                modelRefreshKey++
             },
             onDeleteModel = { status ->
                 val result = deleteVoiceModel(
@@ -721,14 +744,48 @@ fun VoiceSettingsScreen(
                     status = status,
                     modelManager = modelManager,
                     viewModel = viewModel,
-                    activeModelId = profile.modelId
+                    activeModelId = profile.modelId,
+                    onModelDeleted = onModelDeleted
                 )
                 installMessage = result.message
                 if (result.shouldRefreshModels) {
                     modelRefreshKey++
+                    cacheRefreshKey++
                 }
             },
-            onInstall = { entry ->
+            onAutoLanguageRoutingEnabledChange = viewModel::setAutoLanguageRoutingEnabled,
+            onSelectLanguageBinding = viewModel::setLanguageModelOverride,
+            onEnsureModelPreview = onEnsureModelPreview,
+            onPlayPreviewFile = onPlayPreviewFile,
+            onStopPreviewAudio = onStopPreviewAudio,
+            onOpenInstaller = {
+                showModelSelector = false
+                installerInitialTab = 1
+                showModelInstaller = true
+            },
+            onDismiss = { showModelSelector = false })
+    }
+
+    if (showModelInstaller) {
+        ModelInstallerDialog(
+            remoteModelCatalog = remoteModelCatalog,
+            modelStatuses = modelStatuses,
+            isRefreshingCatalog = isRefreshingCatalog,
+            isInstalling = isInstalling,
+            installProgress = installProgress,
+            installMessage = installMessage,
+            selectedImportFormat = selectedImportFormat,
+            downloadUrl = downloadUrl,
+            onnxEngineState = onnxEngineState,
+            initialTab = installerInitialTab,
+            onRefreshCatalog = { viewModel.refreshRemoteModelCatalog(force = true) },
+            onInstallEngine = viewModel::installOnnxEngine,
+            onImportFormatSelect = { selectedImportFormat = it },
+            onDownloadUrlChange = { downloadUrl = it },
+            onImportFilesClick = { pendingInstallAction = ModelInstallAction.ImportFiles },
+            onImportFolderClick = { pendingInstallAction = ModelInstallAction.ImportFolder },
+            onDownloadClick = { pendingInstallAction = ModelInstallAction.DownloadArchive },
+            onInstallRemote = { entry ->
                 isInstalling = true
                 installProgress = 0f
                 coroutineScope.launch {
@@ -740,14 +797,22 @@ fun VoiceSettingsScreen(
                         installer = modelInstaller,
                         viewModel = viewModel,
                         currentSpeakerId = profile.speakerId,
-                        onProgress = { installProgress = it })
+                        onProgress = { installProgress = it * 0.92f })
+                    result.installedModelId?.let { installedId ->
+                        installProgress = 0.95f
+                        installMessage =
+                            resources.getString(R.string.voice_model_generating_preview)
+                        onEnsureModelPreview(installedId)
+                    }
+                    installProgress = 1f
                     installMessage = result.message
                     if (result.shouldRefreshModels) {
                         modelRefreshKey++
                     }
                     isInstalling = false
                 }
-            })
+            },
+            onDismiss = { showModelInstaller = false })
     }
 }
 
@@ -761,6 +826,7 @@ private fun VoiceProfile.synthFingerprint(networkConfig: NetworkTtsConfig): Stri
         append(pitch).append('|')
         append(warmth).append('|')
         append(expressiveness).append('|')
+        append(isAutoLanguageRoutingEnabled).append('|')
         languageOverridesOrEmpty.entries.sortedBy { it.key }.forEach { (lang, binding) ->
             append(lang).append('=').append(binding.modelId).append(':').append(binding.speakerId)
                 .append(';')
@@ -782,11 +848,7 @@ private fun resolvePreviewSentence(
     profile: VoiceProfile,
     activeModelStatus: OfflineVoiceModelStatus?
 ): String {
-    if (profile.engineOrDefault != VoiceEngineType.OFFLINE_NEURAL ||
-        activeModelStatus == null ||
-        !activeModelStatus.isReady ||
-        activeModelStatus.isLanguageUnknown
-    ) {
+    if (profile.engineOrDefault != VoiceEngineType.OFFLINE_NEURAL || activeModelStatus == null || !activeModelStatus.isReady || activeModelStatus.isLanguageUnknown) {
         return resources.getString(R.string.voice_preview_text)
     }
     val appTag = AppLocaleStore.readTag(context) ?: AppLocaleStore.systemLanguageTag(context)
@@ -795,8 +857,10 @@ private fun resolvePreviewSentence(
     }
     val primaryLang = activeModelStatus.supportedLanguages.firstOrNull().orEmpty()
     val targetTag = when {
-        primaryLang.equals("zh-TW", ignoreCase = true) ||
-            primaryLang.equals("zh-HK", ignoreCase = true) -> "zh-TW"
+        primaryLang.equals("zh-TW", ignoreCase = true) || primaryLang.equals(
+            "zh-HK",
+            ignoreCase = true
+        ) -> "zh-TW"
 
         canonicalLanguageBucket(primaryLang) == "zh" -> "zh-CN"
         canonicalLanguageBucket(primaryLang) == "ja" -> "ja"

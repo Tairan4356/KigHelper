@@ -24,7 +24,9 @@ internal sealed class ModelInstallAction {
 }
 
 internal data class VoiceSettingsActionResult(
-    val message: String, val shouldRefreshModels: Boolean = false
+    val message: String,
+    val shouldRefreshModels: Boolean = false,
+    val installedModelId: String? = null
 )
 
 /**
@@ -49,7 +51,10 @@ internal suspend fun importModelFiles(
         viewModel = viewModel,
         speakerId = currentSpeakerId
     )
-    return VoiceSettingsActionResult(message = message, shouldRefreshModels = true)
+    val installedId = (result as? ModelInstallResult.Success)?.modelId
+    return VoiceSettingsActionResult(
+        message = message, shouldRefreshModels = true, installedModelId = installedId
+    )
 }
 
 /**
@@ -74,7 +79,10 @@ internal suspend fun importModelFolder(
         viewModel = viewModel,
         speakerId = currentSpeakerId
     )
-    return VoiceSettingsActionResult(message = message, shouldRefreshModels = true)
+    val installedId = (result as? ModelInstallResult.Success)?.modelId
+    return VoiceSettingsActionResult(
+        message = message, shouldRefreshModels = true, installedModelId = installedId
+    )
 }
 
 /**
@@ -92,7 +100,10 @@ internal suspend fun downloadModelArchive(
     )
     viewModel.refreshOnnxEngineState()
     val message = applyDownloadedArchiveResult(result, viewModel)
-    return VoiceSettingsActionResult(message = message, shouldRefreshModels = true)
+    val installedId = (result as? ModelInstallResult.Success)?.modelId
+    return VoiceSettingsActionResult(
+        message = message, shouldRefreshModels = true, installedModelId = installedId
+    )
 }
 
 /**
@@ -122,7 +133,10 @@ internal suspend fun installRemoteVoiceModel(
         is ModelInstallResult.Partial -> result.message
         is ModelInstallResult.Failure -> result.message
     }
-    return VoiceSettingsActionResult(message = message, shouldRefreshModels = true)
+    val installedId = if (result is ModelInstallResult.Success) entry.pack.id else null
+    return VoiceSettingsActionResult(
+        message = message, shouldRefreshModels = true, installedModelId = installedId
+    )
 }
 
 /**
@@ -133,8 +147,10 @@ internal fun deleteVoiceModel(
     status: OfflineVoiceModelStatus,
     modelManager: OfflineVoiceModelManager,
     viewModel: VoiceViewModel,
-    activeModelId: String?
+    activeModelId: String?,
+    onModelDeleted: (String) -> Unit = {}
 ): VoiceSettingsActionResult {
+    onModelDeleted(status.pack.id)
     val deleted = modelManager.deleteModel(status.pack.id)
     if (!deleted) {
         return VoiceSettingsActionResult(
@@ -147,7 +163,8 @@ internal fun deleteVoiceModel(
     val overridesChanged =
         cleanedOverrides.size != viewModel.activeProfile.languageOverridesOrEmpty.size
     if (activeModelId == status.pack.id) {
-        val fallback = modelManager.getModelStatuses().firstOrNull { it.pack.id != status.pack.id }
+        val fallback = modelManager.getModelStatuses()
+            .firstOrNull { it.pack.id != status.pack.id && it.isReady }
         viewModel.updateActiveProfile(
             engine = VoiceEngineType.OFFLINE_NEURAL,
             modelId = fallback?.pack?.id,

@@ -122,7 +122,14 @@ object TtsTextPreprocessor {
     fun analyze(rawText: String, appLanguageTag: String = "zh-CN"): TextAnalysis {
         val cleaned = stripNonSpeechSymbols(rawText)
         var kanaCount = 0
+        var hangulCount = 0
         var hanCount = 0
+        var cyrillicCount = 0
+        var arabicCount = 0
+        var thaiCount = 0
+        var devanagariCount = 0
+        var greekCount = 0
+        var hebrewCount = 0
         var latinCount = 0
         var hasTraditionalOnly = false
 
@@ -132,6 +139,7 @@ object TtsTextPreprocessor {
             val code = ch.code
             when {
                 isKana(code) -> kanaCount++
+                isHangul(code) -> hangulCount++
                 isHan(code) -> {
                     hanCount++
                     if (ch in TRAD_TO_SIMP_MAP) {
@@ -139,6 +147,12 @@ object TtsTextPreprocessor {
                     }
                 }
 
+                isCyrillic(code) -> cyrillicCount++
+                isArabic(code) -> arabicCount++
+                isThai(code) -> thaiCount++
+                isDevanagari(code) -> devanagariCount++
+                isGreek(code) -> greekCount++
+                isHebrew(code) -> hebrewCount++
                 ch in 'A'..'Z' || ch in 'a'..'z' -> latinCount++
             }
             i++
@@ -148,21 +162,36 @@ object TtsTextPreprocessor {
         val prefersTraditional = hasTraditionalOnly || isTraditionalChineseTag(appLanguageTag)
         if (kanaCount > 0) {
             detected.add("ja")
+        } else if (hangulCount > 0) {
+            detected.add("ko")
         } else if (hanCount > 0) {
             detected.add(if (prefersTraditional) "zh-TW" else "zh-CN")
         }
+        if (cyrillicCount > 0) detected.add("ru")
+        if (arabicCount > 0) detected.add("ar")
+        if (thaiCount > 0) detected.add("th")
+        if (devanagariCount > 0) detected.add("hi")
+        if (greekCount > 0) detected.add("el")
+        if (hebrewCount > 0) detected.add("he")
         if (latinCount > 0) {
             detected.add("en")
         }
 
         val primaryLanguage = when {
             kanaCount > 0 -> "ja"
+            hangulCount > 0 -> "ko"
             hanCount > 0 -> if (prefersTraditional) "zh-TW" else "zh-CN"
+            cyrillicCount > 0 -> "ru"
+            arabicCount > 0 -> "ar"
+            thaiCount > 0 -> "th"
+            devanagariCount > 0 -> "hi"
+            greekCount > 0 -> "el"
+            hebrewCount > 0 -> "he"
             latinCount > 0 -> "en"
             else -> normalizeAppLanguageFallback(appLanguageTag)
         }
 
-        val isMixedZhEn = kanaCount == 0 && hanCount > 0 && latinCount >= 2
+        val isMixedZhEn = kanaCount == 0 && hangulCount == 0 && hanCount > 0 && latinCount >= 2
 
         return TextAnalysis(
             cleanedText = cleaned,
@@ -262,6 +291,22 @@ object TtsTextPreprocessor {
     private fun isHan(code: Int): Boolean {
         return code in 0x3400..0x4DBF || code in 0x4E00..0x9FFF
     }
+
+    private fun isHangul(code: Int): Boolean {
+        return code in 0xAC00..0xD7AF || code in 0x1100..0x11FF || code in 0x3130..0x318F
+    }
+
+    private fun isCyrillic(code: Int): Boolean = code in 0x0400..0x04FF
+
+    private fun isArabic(code: Int): Boolean = code in 0x0600..0x06FF
+
+    private fun isThai(code: Int): Boolean = code in 0x0E00..0x0E7F
+
+    private fun isDevanagari(code: Int): Boolean = code in 0x0900..0x097F
+
+    private fun isGreek(code: Int): Boolean = code in 0x0370..0x03FF
+
+    private fun isHebrew(code: Int): Boolean = code in 0x0590..0x05FF
 
     private fun isTraditionalChineseTag(tag: String): Boolean {
         val normalized = tag.replace('_', '-').lowercase(Locale.ROOT)

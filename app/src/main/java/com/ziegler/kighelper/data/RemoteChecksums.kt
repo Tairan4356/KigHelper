@@ -25,6 +25,10 @@ object RemoteChecksums {
 
     fun fontKey(fontId: String, fileName: String): String = "fonts/$fontId/$fileName"
 
+    fun ttsModelKey(fileName: String): String = "tts/models/${fileName.trimStart('/')}"
+
+    fun sha256Of(file: File): String = file.sha256()
+
     fun sha256For(key: String): String? = checksumFor(key)?.sha256
 
     fun checksumFor(key: String): RemoteChecksum? {
@@ -50,12 +54,12 @@ object RemoteChecksums {
                 return emptyMap()
             }
             return runCatching { fetchChecksums() }.onSuccess {
-                    cache = it
-                    lastFailureAt = 0L
-                }.onFailure {
-                    lastFailureAt = System.currentTimeMillis()
-                    Log.w(TAG, "读取在线校验清单失败", it)
-                }.getOrDefault(emptyMap())
+                cache = it
+                lastFailureAt = 0L
+            }.onFailure {
+                lastFailureAt = System.currentTimeMillis()
+                Log.w(TAG, "读取在线校验清单失败", it)
+            }.getOrDefault(emptyMap())
         }
     }
 

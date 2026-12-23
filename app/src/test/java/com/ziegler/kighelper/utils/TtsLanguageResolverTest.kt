@@ -11,10 +11,7 @@ class TtsLanguageResolverTest {
     @Test
     fun autoDetectsJapaneseFromKana() {
         val locale = TtsLanguageResolver.preferredLocale(
-            option = TtsLanguageOption.AUTO,
-            appLanguageTag = "en",
-            systemLanguageTag = "en",
-            text = "こんにちは"
+            option = TtsLanguageOption.AUTO, appLanguageTag = "en", text = "こんにちは"
         )
         assertEquals("ja", locale.language)
     }
@@ -22,10 +19,7 @@ class TtsLanguageResolverTest {
     @Test
     fun autoUsesChineseForHanText() {
         val locale = TtsLanguageResolver.preferredLocale(
-            option = TtsLanguageOption.AUTO,
-            appLanguageTag = "en",
-            systemLanguageTag = "en",
-            text = "你好"
+            option = TtsLanguageOption.AUTO, appLanguageTag = "en", text = "你好"
         )
         assertEquals("zh", locale.language)
     }
@@ -33,10 +27,7 @@ class TtsLanguageResolverTest {
     @Test
     fun autoFallsBackToEnglishForLatinText() {
         val locale = TtsLanguageResolver.preferredLocale(
-            option = TtsLanguageOption.AUTO,
-            appLanguageTag = "ja",
-            systemLanguageTag = "ja",
-            text = "hello"
+            option = TtsLanguageOption.AUTO, appLanguageTag = "ja", text = "hello"
         )
         assertEquals(Locale.ENGLISH, locale)
     }
@@ -44,10 +35,7 @@ class TtsLanguageResolverTest {
     @Test
     fun followAppKeepsRegionalVariant() {
         val locale = TtsLanguageResolver.preferredLocale(
-            option = TtsLanguageOption.FOLLOW_APP,
-            appLanguageTag = "zh-TW",
-            systemLanguageTag = "en",
-            text = "hello"
+            option = TtsLanguageOption.FOLLOW_APP, appLanguageTag = "zh-TW", text = "hello"
         )
         assertEquals("zh-TW", locale.toLanguageTag())
     }

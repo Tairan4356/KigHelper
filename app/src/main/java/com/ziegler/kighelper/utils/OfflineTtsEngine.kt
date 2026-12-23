@@ -23,6 +23,10 @@ interface OfflineTtsEngine {
 
     suspend fun generateToCache(text: String, profile: VoiceProfile): File?
 
+    suspend fun generateModelPreview(modelId: String): File? = null
+
+    fun evictModel(modelId: String) = Unit
+
     fun warmUp(profile: VoiceProfile) = Unit
 
     fun stop()

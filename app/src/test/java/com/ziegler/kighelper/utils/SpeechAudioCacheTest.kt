@@ -73,4 +73,35 @@ class SpeechAudioCacheTest {
         assertEquals(0L, cache.cacheSizeBytes())
         assertTrue(!systemFile.exists())
     }
+
+    @Test
+    fun perModelCacheTracksSizeAndClearsIndependently() {
+        val cacheDir = File(tempFolder.root, "tts_audio")
+        val cache = SpeechAudioCache(cacheDir = cacheDir, systemOutputFile = null)
+        val profileA = VoiceProfile.defaultProfile().copy(
+            engine = VoiceEngineType.OFFLINE_NEURAL, modelId = "model_alpha"
+        )
+        val profileB = VoiceProfile.defaultProfile().copy(
+            engine = VoiceEngineType.OFFLINE_NEURAL, modelId = "model_beta"
+        )
+
+        val fileA = cache.resolve("你好", profileA, "extraA")
+        val fileB = cache.resolve("hello", profileB, "extraB")
+        cache.writeWavAtomically(fileA, floatArrayOf(0.1f, 0.2f, 0.3f), 16000)
+        cache.writeWavAtomically(fileB, floatArrayOf(0.4f, 0.5f, 0.6f), 16000)
+
+        assertTrue(cache.cacheSizeBytesForModel("model_alpha") > 0L)
+        assertTrue(cache.cacheSizeBytesForModel("model_beta") > 0L)
+        assertEquals(
+            cache.cacheSizeBytesForModel("model_alpha") + cache.cacheSizeBytesForModel("model_beta"),
+            cache.cacheSizeBytes()
+        )
+
+        cache.clearForModel("model_alpha")
+
+        assertEquals(0L, cache.cacheSizeBytesForModel("model_alpha"))
+        assertNull(cache.getIfExists("你好", profileA, "extraA"))
+        assertNotNull(cache.getIfExists("hello", profileB, "extraB"))
+        assertTrue(cache.cacheSizeBytesForModel("model_beta") > 0L)
+    }
 }

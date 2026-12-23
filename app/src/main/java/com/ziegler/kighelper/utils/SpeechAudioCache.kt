@@ -1,6 +1,7 @@
 package com.ziegler.kighelper.utils
 
 import android.content.Context
+import com.ziegler.kighelper.data.VoiceEngineType
 import com.ziegler.kighelper.data.VoiceProfile
 import java.io.File
 import java.security.MessageDigest
@@ -19,11 +20,33 @@ class SpeechAudioCache internal constructor(
     }
 
     fun resolve(text: String, profile: VoiceProfile, extraKey: String = ""): File {
-        return File(cacheDir, "${cacheKey(text, profile, extraKey)}.wav")
+        val fileName = "${cacheKey(text, profile, extraKey)}.wav"
+        val modelId = profile.modelId?.takeIf {
+            profile.engineOrDefault == VoiceEngineType.OFFLINE_NEURAL && it.isNotBlank()
+        }
+        return if (modelId != null) {
+            File(modelCacheDir(modelId), fileName)
+        } else {
+            File(cacheDir, fileName)
+        }
     }
 
     fun getIfExists(text: String, profile: VoiceProfile, extraKey: String = ""): File? {
         return resolve(text, profile, extraKey).takeIf { it.exists() && it.length() > 0L }
+    }
+
+    fun modelCacheDir(modelId: String): File {
+        return File(File(cacheDir, MODEL_CACHE_SUBDIR), sanitizeModelDirName(modelId))
+    }
+
+    fun cacheSizeBytesForModel(modelId: String): Long {
+        val dir = modelCacheDir(modelId)
+        if (!dir.isDirectory) return 0L
+        return dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    }
+
+    fun clearForModel(modelId: String) {
+        modelCacheDir(modelId).deleteRecursively()
     }
 
     /**
@@ -57,7 +80,7 @@ class SpeechAudioCache internal constructor(
     }
 
     fun clear() {
-        cacheDir.listFiles()?.forEach { it.delete() }
+        cacheDir.listFiles()?.forEach { it.deleteRecursively() }
         systemOutputFile?.delete()
     }
 
@@ -97,8 +120,14 @@ class SpeechAudioCache internal constructor(
         return digest.joinToString("") { "%02x".format(it) }
     }
 
+    private fun sanitizeModelDirName(modelId: String): String {
+        val sanitized = modelId.trim().replace(Regex("[^A-Za-z0-9._-]"), "_")
+        return sanitized.ifBlank { "default" }
+    }
+
     private companion object {
         private const val CACHE_DIR_NAME = "tts_audio"
+        private const val MODEL_CACHE_SUBDIR = "models"
         private const val CACHE_VERSION = "v3"
         private const val SYSTEM_OUTPUT_FILE = "tts_system_output.wav"
     }

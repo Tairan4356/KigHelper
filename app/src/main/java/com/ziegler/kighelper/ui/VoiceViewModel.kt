@@ -16,6 +16,7 @@ import com.ziegler.kighelper.data.NetworkTtsRepository
 import com.ziegler.kighelper.data.Phrase
 import com.ziegler.kighelper.data.PhraseRepository
 import com.ziegler.kighelper.data.VoiceEngineType
+import com.ziegler.kighelper.data.VoiceModelCatalogRepository
 import com.ziegler.kighelper.data.VoicePresetShare
 import com.ziegler.kighelper.data.VoiceProfile
 import com.ziegler.kighelper.data.VoiceProfileRepository
@@ -23,6 +24,7 @@ import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.utils.OfflineVoiceModelManager
 import com.ziegler.kighelper.utils.OnnxEngineInstaller
 import com.ziegler.kighelper.utils.OnnxEngineState
+import com.ziegler.kighelper.utils.RemoteVoiceModelCatalogEntry
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,6 +59,29 @@ class VoiceViewModel @Inject constructor(
 
     val onnxEngineState: StateFlow<OnnxEngineState> = onnxEngineInstaller.state
 
+    private val _remoteModelCatalog = MutableStateFlow(
+        VoiceModelCatalogRepository.getCachedCatalog(appContext)
+    )
+    val remoteModelCatalog: StateFlow<List<RemoteVoiceModelCatalogEntry>> =
+        _remoteModelCatalog.asStateFlow()
+
+    private val _isRefreshingCatalog = MutableStateFlow(false)
+    val isRefreshingCatalog: StateFlow<Boolean> = _isRefreshingCatalog.asStateFlow()
+
+    fun refreshRemoteModelCatalog(force: Boolean = false) {
+        if (_isRefreshingCatalog.value) return
+        viewModelScope.launch {
+            _isRefreshingCatalog.value = true
+            try {
+                VoiceModelCatalogRepository.refreshCatalog(appContext, force).onSuccess { catalog ->
+                    _remoteModelCatalog.value = catalog
+                }
+            } finally {
+                _isRefreshingCatalog.value = false
+            }
+        }
+    }
+
     fun refreshOnnxEngineState() {
         onnxEngineInstaller.refreshState()
     }
@@ -83,6 +108,7 @@ class VoiceViewModel @Inject constructor(
         viewModelScope.launch {
             _autoPregenEnabled.value = repository.getAutoPregenEnabled()
         }
+        refreshRemoteModelCatalog(force = false)
     }
 
     fun setActiveProfile(id: String) {
@@ -107,7 +133,8 @@ class VoiceViewModel @Inject constructor(
         kigvpkNoiseW: Float? = activeProfile.kigvpkNoiseW,
         kigvpkLengthScale: Float? = activeProfile.kigvpkLengthScale,
         kigvpkSentenceSilenceSec: Float? = activeProfile.kigvpkSentenceSilenceSec,
-        languageModelOverrides: Map<String, LanguageVoiceBinding>? = activeProfile.languageModelOverrides
+        languageModelOverrides: Map<String, LanguageVoiceBinding>? = activeProfile.languageModelOverrides,
+        autoLanguageRoutingEnabled: Boolean = activeProfile.isAutoLanguageRoutingEnabled
     ) {
         val current = activeProfile
         val updated = current.copy(
@@ -124,12 +151,18 @@ class VoiceViewModel @Inject constructor(
             kigvpkNoiseW = kigvpkNoiseW,
             kigvpkLengthScale = kigvpkLengthScale,
             kigvpkSentenceSilenceSec = kigvpkSentenceSilenceSec,
-            languageModelOverrides = languageModelOverrides?.takeIf { it.isNotEmpty() })
+            languageModelOverrides = languageModelOverrides?.takeIf { it.isNotEmpty() },
+            autoLanguageRoutingEnabled = autoLanguageRoutingEnabled
+        )
         val index = profiles.indexOfFirst { it.id == current.id }
         if (index == -1) return
 
         profiles[index] = updated
         persistProfiles()
+    }
+
+    fun setAutoLanguageRoutingEnabled(enabled: Boolean) {
+        updateActiveProfile(autoLanguageRoutingEnabled = enabled)
     }
 
     fun setLanguageModelOverride(languageCode: String, binding: LanguageVoiceBinding?) {

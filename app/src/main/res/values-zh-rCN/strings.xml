@@ -613,20 +613,19 @@
     <!-- Voice: model picker -->
     <string name="voice_model_picker_title">选择端侧模型</string>
     <string name="voice_model_card_click">点击选择或导入模型</string>
-    <string name="voice_model_current">当前模型：%1$s · %2$s</string>
+    <string name="voice_model_current">当前模型：%1$s</string>
     <string name="voice_model_partial">已导入 ONNX 权重，但缺少：%1$s</string>
-    <string name="voice_model_not_installed">模型未安装</string>
+    <string name="voice_model_not_selected">模型未选择</string>
     <string name="voice_model_frontend_hint">缺少文本前端文件时无法把中文转换为模型 token，端侧推理会自动回退系统 TTS。</string>
     <string name="voice_model_engine_required">当前模型需要音素数据，请先在模型选择窗口中下载。</string>
     <string name="voice_model_engine_not_configured">当前模型需要音素数据，但当前版本尚未配置下载地址。</string>
-    <string name="voice_model_dialog_intro">端侧引擎使用 Sherpa-ONNX，支持 VITS、Piper、Kokoro、Matcha 和 Kitten 模型。</string>
     <string name="voice_model_user_imported">用户导入模型</string>
     <string name="voice_model_manual_install">手动安装</string>
     <string name="voice_model_download_url">模型压缩包下载地址</string>
     <string name="voice_model_import_archive">导入压缩包</string>
     <string name="voice_model_import_files">导入文件</string>
     <string name="voice_model_import_folder">导入文件夹</string>
-    <string name="voice_model_import_auto_hint">支持直接选择压缩包或文件夹</string>
+    <string name="voice_model_import_auto_hint">端侧引擎使用 Sherpa-ONNX，支持 VITS、Piper、Kokoro、Matcha 和 Kitten 模型。</string>
     <string name="voice_model_advanced_options">模型格式</string>
     <string name="voice_model_advanced_current_format">%1$s</string>
     <string name="voice_model_download_archive">下载压缩包</string>
@@ -756,9 +755,9 @@
     <string name="card_template_mirror_blue">镜花蓝</string>
     <string name="card_template_final_white">终焉白</string>
     <string name="voice_engine_disabled">关闭</string>
-    <string name="voice_engine_system_tts">系统 TTS</string>
-    <string name="voice_engine_offline">端侧模型</string>
-    <string name="voice_engine_cloud">网络 API</string>
+    <string name="voice_engine_system_tts">系统</string>
+    <string name="voice_engine_offline">模型</string>
+
     <string name="voice_profile_summary">%1$s · 说话人 %2$d · 语速 %3$d%%</string>
 
     <!-- P3 dynamic text -->
@@ -856,10 +855,39 @@
     <string name="voice_model_filter_ja">日语</string>
     <string name="voice_model_filter_en">英语</string>
     <string name="voice_model_filter_empty">该语言暂无端侧模型，朗读时将自动回退系统 TTS。</string>
-    <string name="voice_language_routing_title">多语言自动路由</string>
-    <string name="voice_language_routing_desc">未安装对应语言端侧模型时自动回退系统 TTS</string>
+    <string name="voice_language_routing_title">自动切换语言</string>
+    <string name="voice_language_routing_desc">按文本语言自动切换模型</string>
+    <string name="voice_language_routing_no_languages">暂无已安装模型声明支持的语言，不支持的语言将回退系统 TTS。</string>
     <string name="voice_language_routing_auto">自动</string>
     <string name="voice_language_routing_pick_title">%1$s 首选端侧模型</string>
+    <string name="voice_model_select_entry_title">选择模型</string>
+    <string name="voice_model_select_entry_installed_count">已安装 %1$d 个模型，点击切换或管理</string>
+    <string name="voice_model_install_entry_title">安装模型</string>
+    <string name="voice_model_select_dialog_title">选择模型</string>
+    <string name="voice_model_install_dialog_title">安装模型</string>
+    <string name="voice_model_tab_local">本地导入</string>
+    <string name="voice_model_tab_online">在线安装</string>
+    <string name="voice_model_catalog_refresh">刷新在线目录</string>
+    <string name="voice_model_installed_empty">尚未安装任何端侧模型，请先在线安装或本地导入。</string>
+    <string name="voice_model_go_install">前往安装模型</string>
+    <string name="voice_model_speakers_count">%1$d 说话者</string>
+    <string name="voice_model_storage_with_cache">%1$s（含缓存 %2$s）</string>
+    <string name="voice_model_preview_action">播放模型预览</string>
+    <string name="voice_model_preview_failed">无法播放该模型的预览音频。</string>
+    <string name="voice_model_generating_preview">正在生成模型预览音频…</string>
+    <string name="voice_model_alias_edit">修改别名</string>
+    <string name="voice_model_alias_dialog_title">修改模型名称</string>
+    <string name="voice_model_alias_original_label">原本名称：%1$s</string>
+    <string name="voice_model_alias_hint">别名或备注（留空则显示原本名称）</string>
+    <string name="voice_model_alias_clear">清除别名</string>
+    <string name="voice_model_delete_confirm_title">删除模型？</string>
+    <string name="voice_model_delete_confirm_body">将删除“%1$s”及该模型生成的全部缓存语音（共 %2$s），确定继续吗？</string>
+    <string name="voice_model_checksum_failed">压缩包 SHA-256 校验失败，请重试。</string>
+    <string name="voice_model_already_installed">已安装相同的模型：%1$s</string>
+    <string name="voice_model_install_entry_desc">本地导入或在线获取语音模型</string>
+    <string name="voice_model_catalog_loading">正在加载在线模型目录…</string>
+    <string name="voice_model_catalog_empty">暂未获取到在线模型目录，请检查网络后重试。</string>
+    <string name="voice_model_installed_badge">已安装</string>
 
     <string name="settings_tts_language_title">朗读语言</string>
     <string name="settings_tts_language_desc">用于系统 TTS；端侧模型使用自身语言。</string>

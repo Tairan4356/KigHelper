@@ -25,7 +25,8 @@ data class VoiceProfile(
     val kigvpkNoiseW: Float? = null,
     val kigvpkLengthScale: Float? = null,
     val kigvpkSentenceSilenceSec: Float? = null,
-    val languageModelOverrides: Map<String, LanguageVoiceBinding>? = null
+    val languageModelOverrides: Map<String, LanguageVoiceBinding>? = null,
+    val autoLanguageRoutingEnabled: Boolean? = true
 ) {
     fun toTtsParams(): VoiceTtsParams {
         val agePitchOffset = (0.5f - age) * 0.14f
@@ -44,6 +45,9 @@ data class VoiceProfile(
     val languageOverridesOrEmpty: Map<String, LanguageVoiceBinding>
         get() = languageModelOverrides.orEmpty()
 
+    val isAutoLanguageRoutingEnabled: Boolean
+        get() = autoLanguageRoutingEnabled ?: true
+
     companion object {
         private const val MIN_RATE = 0.75f
         private const val MAX_RATE = 1.25f
@@ -59,6 +63,22 @@ data class VoiceProfile(
             pitch = 1.0f,
             warmth = 0.55f,
             expressiveness = 0.45f
+        )
+
+        /**
+         * 模型预览专用的纯默认参数配置，不受用户自定义滑块影响（语速 1.0、音高 1.0、中性后处理）。
+         */
+        fun neutralModelPreviewProfile(modelId: String, speakerId: Int = 0) = VoiceProfile(
+            id = "model_preview_$modelId",
+            name = "Model Preview",
+            engine = VoiceEngineType.OFFLINE_NEURAL,
+            modelId = modelId,
+            speakerId = speakerId,
+            age = 0.5f,
+            speechRate = 1.0f,
+            pitch = 1.0f,
+            warmth = 0.5f,
+            expressiveness = 0.5f
         )
     }
 }

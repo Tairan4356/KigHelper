@@ -616,13 +616,12 @@
     <!-- Voice: model picker -->
     <string name="voice_model_picker_title">Choose on-device model</string>
     <string name="voice_model_card_click">Tap to choose or import a model</string>
-    <string name="voice_model_current">Current model: %1$s · %2$s</string>
+    <string name="voice_model_current">Current model: %1$s</string>
     <string name="voice_model_partial">ONNX weights imported, but missing: %1$s</string>
-    <string name="voice_model_not_installed">Model not installed</string>
+    <string name="voice_model_not_selected">Model not selected</string>
     <string name="voice_model_frontend_hint">Without the text frontend files, Chinese cannot be converted into model tokens and on-device inference falls back to system TTS.</string>
     <string name="voice_model_engine_required">This model requires shared phoneme data (espeak-ng-data). Download it in the model picker first.</string>
     <string name="voice_model_engine_not_configured">This model requires shared phoneme data (espeak-ng-data), but no download URL is configured in this version.</string>
-    <string name="voice_model_dialog_intro">The on-device engine uses Sherpa-ONNX and supports VITS, Piper, Kokoro, Matcha, and Kitten models with automatic format detection.</string>
     <string name="voice_model_user_imported">Imported models</string>
     <string name="voice_model_manual_install">Manual installation</string>
     <string name="voice_model_download_url">Model archive download URL</string>
@@ -759,9 +758,9 @@
     <string name="card_template_mirror_blue">Mirror Blue</string>
     <string name="card_template_final_white">Final White</string>
     <string name="voice_engine_disabled">Off</string>
-    <string name="voice_engine_system_tts">System TTS</string>
-    <string name="voice_engine_offline">On-device model</string>
-    <string name="voice_engine_cloud">Network API</string>
+    <string name="voice_engine_system_tts">System</string>
+    <string name="voice_engine_offline">Model</string>
+    <string name="voice_engine_cloud" translatable="false">API</string>
     <string name="voice_profile_summary">%1$s · Speaker %2$d · Speed %3$d%%</string>
 
     <!-- P3 dynamic text -->
@@ -863,10 +862,39 @@
     <string name="voice_model_filter_ja">Japanese</string>
     <string name="voice_model_filter_en">English</string>
     <string name="voice_model_filter_empty">No on-device models for this language yet. System TTS will be used automatically.</string>
-    <string name="voice_language_routing_title">Multi-language auto routing</string>
-    <string name="voice_language_routing_desc">Automatically falls back to system TTS when no matching on-device model is installed</string>
+    <string name="voice_language_routing_title">Multi-language auto select</string>
+    <string name="voice_language_routing_desc">Auto-switches models by language</string>
+    <string name="voice_language_routing_no_languages">No installed model languages available yet. Unsupported languages fall back to system TTS.</string>
     <string name="voice_language_routing_auto">Automatic</string>
     <string name="voice_language_routing_pick_title">Preferred model for %1$s</string>
+    <string name="voice_model_select_entry_title">Select model</string>
+    <string name="voice_model_select_entry_installed_count">%1$d installed model(s). Tap to choose or manage</string>
+    <string name="voice_model_install_entry_title">Install model</string>
+    <string name="voice_model_select_dialog_title">Select model</string>
+    <string name="voice_model_install_dialog_title">Install model</string>
+    <string name="voice_model_tab_local">Local import</string>
+    <string name="voice_model_tab_online">Online install</string>
+    <string name="voice_model_catalog_refresh">Refresh online catalog</string>
+    <string name="voice_model_installed_empty">No on-device models installed yet. Install one online or import local model files first.</string>
+    <string name="voice_model_go_install">Go to install model</string>
+    <string name="voice_model_speakers_count">%1$d speakers</string>
+    <string name="voice_model_storage_with_cache">%1$s (incl. %2$s cache)</string>
+    <string name="voice_model_preview_action">Play model preview</string>
+    <string name="voice_model_preview_failed">Could not play preview audio for this model.</string>
+    <string name="voice_model_generating_preview">Generating model preview audio…</string>
+    <string name="voice_model_alias_edit">Edit alias</string>
+    <string name="voice_model_alias_dialog_title">Model alias</string>
+    <string name="voice_model_alias_original_label">Original name: %1$s</string>
+    <string name="voice_model_alias_hint">Alias or note (optional)</string>
+    <string name="voice_model_alias_clear">Clear alias</string>
+    <string name="voice_model_delete_confirm_title">Delete model?</string>
+    <string name="voice_model_delete_confirm_body">Delete \"%1$s\" and its cached speech audio (%2$s total)?</string>
+    <string name="voice_model_checksum_failed">Archive SHA-256 verification failed. Please retry.</string>
+    <string name="voice_model_already_installed">This model is already installed: %1$s</string>
+    <string name="voice_model_install_entry_desc">Import locally or fetch online voice models</string>
+    <string name="voice_model_catalog_loading">Loading online model catalog…</string>
+    <string name="voice_model_catalog_empty">No online model catalog loaded yet. Check your network and retry.</string>
+    <string name="voice_model_installed_badge">Installed</string>
 
     <string name="settings_tts_language_title">TTS reading language</string>
     <string name="settings_tts_language_desc">Used by system TTS. On-device models use their own language.</string>

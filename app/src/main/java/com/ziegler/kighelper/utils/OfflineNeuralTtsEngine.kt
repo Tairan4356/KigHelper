@@ -77,6 +77,7 @@ class OfflineNeuralTtsEngine(
             engineScope.launch { sessionPool.clear() }
         }
 
+        @Suppress("DEPRECATION")
         override fun onTrimMemory(level: Int) {
             when {
                 level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> {
@@ -271,6 +272,71 @@ class OfflineNeuralTtsEngine(
             }.getOrNull()
         }
 
+    override fun evictModel(modelId: String) {
+        failedModelIds.remove(modelId)
+        engineScope.launch {
+            evictModelSessions(modelId)
+        }
+    }
+
+    /**
+     * 使用纯默认参数为指定端侧模型生成固定预览音频（保存至 `<modelDir>/preview.wav`），
+     * 不受下方自定义音色滑块影响；已存在时直接复用。
+     */
+    override suspend fun generateModelPreview(modelId: String): File? =
+        withContext(engineDispatcher) {
+            val readyModel = modelManager.findReadyModel(modelId) ?: return@withContext null
+            if (readyModel.hasPreviewAudio) {
+                return@withContext readyModel.previewAudioFile
+            }
+            if (findModelUsabilityError(readyModel) != null) {
+                return@withContext null
+            }
+
+            val previewLang = resolveModelPreviewLanguageTag(readyModel)
+            val rawSentence = resolveModelPreviewSentence(appContext, readyModel, previewLang)
+            val cleaned = TtsTextPreprocessor.stripNonSpeechSymbols(rawSentence)
+            val normalized = TtsTextNormalizer.normalize(cleaned, 0.5f, previewLang).trim()
+            val synthText =
+                if (canonicalLanguageBucket(previewLang) == "zh" && !readyModel.supportsTraditionalChineseNatively()) {
+                    TtsTextPreprocessor.toSimplifiedChinese(normalized)
+                } else {
+                    normalized
+                }.trim()
+            if (synthText.isEmpty()) return@withContext null
+
+            val sessionKey = buildSessionKey(readyModel, previewLang)
+            if (!sessionPool.contains(sessionKey)) {
+                runCatching {
+                    ensureLegacyModelPrepared(readyModel)
+                    validateRuntimePreflight(readyModel)
+                }.onFailure { error ->
+                    Log.w(TAG, "模型预览运行前校验失败: $modelId", error)
+                    return@withContext null
+                }
+            }
+
+            val neutralProfile = VoiceProfile.neutralModelPreviewProfile(
+                modelId = readyModel.pack.id, speakerId = readyModel.pack.defaultSpeakerId
+            )
+            runCatching {
+                val tts = getOrCreateTts(readyModel, previewLang)
+                val speakerCount =
+                    tts.numSpeakers().takeIf { it > 0 } ?: readyModel.pack.speakerCount
+                val sid = if (speakerCount <= 1) {
+                    0
+                } else {
+                    neutralProfile.speakerId.coerceIn(0, speakerCount - 1)
+                }
+                val audio = tts.generate(text = synthText, sid = sid, speed = 1.0f)
+                audioCache.writeWavAtomically(
+                    readyModel.previewAudioFile, audio.samples, audio.sampleRate
+                )
+            }.onFailure { error ->
+                Log.w(TAG, "生成模型预览音频失败: $modelId", error)
+            }.getOrNull()
+        }
+
     override fun shutdown() {
         stop()
         runCatching { appContext.unregisterComponentCallbacks(memoryCallbacks) }
@@ -349,10 +415,30 @@ class OfflineNeuralTtsEngine(
     private fun buildSessionKey(
         modelStatus: OfflineVoiceModelStatus, targetLanguage: String
     ): String {
-        if (modelStatus.pack.format == OfflineVoiceModelFormat.KOKORO && modelStatus.supportedLanguages.size > 1) {
-            return "${modelStatus.pack.id}:${targetLanguage.toSherpaKokoroLanguage()}"
+        if (modelStatus.pack.format == OfflineVoiceModelFormat.KOKORO) {
+            val lang = resolveKokoroLangParam(modelStatus, targetLanguage)
+            if (lang.isNotEmpty() && modelStatus.supportedLanguages.size > 1) {
+                return "${modelStatus.pack.id}:$lang"
+            }
         }
         return modelStatus.pack.id
+    }
+
+    private fun resolveKokoroLangParam(
+        modelStatus: OfflineVoiceModelStatus, targetLanguage: String
+    ): String {
+        val hasLexicons = modelStatus.directory.resolveLexicons().isNotEmpty()
+        if (hasLexicons && modelStatus.supportsCodeSwitching) {
+            // sherpa-onnx KokoroMultiLangLexicon 在 lexicon 非空且 lang 为空时，
+            // 可在同一会话内同时使用 lexicon-zh + lexicon-us-en（OOV 自动走 espeak-ng）。
+            return ""
+        }
+        val kokoroLangSource = if (modelStatus.supportedLanguages.size > 1) {
+            targetLanguage
+        } else {
+            modelStatus.languageTag ?: targetLanguage
+        }
+        return kokoroLangSource.toSherpaKokoroLanguage()
     }
 
     private fun buildCacheExtraKey(
@@ -628,18 +714,13 @@ class OfflineNeuralTtsEngine(
 
             OfflineVoiceModelFormat.KOKORO -> {
                 val voicesFile = modelStatus.resolveModelFile("voicesFile", "voices.bin")
-                val kokoroLangSource = if (modelStatus.supportedLanguages.size > 1) {
-                    targetLanguage
-                } else {
-                    modelStatus.languageTag ?: targetLanguage
-                }
                 val kokoroConfig = OfflineTtsKokoroModelConfig(
                     model = modelFile.absolutePath,
                     voices = voicesFile.absolutePath,
                     tokens = tokensFile.absolutePath,
                     dataDir = requireEspeakDataDir(modelDir),
                     lexicon = modelDir.resolveLexicons(),
-                    lang = kokoroLangSource.toSherpaKokoroLanguage(),
+                    lang = resolveKokoroLangParam(modelStatus, targetLanguage),
                     dictDir = dictDir
                 )
                 OfflineTtsModelConfig(
@@ -705,6 +786,35 @@ class OfflineNeuralTtsEngine(
         Log.i(TAG, logMessage)
         onFallback(message)
         return OfflineTtsResult.Fallback(message = message, targetLanguage = targetLanguage)
+    }
+
+    private fun resolveModelPreviewLanguageTag(modelStatus: OfflineVoiceModelStatus): String {
+        val primary = modelStatus.supportedLanguages.firstOrNull().orEmpty()
+        return when {
+            primary.equals("zh-TW", ignoreCase = true) || primary.equals(
+                "zh-HK",
+                ignoreCase = true
+            ) -> "zh-TW"
+
+            canonicalLanguageBucket(primary) == "zh" -> "zh-CN"
+            canonicalLanguageBucket(primary) == "ja" -> "ja"
+            canonicalLanguageBucket(primary) == "en" -> "en"
+            else -> currentAppLanguageTag()
+        }
+    }
+
+    private fun resolveModelPreviewSentence(
+        context: Context, modelStatus: OfflineVoiceModelStatus, targetTag: String
+    ): String {
+        val localizedContext = AppLocaleStore.currentLocalizedContext(context)
+        if (modelStatus.isLanguageUnknown) {
+            return localizedContext.getString(R.string.voice_preview_text)
+        }
+        return runCatching {
+            val config = Configuration(context.resources.configuration)
+            config.setLocale(Locale.forLanguageTag(targetTag))
+            context.createConfigurationContext(config).getString(R.string.voice_preview_text)
+        }.getOrElse { localizedContext.getString(R.string.voice_preview_text) }
     }
 
     private fun currentAppLanguageTag(): String {

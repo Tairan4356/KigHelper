@@ -8,10 +8,14 @@ import com.ziegler.kighelper.data.VoiceProfile
  *
  * 决策顺序：
  * 1. 按文本脚本与用户 TTS 语言偏好解析目标语言；
- * 2. 若当前声线为该语言配置了显式覆盖（`VoiceProfile.languageModelOverrides`）且模型可用，优先使用；
- * 3. 若当前主模型可用且覆盖目标语言（或未标注语言的自定义旧模型），直接使用主模型；
- * 4. 在其他已安装可用端侧模型中自动匹配支持目标语言的模型（中英混排时优先选支持 code-switching 的双语模型）；
- * 5. 若无任何已安装端侧模型支持该语言，显式返回 [RouteDecision.FallbackToSystemTts] 自动回退系统 TTS。
+ * 2. 若未开启多语言自动路由（`VoiceProfile.isAutoLanguageRoutingEnabled == false`）：
+ *    仅使用当前主模型；若主模型可用且覆盖目标语言（或未标注语言的旧自定义模型）则发声，
+ *    否则返回 [RouteDecision.FallbackToSystemTts] 回退系统 TTS；
+ * 3. 若开启多语言自动路由（默认）：
+ *    a. 优先使用该语言的显式覆盖模型（需已安装可用且覆盖目标语言）；
+ *    b. 其次使用当前主模型（若覆盖目标语言或未标注语言）；
+ *    c. 再在其他已安装可用端侧模型中自动匹配支持目标语言的模型（中英混排时优先选支持 code-switching 的双语模型）；
+ *    d. 若无任何已安装端侧模型支持该语言，返回 [RouteDecision.FallbackToSystemTts] 回退系统 TTS。
  */
 object TtsLanguageModelRouter {
 
@@ -64,13 +68,36 @@ object TtsLanguageModelRouter {
             )
         }
 
-        // 1. 按语言绑定的显式覆盖模型
+        val usablePrimary = usableModels.firstOrNull { it.pack.id == normalizedPrimaryId }
+
+        // 自动路由关闭时：仅使用当前主模型，不支持该语言则直接回退系统 TTS，不自动切换到其他端侧模型
+        if (!profile.isAutoLanguageRoutingEnabled) {
+            if (usablePrimary != null && (usablePrimary.supportsLanguage(targetLanguage) || usablePrimary.isLanguageUnknown)) {
+                return buildOfflineDecision(
+                    model = usablePrimary,
+                    speakerId = profile.speakerId,
+                    targetLanguage = targetLanguage,
+                    analysis = analysis,
+                    isAutoSwitched = false
+                )
+            }
+            val reason = when {
+                usablePrimary != null -> FallbackReason.NO_MODEL_FOR_LANGUAGE
+                primaryStatus?.isReady == true -> FallbackReason.MODEL_UNUSABLE
+                else -> FallbackReason.NO_INSTALLED_MODEL
+            }
+            return RouteDecision.FallbackToSystemTts(
+                targetLanguage = targetLanguage, reason = reason, primaryModel = primaryStatus
+            )
+        }
+
+        // 1. 按语言绑定的显式覆盖模型（需已安装可用且支持该语言）
         val overrideBinding = profile.languageOverridesOrEmpty[targetBucket]
             ?: profile.languageOverridesOrEmpty[targetLanguage]
         if (overrideBinding != null) {
             val overrideId = normalizeModelId(overrideBinding.modelId)
             val overrideModel = usableModels.firstOrNull { it.pack.id == overrideId }
-            if (overrideModel != null) {
+            if (overrideModel != null && (overrideModel.supportsLanguage(targetLanguage) || overrideModel.isLanguageUnknown)) {
                 return buildOfflineDecision(
                     model = overrideModel,
                     speakerId = overrideBinding.speakerId,
@@ -82,7 +109,6 @@ object TtsLanguageModelRouter {
         }
 
         // 2. 当前主模型：覆盖目标语言，或属于未标注语言的旧自定义模型
-        val usablePrimary = usableModels.firstOrNull { it.pack.id == normalizedPrimaryId }
         if (usablePrimary != null && (usablePrimary.supportsLanguage(targetLanguage) || usablePrimary.isLanguageUnknown)) {
             return buildOfflineDecision(
                 model = usablePrimary,
@@ -103,14 +129,14 @@ object TtsLanguageModelRouter {
             )
             return buildOfflineDecision(
                 model = best,
-                speakerId = 0,
+                speakerId = best.pack.defaultSpeakerId,
                 targetLanguage = targetLanguage,
                 analysis = analysis,
                 isAutoSwitched = true
             )
         }
 
-        // 4. 跨语言自动回退系统 TTS（避免把日文/英文硬喂给单语中文模型导致乱读或静音）
+        // 4. 跨语言自动回退系统 TTS（避免把不支持的语言硬喂给端侧模型导致乱读或静音）
         return RouteDecision.FallbackToSystemTts(
             targetLanguage = targetLanguage,
             reason = if (usablePrimary != null || primaryStatus?.isReady == true) {
@@ -132,8 +158,7 @@ object TtsLanguageModelRouter {
                 score += 20
             }
             if (targetLanguage.equals(
-                    "zh-TW",
-                    ignoreCase = true
+                    "zh-TW", ignoreCase = true
                 ) && status.supportsTraditionalChineseNatively()
             ) {
                 score += 10

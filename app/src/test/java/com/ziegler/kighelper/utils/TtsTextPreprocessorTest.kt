@@ -90,4 +90,12 @@ class TtsTextPreprocessorTest {
             )
         )
     }
+
+    @Test
+    fun detectsNonZhEnJaScriptsForFallbackAndRouting() {
+        assertEquals("ko", TtsTextPreprocessor.analyze("안녕하세요", "zh-CN").primaryLanguage)
+        assertEquals("ru", TtsTextPreprocessor.analyze("Привет мир", "zh-CN").primaryLanguage)
+        assertEquals("th", TtsTextPreprocessor.analyze("สวัสดี", "zh-CN").primaryLanguage)
+        assertEquals("ar", TtsTextPreprocessor.analyze("مرحبا", "zh-CN").primaryLanguage)
+    }
 }

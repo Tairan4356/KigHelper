@@ -115,6 +115,11 @@ fun KigHelperApp(
     onPlayAudio: (String) -> Unit = {},
     onTestDevice: (Int) -> Unit = {},
     onSynthesizeOnly: suspend (String, VoiceProfile) -> java.io.File? = { _, _ -> null },
+    onEnsureModelPreview: suspend (String) -> java.io.File? = { null },
+    onPlayPreviewFile: (java.io.File, () -> Unit) -> Boolean = { _, _ -> false },
+    onStopPreviewAudio: () -> Unit = {},
+    onModelDeleted: (String) -> Unit = {},
+    onWarmUpProfile: (VoiceProfile) -> Unit = {},
     initialRoute: String? = null
 ) {
     val navController = rememberNavController()
@@ -548,7 +553,12 @@ fun KigHelperApp(
                             viewModel = voiceViewModel,
                             onBack = { navController.popBackStack() },
                             onPreview = onSpeak,
-                            onSynthesizeOnly = onSynthesizeOnly
+                            onSynthesizeOnly = onSynthesizeOnly,
+                            onEnsureModelPreview = onEnsureModelPreview,
+                            onPlayPreviewFile = onPlayPreviewFile,
+                            onStopPreviewAudio = onStopPreviewAudio,
+                            onModelDeleted = onModelDeleted,
+                            onWarmUpProfile = onWarmUpProfile
                         )
                     }
 

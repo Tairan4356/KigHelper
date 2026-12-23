@@ -49,6 +49,7 @@ class TTSManager(
         onError = ::showFallbackToast
     )
     private val systemAudioPlayer = SpeechAudioPlayer()
+    private val previewAudioPlayer = SpeechAudioPlayer()
     private var isReady = false
     private var pendingSystemSpeech: Triple<String, VoiceProfile, String?>? = null
     private var lastFallbackMessage: String? = null
@@ -165,6 +166,32 @@ class TTSManager(
     }
 
     /**
+     * 为指定端侧模型生成或复用默认参数的固定预览音频。
+     */
+    suspend fun ensureModelPreview(modelId: String): File? {
+        return offlineNeuralTtsEngine.generateModelPreview(modelId)
+    }
+
+    /**
+     * 播放端侧模型预览音频文件（使用当前配置的播放设备），播放完成或出错时在主线程回调。
+     */
+    fun playPreviewAudioFile(file: File, onComplete: () -> Unit = {}): Boolean {
+        stop()
+        val deviceInfo = resolvePreferredDevice()
+        return previewAudioPlayer.play(file, deviceInfo) {
+            Handler(Looper.getMainLooper()).post(onComplete)
+        }
+    }
+
+    fun stopPreviewAudio() {
+        previewAudioPlayer.stop()
+    }
+
+    fun onModelDeleted(modelId: String) {
+        offlineNeuralTtsEngine.evictModel(modelId)
+    }
+
+    /**
      * 后台预热端侧 TTS 模型，消除首次点击短语卡片时的冷加载延迟。
      */
     fun warmUp(profile: VoiceProfile) {
@@ -181,6 +208,7 @@ class TTSManager(
         stopSystemTts()
         offlineNeuralTtsEngine.stop()
         networkTtsEngine.stop()
+        previewAudioPlayer.stop()
     }
 
     /**
@@ -191,6 +219,7 @@ class TTSManager(
         offlineNeuralTtsEngine.shutdown()
         networkTtsEngine.shutdown()
         systemAudioPlayer.stop()
+        previewAudioPlayer.stop()
         tts.shutdown()
         isReady = false
     }
@@ -242,10 +271,7 @@ class TTSManager(
         val preferred = preferredLanguageTag?.takeIf { it.isNotBlank() }?.let {
             Locale.forLanguageTag(it)
         } ?: TtsLanguageResolver.preferredLocale(
-            option = settings.ttsLanguage,
-            appLanguageTag = appTag,
-            systemLanguageTag = systemTag,
-            text = text
+            option = settings.ttsLanguage, appLanguageTag = appTag, text = text
         )
         val candidates = TtsLanguageResolver.fallbackLocales(preferred, appTag, systemTag)
 
@@ -266,12 +292,8 @@ class TTSManager(
     private fun preferredLanguageTag(text: String): String {
         val settings = currentSettings
         val appTag = currentAppLanguageTag()
-        val systemTag = AppLocaleStore.systemLanguageTag(appContext)
         return TtsLanguageResolver.preferredLocale(
-            option = settings.ttsLanguage,
-            appLanguageTag = appTag,
-            systemLanguageTag = systemTag,
-            text = text
+            option = settings.ttsLanguage, appLanguageTag = appTag, text = text
         ).toLanguageTag()
     }
 

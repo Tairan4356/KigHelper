@@ -613,13 +613,12 @@
     <!-- Voice: model picker -->
     <string name="voice_model_picker_title">選擇裝置端模型</string>
     <string name="voice_model_card_click">點擊選擇或匯入模型</string>
-    <string name="voice_model_current">目前模型：%1$s · %2$s</string>
+    <string name="voice_model_current">目前模型：%1$s</string>
     <string name="voice_model_partial">已匯入 ONNX 權重，但缺少：%1$s</string>
-    <string name="voice_model_not_installed">模型未安裝</string>
+    <string name="voice_model_not_selected">模型未選定</string>
     <string name="voice_model_frontend_hint">缺少文字前端檔案時無法把中文轉換為模型 token，裝置端推論會自動回退系統 TTS。</string>
     <string name="voice_model_engine_required">目前模型需要共享音素資料（espeak-ng-data），請先在模型選擇視窗中下載。</string>
     <string name="voice_model_engine_not_configured">目前模型需要共享音素資料（espeak-ng-data），但目前版本尚未設定下載網址。</string>
-    <string name="voice_model_dialog_intro">裝置端引擎使用 Sherpa-ONNX，支援 VITS、Piper、Kokoro、Matcha 與 Kitten 模型，並自動辨識匯入格式。</string>
     <string name="voice_model_user_imported">使用者匯入模型</string>
     <string name="voice_model_manual_install">手動安裝</string>
     <string name="voice_model_download_url">模型壓縮檔下載網址</string>
@@ -756,9 +755,9 @@
     <string name="card_template_mirror_blue">鏡花藍</string>
     <string name="card_template_final_white">終焉白</string>
     <string name="voice_engine_disabled">關閉</string>
-    <string name="voice_engine_system_tts">系統 TTS</string>
-    <string name="voice_engine_offline">裝置端模型</string>
-    <string name="voice_engine_cloud">網路 API</string>
+    <string name="voice_engine_system_tts">系統</string>
+    <string name="voice_engine_offline">模型</string>
+
     <string name="voice_profile_summary">%1$s · 說話人 %2$d · 語速 %3$d%%</string>
 
     <!-- P3 dynamic text -->
@@ -856,10 +855,39 @@
     <string name="voice_model_filter_ja">日文</string>
     <string name="voice_model_filter_en">英文</string>
     <string name="voice_model_filter_empty">此語言暫無裝置端模型，朗讀時將自動回退系統 TTS。</string>
-    <string name="voice_language_routing_title">多語言自動路由</string>
-    <string name="voice_language_routing_desc">未安裝對應語言的裝置端模型時自動回退系統 TTS</string>
+    <string name="voice_language_routing_title">自動切換語言</string>
+    <string name="voice_language_routing_desc">依文字語言自動切換模型</string>
+    <string name="voice_language_routing_no_languages">尚無已安裝模型宣告支援的語言，不支援的語言將回退系統 TTS。</string>
     <string name="voice_language_routing_auto">自動</string>
     <string name="voice_language_routing_pick_title">%1$s 首選裝置端模型</string>
+    <string name="voice_model_select_entry_title">選擇模型</string>
+    <string name="voice_model_select_entry_installed_count">已安裝 %1$d 個模型，點擊切換或管理</string>
+    <string name="voice_model_install_entry_title">安裝模型</string>
+    <string name="voice_model_select_dialog_title">選擇模型</string>
+    <string name="voice_model_install_dialog_title">安裝模型</string>
+    <string name="voice_model_tab_local">本機匯入</string>
+    <string name="voice_model_tab_online">線上安裝</string>
+    <string name="voice_model_catalog_refresh">重新整理線上目錄</string>
+    <string name="voice_model_installed_empty">尚未安裝任何裝置端模型，請先線上安裝或本機匯入。</string>
+    <string name="voice_model_go_install">前往安裝模型</string>
+    <string name="voice_model_speakers_count">%1$d 說話者</string>
+    <string name="voice_model_storage_with_cache">%1$s（含快取 %2$s）</string>
+    <string name="voice_model_preview_action">播放模型預覽</string>
+    <string name="voice_model_preview_failed">無法播放此模型的預覽音訊。</string>
+    <string name="voice_model_generating_preview">正在產生模型預覽音訊…</string>
+    <string name="voice_model_alias_edit">修改別名</string>
+    <string name="voice_model_alias_dialog_title">修改模型名稱</string>
+    <string name="voice_model_alias_original_label">原本名稱：%1$s</string>
+    <string name="voice_model_alias_hint">別名或備註（留空則顯示原本名稱）</string>
+    <string name="voice_model_alias_clear">清除別名</string>
+    <string name="voice_model_delete_confirm_title">刪除模型？</string>
+    <string name="voice_model_delete_confirm_body">將刪除「%1$s」及此模型產生的全部快取語音（共 %2$s），確定要繼續嗎？</string>
+    <string name="voice_model_checksum_failed">壓縮檔 SHA-256 驗證失敗，請重試。</string>
+    <string name="voice_model_already_installed">已安裝相同的模型：%1$s</string>
+    <string name="voice_model_install_entry_desc">本機匯入或線上取得語音模型</string>
+    <string name="voice_model_catalog_loading">正在載入線上模型目錄…</string>
+    <string name="voice_model_catalog_empty">尚未取得線上模型目錄，請檢查網路後重試。</string>
+    <string name="voice_model_installed_badge">已安裝</string>
 
     <string name="settings_tts_language_title">朗讀語言</string>
     <string name="settings_tts_language_desc">供系統 TTS 使用；裝置端模型使用自身語言。</string>

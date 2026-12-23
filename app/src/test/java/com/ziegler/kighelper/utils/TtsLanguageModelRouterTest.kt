@@ -175,4 +175,107 @@ class TtsLanguageModelRouterTest {
         val offline = decision as TtsLanguageModelRouter.RouteDecision.UseOfflineModel
         assertEquals("custom_legacy", offline.model.pack.id)
     }
+
+    @Test
+    fun disablesAutoSwitchingAndOverridesWhenAutoRoutingIsOff() {
+        val zhModel = status("zh_vits", listOf("zh-CN"))
+        val enModel = status("en_piper", listOf("en-US"))
+        val profile = VoiceProfile(
+            name = "Test",
+            engine = VoiceEngineType.OFFLINE_NEURAL,
+            modelId = "zh_vits",
+            languageModelOverrides = mapOf("en" to LanguageVoiceBinding("en_piper", speakerId = 1)),
+            autoLanguageRoutingEnabled = false
+        )
+
+        val zhDecision = TtsLanguageModelRouter.resolve(
+            text = "你好！",
+            profile = profile,
+            ttsLanguageOption = TtsLanguageOption.AUTO,
+            appLanguageTag = "zh-CN",
+            installedModels = listOf(zhModel, enModel),
+            normalizeModelId = { it ?: "zh_vits" },
+            isModelUsable = { true })
+        assertTrue(zhDecision is TtsLanguageModelRouter.RouteDecision.UseOfflineModel)
+        assertEquals(
+            "zh_vits",
+            (zhDecision as TtsLanguageModelRouter.RouteDecision.UseOfflineModel).model.pack.id
+        )
+
+        val enDecision = TtsLanguageModelRouter.resolve(
+            text = "Hello there!",
+            profile = profile,
+            ttsLanguageOption = TtsLanguageOption.AUTO,
+            appLanguageTag = "zh-CN",
+            installedModels = listOf(zhModel, enModel),
+            normalizeModelId = { it ?: "zh_vits" },
+            isModelUsable = { true })
+        assertTrue(enDecision is TtsLanguageModelRouter.RouteDecision.FallbackToSystemTts)
+        val fallback = enDecision as TtsLanguageModelRouter.RouteDecision.FallbackToSystemTts
+        assertEquals("en", fallback.targetLanguage)
+        assertEquals(TtsLanguageModelRouter.FallbackReason.NO_MODEL_FOR_LANGUAGE, fallback.reason)
+    }
+
+    @Test
+    fun defaultsAutoRoutingToEnabledForLegacyNullField() {
+        val zhModel = status("zh_vits", listOf("zh-CN"))
+        val enModel = status("en_piper", listOf("en-US"))
+        val legacyProfile = VoiceProfile(
+            name = "Legacy",
+            engine = VoiceEngineType.OFFLINE_NEURAL,
+            modelId = "zh_vits",
+            autoLanguageRoutingEnabled = null
+        )
+
+        assertTrue(legacyProfile.isAutoLanguageRoutingEnabled)
+        val decision = TtsLanguageModelRouter.resolve(
+            text = "Good morning!",
+            profile = legacyProfile,
+            ttsLanguageOption = TtsLanguageOption.AUTO,
+            appLanguageTag = "zh-CN",
+            installedModels = listOf(zhModel, enModel),
+            normalizeModelId = { it ?: "zh_vits" },
+            isModelUsable = { true })
+        assertTrue(decision is TtsLanguageModelRouter.RouteDecision.UseOfflineModel)
+        assertEquals(
+            "en_piper",
+            (decision as TtsLanguageModelRouter.RouteDecision.UseOfflineModel).model.pack.id
+        )
+    }
+
+    @Test
+    fun fallsBackToSystemTtsForUnsupportedNonCjkLanguageAndRoutesWhenInstalled() {
+        val zhModel = status("zh_vits", listOf("zh-CN"))
+        val koModel = status("ko_piper", listOf("ko-KR"))
+        val profile = VoiceProfile(
+            name = "Test", engine = VoiceEngineType.OFFLINE_NEURAL, modelId = "zh_vits"
+        )
+
+        val fallbackDecision = TtsLanguageModelRouter.resolve(
+            text = "안녕하세요!",
+            profile = profile,
+            ttsLanguageOption = TtsLanguageOption.AUTO,
+            appLanguageTag = "zh-CN",
+            installedModels = listOf(zhModel),
+            normalizeModelId = { it ?: "zh_vits" },
+            isModelUsable = { true })
+        assertTrue(fallbackDecision is TtsLanguageModelRouter.RouteDecision.FallbackToSystemTts)
+        val fallback = fallbackDecision as TtsLanguageModelRouter.RouteDecision.FallbackToSystemTts
+        assertEquals("ko", fallback.targetLanguage)
+        assertEquals(TtsLanguageModelRouter.FallbackReason.NO_MODEL_FOR_LANGUAGE, fallback.reason)
+
+        val routedDecision = TtsLanguageModelRouter.resolve(
+            text = "안녕하세요!",
+            profile = profile,
+            ttsLanguageOption = TtsLanguageOption.AUTO,
+            appLanguageTag = "zh-CN",
+            installedModels = listOf(zhModel, koModel),
+            normalizeModelId = { it ?: "zh_vits" },
+            isModelUsable = { true })
+        assertTrue(routedDecision is TtsLanguageModelRouter.RouteDecision.UseOfflineModel)
+        val offline = routedDecision as TtsLanguageModelRouter.RouteDecision.UseOfflineModel
+        assertEquals("ko_piper", offline.model.pack.id)
+        assertEquals("ko", offline.targetLanguage)
+        assertTrue(offline.isAutoSwitched)
+    }
 }

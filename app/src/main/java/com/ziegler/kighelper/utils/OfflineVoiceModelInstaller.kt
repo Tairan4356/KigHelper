@@ -9,6 +9,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.lhtstudio.kigtts.app.data.EspeakData
 import com.ziegler.kighelper.R
+import com.ziegler.kighelper.data.RemoteChecksums
 import com.ziegler.kighelper.i18n.AppLocaleStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -163,22 +164,40 @@ class OfflineVoiceModelInstaller(context: Context) {
     suspend fun installRemoteModel(
         entry: RemoteVoiceModelCatalogEntry, progressCallback: ((Float) -> Unit)? = null
     ): ModelInstallResult = withContext(Dispatchers.IO) {
+        val existingReady = modelManager.findReadyModel(entry.pack.id)
+        if (existingReady != null) {
+            return@withContext ModelInstallResult.Failure(
+                resources.getString(
+                    R.string.voice_model_already_installed,
+                    existingReady.primaryDisplayName(currentLocaleTag())
+                )
+            )
+        }
         val tempDir = File(appContext.cacheDir, "voice_model_${entry.pack.id}").apply {
             deleteRecursively()
             mkdirs()
         }
         try {
             runCatching {
-                val status =
-                    modelManager.getModelStatuses().firstOrNull { it.pack.id == entry.pack.id }
-                        ?: throw IOException(resources.getString(R.string.voice_model_config_missing))
+                val targetDir = modelManager.modelDirectoryFor(entry.pack.directoryName)
 
                 val archiveUrl = entry.archiveUrl
                 if (archiveUrl != null) {
                     val archiveName = archiveUrl.substringBefore('?').substringAfterLast('/')
                         .ifBlank { "model.tar.bz2" }
-                    val urls = listOf(archiveUrl, entry.sourceUrl).distinct()
-                    downloadArchiveFromAnyUrl(urls, tempDir, archiveName) { p ->
+                    val urls = buildList {
+                        add(archiveUrl)
+                        addAll(entry.mirrorUrls)
+                        add(entry.sourceUrl)
+                    }.filter { it.isNotBlank() }.distinct()
+                    val expectedSha256 = entry.sha256?.takeIf { it.isNotBlank() }
+                        ?: entry.checksumKey?.let { RemoteChecksums.sha256For(it) }
+                    downloadArchiveFromAnyUrl(
+                        urls = urls,
+                        tempDir = tempDir,
+                        fileNameHint = archiveName,
+                        expectedSha256 = expectedSha256
+                    ) { p ->
                         progressCallback?.invoke(p * 0.85f)
                     }
                     val detected = SmartModelDetector.detectPackage(
@@ -194,14 +213,13 @@ class OfflineVoiceModelInstaller(context: Context) {
                     return@withContext finalizeIntoDirectory(
                         detected = detected,
                         tempDir = tempDir,
-                        targetDir = status.directory,
-                        packId = status.pack.id,
-                        packName = status.pack.name,
+                        targetDir = targetDir,
+                        pack = entry.pack,
                         sourceUrl = entry.sourceUrl,
                         successMessage = resources.getString(
-                            R.string.voice_model_installed, entry.pack.name
+                            R.string.voice_model_installed,
+                            entry.pack.displayNameFor(currentLocaleTag())
                         ),
-                        modelId = status.pack.id,
                         progressCallback = progressCallback
                     )
                 }
@@ -226,14 +244,13 @@ class OfflineVoiceModelInstaller(context: Context) {
                 finalizeIntoDirectory(
                     detected = detected,
                     tempDir = tempDir,
-                    targetDir = status.directory,
-                    packId = status.pack.id,
-                    packName = status.pack.name,
+                    targetDir = targetDir,
+                    pack = entry.pack,
                     sourceUrl = entry.sourceUrl,
                     successMessage = resources.getString(
-                        R.string.voice_model_installed, entry.pack.name
+                        R.string.voice_model_installed,
+                        entry.pack.displayNameFor(currentLocaleTag())
                     ),
-                    modelId = status.pack.id,
                     progressCallback = progressCallback
                 )
             }.getOrElse { error ->
@@ -328,6 +345,16 @@ class OfflineVoiceModelInstaller(context: Context) {
             )
         }
 
+        val duplicate = modelManager.findDuplicateInstalledModel(stagedDir)
+        if (duplicate != null) {
+            return ModelInstallResult.Failure(
+                resources.getString(
+                    R.string.voice_model_already_installed,
+                    duplicate.primaryDisplayName(currentLocaleTag())
+                )
+            )
+        }
+
         val espeakReady = ensureEspeakIfNeeded(
             needsEspeak = prepared.needsEspeak,
             modelDir = stagedDir,
@@ -377,11 +404,9 @@ class OfflineVoiceModelInstaller(context: Context) {
         detected: SmartModelDetector.DetectedModelPackage,
         tempDir: File,
         targetDir: File,
-        packId: String,
-        packName: String,
+        pack: OfflineVoiceModelPack,
         sourceUrl: String,
         successMessage: String,
-        modelId: String?,
         progressCallback: ((Float) -> Unit)?
     ): ModelInstallResult {
         val stagedDir = File(tempDir, "_staged_model").apply {
@@ -404,23 +429,44 @@ class OfflineVoiceModelInstaller(context: Context) {
             )
         }
 
+        val duplicate = modelManager.findDuplicateInstalledModel(stagedDir, candidateId = pack.id)
+        if (duplicate != null) {
+            return ModelInstallResult.Failure(
+                resources.getString(
+                    R.string.voice_model_already_installed,
+                    duplicate.primaryDisplayName(currentLocaleTag())
+                )
+            )
+        }
+
         val espeakReady = ensureEspeakIfNeeded(
             needsEspeak = prepared.needsEspeak,
             modelDir = stagedDir,
             progressCallback = progressCallback
         )
 
+        val finalLanguages = pack.supportedLanguages.ifEmpty { prepared.supportedLanguages }
+        val finalCodeSwitching = pack.supportsCodeSwitching || prepared.supportsCodeSwitching
+
         targetDir.replaceWithEmptyDirectory()
         stagedDir.copyRecursively(targetDir, overwrite = true)
         targetDir.writeModelConfig(
-            id = packId,
-            name = packName,
+            id = pack.id,
+            name = pack.name,
             format = prepared.format,
             sourceUrl = sourceUrl,
             needsEspeak = prepared.needsEspeak,
-            languageTag = prepared.languageTag,
-            supportedLanguages = prepared.supportedLanguages,
-            supportsCodeSwitching = prepared.supportsCodeSwitching
+            languageTag = finalLanguages.firstOrNull() ?: prepared.languageTag,
+            supportedLanguages = finalLanguages,
+            supportsCodeSwitching = finalCodeSwitching
+        )
+        modelManager.registerInstalledCatalogModel(
+            pack.copy(
+                requiredFiles = requiredFiles,
+                languageTag = finalLanguages.firstOrNull() ?: prepared.languageTag,
+                supportedLanguages = finalLanguages,
+                supportsCodeSwitching = finalCodeSwitching
+            )
         )
         OfflineVoiceModelManager.invalidateCache()
         progressCallback?.invoke(1f)
@@ -428,11 +474,16 @@ class OfflineVoiceModelInstaller(context: Context) {
         if (prepared.needsEspeak && !espeakReady) {
             return ModelInstallResult.Partial(
                 message = resources.getString(
-                    R.string.voice_model_installed_needs_espeak, packName
-                ), modelId = modelId
+                    R.string.voice_model_installed_needs_espeak,
+                    pack.displayNameFor(currentLocaleTag())
+                ), modelId = pack.id
             )
         }
-        return ModelInstallResult.Success(successMessage, modelId)
+        return ModelInstallResult.Success(successMessage, pack.id)
+    }
+
+    private fun currentLocaleTag(): String {
+        return AppLocaleStore.readTag(appContext) ?: AppLocaleStore.systemLanguageTag(appContext)
     }
 
     private data class PreparedPackageInfo(
@@ -718,6 +769,7 @@ class OfflineVoiceModelInstaller(context: Context) {
         urls: List<String>,
         tempDir: File,
         fileNameHint: String,
+        expectedSha256: String? = null,
         progressCallback: ((Float) -> Unit)? = null
     ) {
         var lastError: Throwable? = null
@@ -725,7 +777,13 @@ class OfflineVoiceModelInstaller(context: Context) {
             repeat(DOWNLOAD_RETRY_COUNT) { attempt ->
                 tempDir.replaceWithEmptyDirectory()
                 runCatching {
-                    downloadArchiveOnce(url, tempDir, fileNameHint, progressCallback)
+                    downloadArchiveOnce(
+                        url = url,
+                        tempDir = tempDir,
+                        fileNameHint = fileNameHint,
+                        expectedSha256 = expectedSha256,
+                        progressCallback = progressCallback
+                    )
                     return
                 }.onFailure { error ->
                     lastError = error
@@ -746,38 +804,73 @@ class OfflineVoiceModelInstaller(context: Context) {
         url: String,
         tempDir: File,
         fileNameHint: String,
+        expectedSha256: String? = null,
         progressCallback: ((Float) -> Unit)? = null
     ) {
-        val request = Request.Builder().url(url).build()
-        httpClient.executeWithRetry(request).use { response ->
-            if (!response.isSuccessful) {
-                throw IOException(
-                    resources.getString(R.string.voice_model_http_failed, response.code)
-                )
-            }
-            val body = response.body
-            val contentLength = body.contentLength()
-            if (contentLength > MAX_MODEL_ARCHIVE_BYTES) {
-                throw IOException(resources.getString(R.string.voice_model_archive_too_large))
+        val archiveFile =
+            File(tempDir.parentFile ?: appContext.cacheDir, "${tempDir.name}_archive.bin")
+        archiveFile.delete()
+        try {
+            val request = Request.Builder().url(url).build()
+            httpClient.executeWithRetry(request).use { response ->
+                if (!response.isSuccessful) {
+                    throw IOException(
+                        resources.getString(R.string.voice_model_http_failed, response.code)
+                    )
+                }
+                val body = response.body
+                val contentLength = body.contentLength()
+                if (contentLength > MAX_MODEL_ARCHIVE_BYTES) {
+                    throw IOException(resources.getString(R.string.voice_model_archive_too_large))
+                }
+
+                val rawStream = body.byteStream()
+                val progressInput = if (contentLength > 0 && progressCallback != null) {
+                    ProgressInputStream(rawStream, contentLength) { p ->
+                        progressCallback(p * 0.85f)
+                    }
+                } else {
+                    rawStream
+                }
+                var downloadedBytes = 0L
+                val buffer = ByteArray(COPY_BUFFER_SIZE)
+                progressInput.use { input ->
+                    archiveFile.outputStream().buffered().use { output ->
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read == -1) break
+                            downloadedBytes += read
+                            if (downloadedBytes > MAX_MODEL_ARCHIVE_BYTES) {
+                                throw IOException(
+                                    resources.getString(R.string.voice_model_archive_too_large)
+                                )
+                            }
+                            output.write(buffer, 0, read)
+                        }
+                    }
+                }
             }
 
-            val rawStream = body.byteStream()
-            val progressInput = if (contentLength > 0 && progressCallback != null) {
-                ProgressInputStream(rawStream, contentLength, progressCallback)
-            } else {
-                rawStream
+            if (!expectedSha256.isNullOrBlank()) {
+                val actual = RemoteChecksums.sha256Of(archiveFile)
+                if (!actual.equals(expectedSha256, ignoreCase = true)) {
+                    throw IOException(resources.getString(R.string.voice_model_checksum_failed))
+                }
             }
-            val buffered = BufferedInputStream(progressInput, 64 * 1024)
-            buffered.mark(512)
+            progressCallback?.invoke(0.92f)
+
             val header = ByteArray(264)
-            val read = buffered.read(header)
-            buffered.reset()
-
+            val read = archiveFile.inputStream().use { it.read(header) }
             val archiveKind = SmartModelDetector.detectArchiveKind(
                 fileName = fileNameHint,
                 headerBytes = if (read > 0) header.copyOf(read) else ByteArray(0)
             )
-            extractArchiveToDirectory(buffered, tempDir, archiveKind)
+            archiveFile.inputStream().buffered(64 * 1024).use { input ->
+                extractArchiveToDirectory(input, tempDir, archiveKind)
+            }
+            progressCallback?.invoke(1f)
+        } finally {
+            archiveFile.delete()
         }
     }
 

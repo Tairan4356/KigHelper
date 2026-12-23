@@ -1,7 +1,5 @@
 package com.ziegler.kighelper.ui.screens.voice
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,33 +8,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -44,26 +29,27 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ziegler.kighelper.R
-import com.ziegler.kighelper.data.LanguageVoiceBinding
 import com.ziegler.kighelper.data.RemoteAssets
 import com.ziegler.kighelper.i18n.AppLocaleStore
 import com.ziegler.kighelper.i18n.asString
-import com.ziegler.kighelper.ui.components.ExpressiveOutlinedTextField
-import com.ziegler.kighelper.utils.OfflineVoiceModelFormat
 import com.ziegler.kighelper.utils.OfflineVoiceModelStatus
 import com.ziegler.kighelper.utils.OnnxEngineInstallPhase
 import com.ziegler.kighelper.utils.OnnxEngineState
-import com.ziegler.kighelper.utils.RemoteVoiceModelCatalogEntry
+import com.ziegler.kighelper.utils.TtsLanguageResolver
 import com.ziegler.kighelper.utils.canonicalLanguageBucket
+import java.util.Locale
 
 /**
- * 离线模型状态卡片
+ * 音色设置页入口 1：选择模型（查看已安装模型、预览、改别名、删除、多语言自动路由）。
  */
 @Composable
-fun OfflineModelStatusCard(
-    activeModelStatus: OfflineVoiceModelStatus?, installMessage: String?, onClick: () -> Unit
+fun ModelSelectorEntryCard(
+    activeModelStatus: OfflineVoiceModelStatus?, onClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val appLocaleTag = remember(context) {
+        AppLocaleStore.readTag(context) ?: AppLocaleStore.systemLanguageTag(context)
+    }
     val isReady = activeModelStatus?.isReady == true
     val isPartial = activeModelStatus?.isPartiallyInstalled == true
     val compatibilityIssue = activeModelStatus?.runtimeCompatibilityIssue
@@ -90,7 +76,7 @@ fun OfflineModelStatusCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.voice_model_card_click),
+                    text = stringResource(R.string.voice_model_select_entry_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
@@ -100,15 +86,10 @@ fun OfflineModelStatusCard(
                 text = when {
                     isReady -> stringResource(
                         R.string.voice_model_current,
-                        activeModelStatus.pack.name,
-                        stringResource(activeModelStatus.pack.format.labelRes)
+                        activeModelStatus.primaryDisplayName(appLocaleTag),
                     )
 
-                    isPartial -> stringResource(
-                        R.string.voice_model_partial, activeModelStatus.missingFiles.joinToString()
-                    )
-
-                    else -> stringResource(R.string.voice_model_not_installed)
+                    else -> stringResource(R.string.voice_model_not_selected)
                 }, style = MaterialTheme.typography.bodySmall
             )
             if (compatibilityIssue != null) {
@@ -139,306 +120,61 @@ fun OfflineModelStatusCard(
                     }
                 )
             }
+        }
+    }
+}
+
+/**
+ * 音色设置页入口 2：安装模型（本地导入 / 在线安装）。
+ */
+@Composable
+fun ModelInstallerEntryCard(
+    installMessage: String?, onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.Download,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.voice_model_install_entry_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Text(
+                text = stringResource(R.string.voice_model_install_entry_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             if (installMessage != null) {
                 Text(
-                    text = installMessage, style = MaterialTheme.typography.bodySmall
+                    text = installMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
     }
 }
 
-/**
- * 模型选择对话框
- */
 @Composable
-fun ModelPickerDialog(
-    activeModelId: String?,
-    remoteModelCatalog: List<RemoteVoiceModelCatalogEntry>,
-    modelStatuses: List<OfflineVoiceModelStatus>,
-    isInstalling: Boolean,
-    installProgress: Float,
-    installMessage: String?,
-    selectedImportFormat: OfflineVoiceModelFormat?,
-    downloadUrl: String,
-    onnxEngineState: OnnxEngineState,
-    onInstallEngine: () -> Unit,
-    onImportFormatSelect: (OfflineVoiceModelFormat?) -> Unit,
-    onDownloadUrlChange: (String) -> Unit,
-    onImportFilesClick: () -> Unit,
-    onImportFolderClick: () -> Unit,
-    onDownloadClick: () -> Unit,
-    onDismiss: () -> Unit,
-    onSelect: (RemoteVoiceModelCatalogEntry) -> Unit,
-    onSelectStatus: (OfflineVoiceModelStatus) -> Unit,
-    onDeleteModel: (OfflineVoiceModelStatus) -> Unit,
-    onInstall: (RemoteVoiceModelCatalogEntry) -> Unit
-) {
-    val context = LocalContext.current
-    val appLocaleTag = remember(context) {
-        AppLocaleStore.readTag(context) ?: AppLocaleStore.systemLanguageTag(context)
-    }
-    val appLangBucket = remember(appLocaleTag) { canonicalLanguageBucket(appLocaleTag) }
-    val engineReady = onnxEngineState is OnnxEngineState.Installed
-    var showAdvancedOptions by remember { mutableStateOf(false) }
-    var selectedLanguageFilter by remember { mutableStateOf<String?>(null) }
-    val anyInstalledNeedsEspeak = remember(modelStatuses, engineReady) {
-        modelStatuses.any { it.isReady && !it.hasAvailableEspeakData(context) }
-    }
-    val languageFilterOptions = remember {
-        listOf(
-            null to R.string.voice_model_filter_all,
-            "zh" to R.string.voice_model_filter_zh,
-            "ja" to R.string.voice_model_filter_ja,
-            "en" to R.string.voice_model_filter_en
-        )
-    }
-    val sortedFilteredRemoteCatalog = remember(
-        remoteModelCatalog, selectedLanguageFilter, appLangBucket
-    ) {
-        remoteModelCatalog.filter { entry ->
-            selectedLanguageFilter == null || entry.pack.supportedLanguages.any {
-                canonicalLanguageBucket(it) == selectedLanguageFilter
-            }
-        }.sortedByDescending { entry ->
-            if (appLangBucket != null && entry.pack.supportedLanguages.any {
-                    canonicalLanguageBucket(it) == appLangBucket
-                }) 1 else 0
-        }
-    }
-    val remoteModelIds = remember(remoteModelCatalog) {
-        remoteModelCatalog.map { it.pack.id }.toSet()
-    }
-    val sortedFilteredCustomStatuses = remember(
-        modelStatuses, remoteModelIds, selectedLanguageFilter, appLangBucket
-    ) {
-        modelStatuses.filter { it.pack.id !in remoteModelIds }.filter { status ->
-            selectedLanguageFilter == null || status.supportsLanguage(selectedLanguageFilter!!)
-        }.sortedByDescending { status ->
-            if (appLangBucket != null && status.supportsLanguage(appLangBucket)) 1 else 0
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.voice_model_picker_title)) },
-        text = {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    Text(
-                        text = stringResource(R.string.voice_model_dialog_intro),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-                item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(
-                            languageFilterOptions,
-                            key = { it.first ?: "all" }) { (langKey, labelRes) ->
-                            FilterChip(
-                                selected = selectedLanguageFilter == langKey,
-                                onClick = { selectedLanguageFilter = langKey },
-                                label = { Text(stringResource(labelRes)) })
-                        }
-                    }
-                }
-                if (sortedFilteredRemoteCatalog.isEmpty() && sortedFilteredCustomStatuses.isEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.voice_model_filter_empty),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                items(sortedFilteredRemoteCatalog, key = { it.pack.id }) { entry ->
-                    val status = modelStatuses.firstOrNull { it.pack.id == entry.pack.id }
-                    val needsEspeak =
-                        status != null && status.isReady && !status.hasAvailableEspeakData(context)
-                    RemoteModelItem(
-                        entry = entry,
-                        appLocaleTag = appLocaleTag,
-                        selected = entry.pack.id == activeModelId,
-                        installed = status?.isReady == true,
-                        partiallyInstalled = status?.isPartiallyInstalled == true,
-                        isInstalling = isInstalling,
-                        needsEspeak = needsEspeak,
-                        onSelect = { onSelect(entry) },
-                        onInstall = { onInstall(entry) })
-                }
-                if (sortedFilteredCustomStatuses.isNotEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.voice_model_user_imported),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    items(sortedFilteredCustomStatuses, key = { it.pack.id }) { status ->
-                        ImportedModelItem(
-                            status = status,
-                            selected = status.pack.id == activeModelId,
-                            isInstalling = isInstalling,
-                            needsEspeak = status.isReady && !status.hasAvailableEspeakData(context),
-                            onSelect = { onSelectStatus(status) },
-                            onDelete = { onDeleteModel(status) })
-                    }
-                }
-                if (anyInstalledNeedsEspeak && !engineReady) {
-                    item {
-                        EspeakDataInstallCard(
-                            state = onnxEngineState, onInstall = onInstallEngine
-                        )
-                    }
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.voice_model_manual_install),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.voice_model_import_auto_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = onImportFilesClick,
-                            enabled = !isInstalling,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(stringResource(R.string.voice_model_import_files))
-                        }
-                        OutlinedButton(
-                            onClick = onImportFolderClick,
-                            enabled = !isInstalling,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(stringResource(R.string.voice_model_import_folder))
-                        }
-                    }
-                }
-                item {
-                    ExpressiveOutlinedTextField(
-                        value = downloadUrl,
-                        onValueChange = onDownloadUrlChange,
-                        label = { Text(stringResource(R.string.voice_model_download_url)) },
-                        enabled = !isInstalling,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                item {
-                    OutlinedButton(
-                        onClick = onDownloadClick,
-                        enabled = !isInstalling && downloadUrl.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.voice_model_download_archive))
-                    }
-                }
-                item {
-                    val currentFormatLabel = selectedImportFormat?.let {
-                        stringResource(it.labelRes)
-                    } ?: stringResource(R.string.voice_format_auto)
-                    Card(
-                        modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { showAdvancedOptions = !showAdvancedOptions },
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.voice_model_advanced_options),
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            R.string.voice_model_advanced_current_format,
-                                            currentFormatLabel
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Icon(
-                                    imageVector = if (showAdvancedOptions) {
-                                        Icons.Filled.ExpandLess
-                                    } else {
-                                        Icons.Filled.ExpandMore
-                                    }, contentDescription = null
-                                )
-                            }
-                            AnimatedVisibility(visible = showAdvancedOptions) {
-                                ImportFormatSelector(
-                                    selected = selectedImportFormat, onSelect = onImportFormatSelect
-                                )
-                            }
-                        }
-                    }
-                }
-                if (isInstalling) {
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = if (installProgress > 0) {
-                                    stringResource(
-                                        R.string.voice_model_installing_progress,
-                                        (installProgress * 100).toInt()
-                                    )
-                                } else {
-                                    stringResource(R.string.voice_model_installing_prepare)
-                                }, style = MaterialTheme.typography.bodySmall
-                            )
-                            LinearProgressIndicator(
-                                progress = { installProgress },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-                }
-                if (installMessage != null) {
-                    item {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer
-                            )
-                        ) {
-                            Text(
-                                text = installMessage,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(12.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.common_close))
-            }
-        })
-}
-
-@Composable
-private fun EspeakDataInstallCard(
+internal fun EspeakDataInstallCard(
     state: OnnxEngineState, onInstall: () -> Unit
 ) {
     Card(
@@ -513,347 +249,42 @@ private fun OnnxEngineInstallPhase.label(): String {
     }
 }
 
-/**
- * 导入模型单项
- */
 @Composable
-fun ImportedModelItem(
-    status: OfflineVoiceModelStatus,
-    selected: Boolean,
-    isInstalling: Boolean,
-    needsEspeak: Boolean,
-    onSelect: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                val compatibilityIssue = status.runtimeCompatibilityIssue
-                val languageBadges = formatLanguageBadges(status.supportedLanguages)
-                Text(status.pack.name, style = MaterialTheme.typography.titleSmall)
-                Text(
-                    text = when {
-                        needsEspeak -> stringResource(R.string.voice_model_needs_engine)
-                        compatibilityIssue != null -> compatibilityIssue.asString()
-                        status.isReady -> {
-                            val base = stringResource(
-                                R.string.voice_model_installed_format,
-                                stringResource(status.pack.format.labelRes)
-                            )
-                            if (languageBadges.isNotEmpty()) "$base · $languageBadges" else base
-                        }
-
-                        status.isPartiallyInstalled -> stringResource(
-                            R.string.voice_model_missing, status.missingFiles.joinToString()
-                        )
-
-                        else -> stringResource(R.string.voice_model_incomplete)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            OutlinedButton(
-                onClick = onSelect,
-                enabled = !isInstalling && !needsEspeak && status.isReady && status.runtimeCompatibilityIssue == null
-            ) {
-                Text(
-                    when {
-                        needsEspeak -> stringResource(R.string.voice_model_needs_engine_short)
-                        selected -> stringResource(R.string.voice_model_selected)
-                        else -> stringResource(R.string.voice_model_select)
-                    }
-                )
-            }
-            IconButton(
-                onClick = onDelete, enabled = !isInstalling
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = stringResource(R.string.voice_model_delete),
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
+internal fun formatLanguageBucketLabel(bucket: String, appLocaleTag: String): String {
+    return when (bucket) {
+        "zh" -> stringResource(R.string.voice_model_filter_zh)
+        "ja" -> stringResource(R.string.voice_model_filter_ja)
+        "en" -> stringResource(R.string.voice_model_filter_en)
+        else -> {
+            val uiLocale = Locale.forLanguageTag(appLocaleTag)
+            TtsLanguageResolver.displayName(Locale.forLanguageTag(bucket), uiLocale)
         }
     }
 }
 
-/**
- * 远程模型单项
- */
 @Composable
-fun RemoteModelItem(
-    entry: RemoteVoiceModelCatalogEntry,
-    appLocaleTag: String,
-    selected: Boolean,
-    installed: Boolean,
-    partiallyInstalled: Boolean,
-    isInstalling: Boolean,
-    needsEspeak: Boolean,
-    onSelect: () -> Unit,
-    onInstall: () -> Unit
-) {
-    val languageBadges = formatLanguageBadges(entry.pack.supportedLanguages)
-    val displayName = entry.pack.displayNameFor(appLocaleTag)
-    val displayDescription =
-        entry.pack.descriptionFor(appLocaleTag) ?: entry.pack.descriptionRes?.let {
-            stringResource(it)
-        } ?: entry.pack.description
-    Card(
-        modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(displayName, style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        text = displayDescription,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                OutlinedButton(
-                    onClick = if (installed) onSelect else onInstall,
-                    enabled = !isInstalling && !needsEspeak,
-                ) {
-                    Text(
-                        when {
-                            needsEspeak -> stringResource(R.string.voice_model_needs_engine_short)
-                            installed && selected -> stringResource(R.string.voice_model_selected)
-                            installed -> stringResource(R.string.voice_model_select)
-                            partiallyInstalled -> stringResource(R.string.voice_model_fill_files)
-                            else -> stringResource(R.string.voice_model_install)
-                        }
-                    )
-                }
-            }
-            Text(
-                when {
-                    needsEspeak -> stringResource(R.string.voice_model_needs_engine)
-                    partiallyInstalled -> stringResource(
-                        R.string.voice_model_partial_after_import,
-                        entry.pack.requiredFiles.filterNot { it == "config.json" }.joinToString()
-                    )
-
-                    else -> {
-                        val base = stringResource(
-                            R.string.voice_model_meta,
-                            stringResource(entry.pack.format.labelRes),
-                            entry.pack.speakerCount
-                        )
-                        if (languageBadges.isNotEmpty()) "$base · $languageBadges" else base
-                    }
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-/**
- * 多语言端侧模型路由卡片：展示按语言覆盖的端侧模型绑定，未绑定时自动按文本语言匹配或回退系统 TTS。
- */
-@Composable
-fun LanguageRoutingCard(
-    overrides: Map<String, LanguageVoiceBinding>,
-    installedModels: List<OfflineVoiceModelStatus>,
-    onSelectBinding: (languageCode: String, binding: LanguageVoiceBinding?) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-    var editingLanguage by remember { mutableStateOf<Pair<String, Int>?>(null) }
-    val routingLanguages = remember {
-        listOf(
-            "zh" to R.string.voice_model_filter_zh,
-            "ja" to R.string.voice_model_filter_ja,
-            "en" to R.string.voice_model_filter_en
-        )
-    }
-    val readyModels = remember(installedModels) {
-        installedModels.filter { it.isReady && it.isRuntimeCompatible }
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded = !expanded },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Translate,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Column {
-                        Text(
-                            text = stringResource(R.string.voice_language_routing_title),
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Text(
-                            text = stringResource(R.string.voice_language_routing_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Icon(
-                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = null
-                )
-            }
-            AnimatedVisibility(visible = expanded) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    routingLanguages.forEach { (langCode, labelRes) ->
-                        val binding = overrides[langCode]
-                        val boundModel = binding?.let { b ->
-                            installedModels.firstOrNull { it.pack.id == b.modelId }
-                        }
-                        val bindingLabel = boundModel?.pack?.name
-                            ?: stringResource(R.string.voice_language_routing_auto)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { editingLanguage = langCode to labelRes }
-                                .padding(vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = stringResource(labelRes),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                text = bindingLabel,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (boundModel != null) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    editingLanguage?.let { (langCode, labelRes) ->
-        val currentBinding = overrides[langCode]
-        val sortedCandidates = remember(readyModels, langCode) {
-            readyModels.sortedByDescending { if (it.supportsLanguage(langCode)) 1 else 0 }
-        }
-        AlertDialog(onDismissRequest = { editingLanguage = null }, title = {
-            Text(
-                stringResource(
-                    R.string.voice_language_routing_pick_title, stringResource(labelRes)
-                )
-            )
-        }, text = {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                item {
-                    Row(modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            onSelectBinding(langCode, null)
-                            editingLanguage = null
-                        }
-                        .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = currentBinding == null, onClick = {
-                                onSelectBinding(langCode, null)
-                                editingLanguage = null
-                            })
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.voice_language_routing_auto))
-                    }
-                }
-                items(sortedCandidates, key = { it.pack.id }) { status ->
-                    val isSelected = currentBinding?.modelId == status.pack.id
-                    val badges = formatLanguageBadges(status.supportedLanguages)
-                    Row(modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            onSelectBinding(
-                                langCode, LanguageVoiceBinding(status.pack.id, 0)
-                            )
-                            editingLanguage = null
-                        }
-                        .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = isSelected, onClick = {
-                                onSelectBinding(
-                                    langCode, LanguageVoiceBinding(status.pack.id, 0)
-                                )
-                                editingLanguage = null
-                            })
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(status.pack.name, style = MaterialTheme.typography.bodyMedium)
-                            if (badges.isNotEmpty()) {
-                                Text(
-                                    text = badges,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }, confirmButton = {
-            TextButton(onClick = { editingLanguage = null }) {
-                Text(stringResource(R.string.common_close))
-            }
-        })
-    }
-}
-
-@Composable
-private fun formatLanguageBadges(languages: List<String>): String {
+internal fun formatLanguageBadges(languages: List<String>, appLocaleTag: String? = null): String {
     if (languages.isEmpty()) return ""
     val buckets = languages.mapNotNull { canonicalLanguageBucket(it) }.distinct()
-    return buckets.map { bucket ->
-        when (bucket) {
-            "zh" -> stringResource(R.string.voice_model_filter_zh)
-            "ja" -> stringResource(R.string.voice_model_filter_ja)
-            "en" -> stringResource(R.string.voice_model_filter_en)
-            else -> bucket.uppercase()
+    val resolvedAppTag = appLocaleTag ?: run {
+        val context = LocalContext.current
+        remember(context) {
+            AppLocaleStore.readTag(context) ?: AppLocaleStore.systemLanguageTag(context)
         }
+    }
+    return buckets.map { bucket ->
+        formatLanguageBucketLabel(bucket, resolvedAppTag)
     }.joinToString(" / ")
+}
+
+internal fun formatStorageSize(bytes: Long): String {
+    val safe = bytes.coerceAtLeast(0L)
+    return when {
+        safe >= 1024L * 1024L * 1024L -> "%.2f GB".format(safe / (1024f * 1024f * 1024f))
+        safe >= 1024L * 1024L -> "%.1f MB".format(safe / (1024f * 1024f))
+        safe >= 1024L -> "%.1f KB".format(safe / 1024f)
+        else -> "$safe B"
+    }
 }
 
 /**

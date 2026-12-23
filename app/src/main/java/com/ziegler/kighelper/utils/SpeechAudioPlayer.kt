@@ -2,15 +2,14 @@ package com.ziegler.kighelper.utils
 
 import android.media.AudioDeviceInfo
 import android.media.MediaPlayer
-import android.os.Build
-import androidx.annotation.RequiresApi
 import java.io.File
 
 class SpeechAudioPlayer {
     private var player: MediaPlayer? = null
 
-    @RequiresApi(Build.VERSION_CODES.P)
-    fun play(file: File, deviceInfo: AudioDeviceInfo? = null): Boolean {
+    fun play(
+        file: File, deviceInfo: AudioDeviceInfo? = null, onComplete: (() -> Unit)? = null
+    ): Boolean {
         if (!file.exists() || file.length() == 0L) return false
 
         stop()
@@ -21,12 +20,14 @@ class SpeechAudioPlayer {
                 if (player === it) {
                     player = null
                 }
+                onComplete?.invoke()
             }
             setOnErrorListener { mp, _, _ ->
                 mp.release()
                 if (player === mp) {
                     player = null
                 }
+                onComplete?.invoke()
                 true
             }
             prepare()

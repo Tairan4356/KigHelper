@@ -201,6 +201,22 @@ class MainActivity : ComponentActivity() {
                     },
                     onSynthesizeOnly = { text, profile ->
                         ttsManager.synthesizeOnly(text, profile)
+                    },
+                    onEnsureModelPreview = { modelId ->
+                        ttsManager.ensureModelPreview(modelId)
+                    },
+                    onPlayPreviewFile = { file, onComplete ->
+                        audioPlayerManager.stop()
+                        ttsManager.playPreviewAudioFile(file, onComplete)
+                    },
+                    onStopPreviewAudio = {
+                        ttsManager.stopPreviewAudio()
+                    },
+                    onModelDeleted = { modelId ->
+                        ttsManager.onModelDeleted(modelId)
+                    },
+                    onWarmUpProfile = { profile ->
+                        ttsManager.warmUp(profile)
                     })
             }
         }

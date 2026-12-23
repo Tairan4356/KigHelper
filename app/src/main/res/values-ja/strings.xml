@@ -613,13 +613,12 @@
     <!-- Voice: model picker -->
     <string name="voice_model_picker_title">オンデバイスモデルを選択</string>
     <string name="voice_model_card_click">タップしてモデルを選択またはインポート</string>
-    <string name="voice_model_current">現在のモデル：%1$s · %2$s</string>
+    <string name="voice_model_current">現在のモデル：%1$s</string>
     <string name="voice_model_partial">ONNX 重みはインポート済みですが、不足しています：%1$s</string>
-    <string name="voice_model_not_installed">モデル未インストール</string>
+    <string name="voice_model_not_selected">モデル未インストール</string>
     <string name="voice_model_frontend_hint">テキストフロントエンドファイルがないと中国語をモデルトークンに変換できず、オンデバイス推論はシステム TTS にフォールバックします。</string>
     <string name="voice_model_engine_required">このモデルには共有音素データ（espeak-ng-data）が必要です。モデル選択画面でダウンロードしてください。</string>
     <string name="voice_model_engine_not_configured">このモデルには共有音素データ（espeak-ng-data）が必要ですが、このバージョンではダウンロード URL が設定されていません。</string>
-    <string name="voice_model_dialog_intro">オンデバイスエンジンは Sherpa-ONNX を使用し、VITS、Piper、Kokoro、Matcha、Kitten モデルに対応して形式を自動判別します。</string>
     <string name="voice_model_user_imported">インポートしたモデル</string>
     <string name="voice_model_manual_install">手動インストール</string>
     <string name="voice_model_download_url">モデルアーカイブのダウンロード URL</string>
@@ -756,9 +755,9 @@
     <string name="card_template_mirror_blue">鏡花ブルー</string>
     <string name="card_template_final_white">終焉ホワイト</string>
     <string name="voice_engine_disabled">オフ</string>
-    <string name="voice_engine_system_tts">システム TTS</string>
+    <string name="voice_engine_system_tts">システム</string>
     <string name="voice_engine_offline">オンデバイスモデル</string>
-    <string name="voice_engine_cloud">ネットワーク API</string>
+
     <string name="voice_profile_summary">%1$s · 話者 %2$d · 速度 %3$d%%</string>
 
     <!-- P3 dynamic text -->
@@ -857,9 +856,38 @@
     <string name="voice_model_filter_en">英語</string>
     <string name="voice_model_filter_empty">この言語のオンデバイスモデルはまだありません。システム TTS が自動的に使用されます。</string>
     <string name="voice_language_routing_title">多言語自動ルーティング</string>
-    <string name="voice_language_routing_desc">対応するオンデバイスモデルがない場合は自動的にシステム TTS へ切り替わります</string>
+    <string name="voice_language_routing_desc">言語に応じて導入済みモデルを自動切替し</string>
+    <string name="voice_language_routing_no_languages">対応言語を持つ導入済みモデルがありません。未対応言語はシステム TTS へ切替わります。</string>
     <string name="voice_language_routing_auto">自動</string>
     <string name="voice_language_routing_pick_title">%1$s の優先オンデバイスモデル</string>
+    <string name="voice_model_select_entry_title">モデルを選択</string>
+    <string name="voice_model_select_entry_installed_count">%1$d 件のモデルをインストール済み（タップして管理）</string>
+    <string name="voice_model_install_entry_title">モデルをインストール</string>
+    <string name="voice_model_select_dialog_title">モデルを選択</string>
+    <string name="voice_model_install_dialog_title">モデルをインストール</string>
+    <string name="voice_model_tab_local">ローカルインポート</string>
+    <string name="voice_model_tab_online">オンラインインストール</string>
+    <string name="voice_model_catalog_refresh">オンライン一覧を更新</string>
+    <string name="voice_model_installed_empty">オンデバイスモデルがまだインストールされていません。オンライン導入またはローカルからインポートしてください。</string>
+    <string name="voice_model_go_install">モデルをインストールへ</string>
+    <string name="voice_model_speakers_count">話者 %1$d 名</string>
+    <string name="voice_model_storage_with_cache">%1$s（キャッシュ %2$s 含む）</string>
+    <string name="voice_model_preview_action">モデルプレビューを再生</string>
+    <string name="voice_model_preview_failed">このモデルのプレビュー音声を再生できませんでした。</string>
+    <string name="voice_model_generating_preview">モデルプレビュー音声を生成中…</string>
+    <string name="voice_model_alias_edit">別名を編集</string>
+    <string name="voice_model_alias_dialog_title">モデルの別名</string>
+    <string name="voice_model_alias_original_label">元の名前：%1$s</string>
+    <string name="voice_model_alias_hint">別名・メモ（空欄で元の名前を表示）</string>
+    <string name="voice_model_alias_clear">別名をクリア</string>
+    <string name="voice_model_delete_confirm_title">モデルを削除しますか？</string>
+    <string name="voice_model_delete_confirm_body">「%1$s」とこのモデルの音声キャッシュ（合計 %2$s）を削除しますか？</string>
+    <string name="voice_model_checksum_failed">アーカイブの SHA-256 検証に失敗しました。再試行してください。</string>
+    <string name="voice_model_already_installed">同じモデルがすでにインストールされています：%1$s</string>
+    <string name="voice_model_install_entry_desc">ローカルインポートまたはオンラインモデルを取得</string>
+    <string name="voice_model_catalog_loading">オンラインモデル一覧を読み込み中…</string>
+    <string name="voice_model_catalog_empty">オンラインモデル一覧を取得できませんでした。ネットワークを確認して再試行してください。</string>
+    <string name="voice_model_installed_badge">導入済み</string>
 
     <string name="settings_tts_language_title">読み上げ言語</string>
     <string name="settings_tts_language_desc">システム TTS で使用します。オンデバイスモデルはモデル自身の言語を使用します。</string>
