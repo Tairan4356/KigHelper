@@ -1,0 +1,6 @@
+{
+  "versionCode": 13,
+  "versionName": "1.5.0",
+  "updateContent": "1. 多言語に対応\n2. リモコン操作を追加\n3. 歌詞表示を追加\n4. TTS の操作フローを改善",
+  "downloadUrl": "https://kighelper.pages.dev/"
+}

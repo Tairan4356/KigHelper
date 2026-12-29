@@ -1,6 +1,6 @@
 {
-  "versionCode": 12,
-  "versionName": "1.4.1",
-  "updateContent": "1. 新增变焦控制\n2. 新增自定义导航栏设置项\n3. 重构扩列卡片扫描页\n4. 修复无法识别部分二维码的问题\n5. 优化包体大小",
+  "versionCode": 13,
+  "versionName": "1.5.0",
+  "updateContent": "1. 新增多语言国际化支持\n2. 新增遥控器控制\n3. 新增歌词显示\n4. 优化 TTS 操作流程",
   "downloadUrl": "https://kighelper.pages.dev/"
 }

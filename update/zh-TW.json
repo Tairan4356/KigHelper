@@ -1,0 +1,6 @@
+{
+  "versionCode": 13,
+  "versionName": "1.5.0",
+  "updateContent": "1. 新增多語系支援\n2. 新增遙控器控制\n3. 新增歌詞顯示\n4. 最佳化 TTS 操作流程",
+  "downloadUrl": "https://kighelper.pages.dev/"
+}

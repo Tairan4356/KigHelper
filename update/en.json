@@ -1,0 +1,6 @@
+{
+  "versionCode": 13,
+  "versionName": "1.5.0",
+  "updateContent": "1. Added multi-language support\n2. Added remote control support\n3. Added lyrics display\n4. Streamlined TTS workflow",
+  "downloadUrl": "https://kighelper.pages.dev/"
+}

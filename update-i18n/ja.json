@@ -1,6 +1,0 @@
-{
-  "versionCode": 12,
-  "versionName": "1.4.1",
-  "updateContent": "1. ズーム操作を追加\n2. ナビゲーションバーのカスタマイズを追加\n3. ソーシャルカードのスキャン画面を刷新\n4. 一部の QR コードを認識できない問題を修正\n5. アプリサイズを最適化",
-  "downloadUrl": "https://kighelper.pages.dev/"
-}

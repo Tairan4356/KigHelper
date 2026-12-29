@@ -51,25 +51,3 @@ jobs:
       - name: Report coverage
         run: |
           python tools/check_i18n.py --status | tee -a "$GITHUB_STEP_SUMMARY"
-
-  java-check:
-    name: Java checker parity
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out
-        uses: actions/checkout@v4
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Compile checker
-        run: javac -encoding UTF-8 -d tools/build tools/CheckI18n.java tools/TestCheckI18n.java
-
-      - name: Test checker
-        run: java -cp tools/build TestCheckI18n
-
-      - name: Check resources
-        run: java tools/CheckI18n.java --strict

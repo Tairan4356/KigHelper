@@ -1,104 +1,127 @@
-# 娃语 | 娃娃的神之嘴
+<div align="center">
+  <img src="docs/favicon.png" width="110" alt="娃语 KiguSay Logo" />
+  <h1>娃语</h1>
+  <p><strong>娃娃的神之嘴</strong></p>
+  <p>送给 Kiger 的辅助沟通 APP</p>
 
-[![Android](https://img.shields.io/badge/Platform-Android-brightgreen.svg)](https://developer.android.com)
-[![Kotlin](https://img.shields.io/badge/Language-Kotlin-blue.svg)](https://kotlinlang.org)
-[![Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-orange.svg)](https://developer.android.com/jetpack/compose)
-[![License](https://img.shields.io/badge/License-GPL%20v3-lightgrey.svg)](LICENSE)
+  <p>
+    <strong>简体中文</strong> ·
+    <a href="README.zh-TW.md">繁體中文</a> ·
+    <a href="README.en.md">English</a> ·
+    <a href="README.ja.md">日本語</a>
+  </p>
 
-## 💡 「云·娃语」已上线！不限设备，[点击即用](https://kighelper-cloud.pages.dev)！
+  <p>
+    <a href="https://github.com/Tairan4356/KigHelper/releases"><img src="https://img.shields.io/github/v/release/Tairan4356/KigHelper?label=Download&color=ff69b4" alt="Latest Release" /></a>
+    <a href="https://developer.android.com"><img src="https://img.shields.io/badge/Android-9.0%2B-3ddc84.svg" alt="Android 9.0+" /></a>
+    <a href="https://github.com/Tairan4356/KigHelper/actions/workflows/i18n.yml"><img src="https://github.com/Tairan4356/KigHelper/actions/workflows/i18n.yml/badge.svg" alt="i18n" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL%20v3-lightgrey.svg" alt="License GPL v3" /></a>
+  </p>
 
-此应用的初衷，是为了 Kiger 们方便与他人进行快速高效的沟通。用户可以通过点击预设的卡片，快速在屏幕上显示大字体文字并同步通过语音朗读。
+  <p>
+    <a href="https://github.com/Tairan4356/KigHelper/releases">📦 下载安装包</a> ·
+    <a href="https://kighelper-cloud.pages.dev">☁️ 云·娃语（网页版）</a> ·
+    <a href="https://www.bilibili.com/av116498135783607">📺 演示视频</a> ·
+    <a href="#-支持与赞助">⚡ 支持作者</a>
+  </p>
+</div>
 
-## 🌟 核心亮点：锁屏显示
+---
 
-**这可能是目前最懂 Kiger 的辅助沟通 App。**
+戴上头壳化身角色的那一刻，指纹和面容解锁统统失灵，隔着头壳打字、找相机、翻二维码更是手忙脚乱？
 
-知周所众，在变娃状态下，指纹识别和面部解锁几乎完全失效。在嘈杂的漫展或外景现场，频繁输入密码解锁手机极其痛苦。
+**娃语** 就是为此诞生的二次元沟通搭档！无论是漫展集邮、外景约拍，还是日常不便开口的时刻，点亮屏幕就能轻松“开口”、一键拍美照、一码速扩列！
 
-**娃语** 深度适配了 **锁屏显示 Activity** 功能。**无需解锁手机，点亮屏幕即可直接使用预设语，真正做到“即开即说”。
-**
+## ✨ 核心功能
 
-### ✨ 功能特性
+### 💬 快捷短语 — 锁屏直出，即点即说
 
-- 📱 **一键呼应**：点击卡片同步实现巨型文字展示 + 语音朗读，适合各种喧闹场景。
-- 🔒 **锁屏可用**：支持在锁屏界面直接唤起，无需指纹、面部或密码解锁。
-- 🔔 **实况通知与状态栏上岛**：常驻后台时自动开启实况通知，适配各系统灵动岛或状态栏胶囊设计，实现高频交互时“秒回”应用。
-- 🎙️ **离线语音与调音**：集成 **Sherpa-Onnx** 引擎，支持本地导入语音模型。提供对语调、语速及起伏度等多维度的精细调校，让角色拥有最贴合人设的声线。
-- 🎨 **现代设计**：采用 Jetpack Compose + Material 3 开发，支持动态配色。
+- **免解锁直达！** 告别戴头穿皮输密码的崩溃瞬间，点亮屏幕就能直接使用；还支持灵动岛与状态栏胶囊，随时一键秒回。
+- **巨幕文字 + 角色声线！** 点击卡片即可满屏展示超大字幕并同步语音朗读，嘈杂的漫展现场也能清晰表达。支持离线声音模型与自定义音频，贴合角色人设。
+- **玩出花样的表达！** 支持按场景自由分组、发图、播放视频、临时自由打字播报。
 
-### 👋 谁可以使用？
+### 📷 相机页 — 聊完就拍，告别反复横跳
 
-- Kigurumi 爱好者：在戴上头壳、化身娃态后，无需费力打字，点一下屏幕，即可向摄影师或路人传达想法。
-- 言语障碍人士：简洁的交互设计，适合在各种生活场景中作为快捷的交流助手。
-- 临时失声需求：因嗓音不适等原因暂时无法说话，或在需要保持安静的特殊环境。
+- **不用来回切应用！** 把相机直接搬进娃语，在沟通完的下一秒，顺手就能切到相机页开启集邮模式，再也不用退回桌面满屏找相机。
+- **内置轻量相机！** 自带顺手的内置拍摄页面，还能一键切换扫码模式。
+- **一键直达第三方相机！** 习惯用美颜相机、醒图等第三方美颜类相机？绑定后即可一键拉起对应拍照页面！
 
-### 📺 演示与交流
+### 🪪 扩列卡片 — 一码通扫，展后永不失联
 
-如果你想看软件的实际运行效果，了解娃娃们的真实使用体验，欢迎访问：
+- **你的专属次元名片！** 将 QQ、B站、抖音等多个平台账号收纳在一张卡片里，随时亮码。
+- **一码集结「集合码」！** 把全部社交方式打包成同一个二维码，漫展面基只需掏出一次码，不用挨个翻主页。
+- **「扫码记录」与时光轴！** 扫描对方二维码，自动识别名片并存入时光轴，与当天拍下的集邮照片排在一起。漫展结束按时间一回看，再也不会忘记刚刚合影的老师是谁！
 
-- **演示视频**：[点击查看视频演示](https://www.bilibili.com/av116498135783607)
-- **作者 B 站主页**：[@麒格Ler](https://space.bilibili.com/353197379)
-- **QQ 交流群**：`1103795582`（[点击一键加入交流群](https://qm.qq.com/q/qqN05HHWDK)）
+### 🎁 更多功能
 
-### 界面展示
+- **「云·娃语」点击即用**：iOS 等非 Android 设备也可直接访问 [**「云·娃语」
+  **](https://kighelper-cloud.pages.dev) 网页版，打开即用。
+- **离线语音与调音**：支持导入本地语音模型，精细调节语速、音调与表现力，让角色拥有更贴合人设的声线。
+- **自定义音频导入**：可直接为短语绑定音频文件，点击即播。
+- **短语分组与备份**：支持按场景分组管理，并可一键导入导出预设，轻松备份与分享。
+- **个性化外观**：自定义主题配色、字体字号与导航栏布局，打造专属界面。
+- **横屏与平板适配**：支持横屏与大屏设备，展示文字更醒目。
+- **多语言支持**：内置简体中文、繁體中文、English、日本語界面，并可单独指定朗读语言。
 
-<table>
-  <tr>
-    <td><img src="docs/screenshots/main.jpg" width="200" alt="Main Screen"></td>
-    <td><img src="docs/screenshots/input.jpg" width="200" alt="Input Screen"></td>
-    <td><img src="docs/screenshots/edit.jpg" width="200" alt="Edit Screen"></td>
-  </tr>
-  <tr>
-    <td align="center">主界面</td>
-    <td align="center">输入界面</td>
-    <td align="center">编辑预设</td>
-  </tr>
-</table>
+> 💡 除了 Kiger，娃语同样适合临时失声、嗓音不适或需要静音交流的小伙伴。
 
-更多界面截图见 [docs/screenshots/](docs/screenshots/) 文件夹。
+## 📸 界面一览
 
-## 📝 TODO 路线图
+<div align="center">
+  <table>
+    <tr>
+      <td><img src="docs/screenshots/main.jpg" width="200" alt="快捷短语" /></td>
+      <td><img src="docs/screenshots/input.jpg" width="200" alt="自由输入" /></td>
+      <td><img src="docs/screenshots/camera.jpg" width="200" alt="相机拍照" /></td>
+      <td><img src="docs/screenshots/toolbox.jpg" width="200" alt="扩列卡片" /></td>
+    </tr>
+    <tr>
+      <td align="center">快捷短语</td>
+      <td align="center">自由输入</td>
+      <td align="center">相机拍照</td>
+      <td align="center">扩列卡片</td>
+    </tr>
+  </table>
+</div>
 
-以下功能已列入画饼（划掉）计划，优先级从高到低：
+更多截图可前往 [docs/screenshots/](docs/screenshots/) 查看。
 
-- [ ] **多语言支持**：支持更多语言的界面和语音输出。
-- [ ] **一键呼叫**：支持快速呼叫后勤。（可能会有后勤端？）
+## 🎀 交流与反馈
 
-以下是已经完成的功能：
+欢迎来玩、分享你的角色声线与短语包，或提出奇思妙想的新点子！
 
-- [x] **振动反馈**：点击时提供触觉反馈。
-- [x] **横屏适配**：支持横屏/平板使用。
-- [x] **离线语音**：集成 Sherpa ONNX，支持本地模型导入、精细参数调校及更自然的语音输出。
-- [x] **短语分类**：支持对短语进行分组。
-- [x] **偏好设置**：自定义字体大小、配色等。
-- [x] **音频导入**：支持播放自定义音频文件。
-- [x] **导入导出预设**：允许导出和导入自己的短语设置。
-- [x] **扩列卡片**：支持快速弹出个人社交账号或二维码
+- **演示视频**：[Bilibili 视频演示](https://www.bilibili.com/av116498135783607)
+- **作者 B 站**：[@麒格Ler](https://space.bilibili.com/353197379)
+- **QQ 交流群**：`1103795582`（[点击一键加群](https://qm.qq.com/q/qqN05HHWDK)）
 
-## 🔍 关于项目独立性
+## 💖 支持与赞助
 
-在本项目核心原型开发完成后，作者通过社区了解到已存在如 KigerTool 和 Kiger-helper 等同类优秀工具。
+娃语是一款完全免费且开源的项目。如果它曾在漫展或外景现场帮到过你，欢迎给本项目点一个 ⭐**Star**
+⭐，请作者喝一杯奶茶，为后续更新和国际化维护发电 ⚡
 
-**在此特作说明**：本项目为 **完全独立开发**，旨在通过 Jetpack Compose 等现代技术栈，解决变娃过程中遇到的需要频繁解锁手机等特定痛点。
+<p>
+  <a href="https://ifdian.net/a/kighelper"><img src="https://img.shields.io/badge/爱发电-Afdian-946ce6?style=for-the-badge" alt="爱发电" /></a>
+  <a href="https://www.patreon.com/tairan4356"><img src="https://img.shields.io/badge/Patreon-Support-ff424d?style=for-the-badge&logo=patreon&logoColor=white" alt="Patreon" /></a>
+</p>
 
-我们非常致敬社区先行者的贡献。如果 **娃语** 无法满足您的所有需求，也推荐尝试上述同类软件。
+- **爱发电**：[前往爱发电支持作者](https://ifdian.net/a/kighelper)
+- **Patreon**：[Support on Patreon](https://www.patreon.com/tairan4356/)
 
-## 🤝 参与贡献
+你的每一份 Star、反馈与赞助，都是让娃语走得更远的动力！
 
-我们一起让 **娃语** 变得更完美！你可以：
+## 🤝 参与贡献与开发指南
 
-- 提出建议：如果有任何好玩的想法，请提交 Issue。
-- 改进代码：欢迎提交 Pull Request。请保持 Kotlin 风格，尊重本项目的 Compose 架构，遵循最佳实践。
+欢迎提交 Issue 提出建议，或直接发起 Pull Request 一起完善娃语：
 
-### 🛠️ 技术实现
+- **贡献翻译**：欢迎帮助润色或新增语言，请阅读 [翻译指南](docs/i18n/CONTRIBUTING.md)。
+- **参与开发**：本项目使用 Kotlin + Jetpack Compose 构建，最低支持 Android 9.0（minSdk 28）。
 
-本项目采用 Kotlin 开发，如果你也是开发者，欢迎参与改进！
+```bash
+git clone https://github.com/Tairan4356/KigHelper.git
+cd KigHelper
+```
 
-- **UI 框架**：[Jetpack Compose](https://developer.android.com/jetpack/compose) (声明式 UI)
-- **架构模式**：MVVM (ViewModel + Repository)
-- **语音引擎**：Android 原生 `TextToSpeech`
-- **窗口管理**：利用 `setShowWhenLocked` 和 `requestDismissKeyguard` 实现锁屏显示
-- **数据流**：State / LiveData
+使用 Android Studio 打开项目。
 
 ### 🤖 关于 Vibe Coding & AI 辅助开发
 
@@ -112,35 +135,14 @@ UI 调试，都是在 AI 的辅助下完成的。
 1. **AI 友好**：如果你想为本项目贡献代码，完全可以使用 AI 生成初稿或解决逻辑难题。
 2. **人工审查**：在提交 Pull Request 之前，**必须经过人工审查**。请确保你理解 AI
    生成的代码逻辑，并确认其符合本项目的架构且没有明显的 Bug。
-3. **保持简洁**：AI 有时会生成冗余代码，请在提交前进行必要的重构。
+3. **保持简洁**：AI 有时会生成冗余代码，请在提交前进行必要的解耦与重构。
 
 > “代码的终点是实现想法。无论代码是人写的还是 AI 写的，只要它能让 Kiger 们的沟通更顺畅，就是好的代码。”
 
-### 🚀 快速开始
-
-#### 开发环境
-
-- Android Studio Iguana | 2023.2.1 或更高版本
-- Kotlin 2.4.x
-- JDK 17
-- Android SDK 27+ (Android 9.0+)
-
-#### 运行项目
-
-1. 克隆仓库：
-   ```bash
-   git clone https://github.com/Tairan4356/KigHelper.git
-   cd KigHelper
-   ```
-2. 在 Android Studio 中打开项目。
-3. 并在连接的真机或模拟器上运行。
-4. **重要提示：为了实现锁屏显示，请确保在手机设置中允许本应用“在锁屏界面显示”。**
-
 ## 📄 开源协议
 
-本项目采用 **[GNU General Public License v3.0 (GPL v3)](LICENSE)** 协议开源。
+本项目基于 **[GNU General Public License v3.0 (GPL v3)](LICENSE)** 协议开源。
 
-## 💖 最后
+---
 
-献给所有热爱 Kigurumi 文化的同好，以及每一个在沉默中努力沟通的灵魂。
-
+<p align="center">献给所有热爱 Kigurumi 文化的同好，以及每一个在沉默中努力传递心意的灵魂 💫</p>
